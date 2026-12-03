@@ -198,7 +198,8 @@ func test_a_living_facility_has_no_pause_button():
 	_finish(stall)
 	_click(spot)
 	assert_false(hud.get_node("%FacilityPause").visible)
-	assert_eq(hud.get_node("%FacilityState").text, "已完工")
+	# Feature 006, R9: a stall shows who uses it instead of 已完工.
+	assert_eq(hud.get_node("%FacilityState").text, "使用中：無 · 排隊 0 人")
 
 
 func test_a_blueprint_has_no_pause_button_and_keeps_the_build_priority():

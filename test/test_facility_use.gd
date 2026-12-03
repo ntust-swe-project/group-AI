@@ -304,6 +304,20 @@ func test_with_only_other_lines_and_routine_orders_he_keeps_his_place():
 		assert_true(walkers[bob.id].tasks.current == order, "keeps going to the order")
 
 
+func test_the_line_counts_everyone_headed_there_but_the_user():
+	var stall := _two_at_one_stall()
+	assert_eq(use.line_length(stall.id), 1, "Bob waits by it; Ann uses it")
+	var carl: Colonist = colony.colonists[2]
+	_add(carl, Vector2i(12, 4))
+	carl.physiology.relief = 20.0
+	_advance(0.0)
+	assert_eq(use.line_length(stall.id), 2, "Carl is on his way")
+	bob.physiology.thirst = 20.0
+	_advance(0.0)
+	assert_eq(walkers[bob.id].tasks.current.need, &"thirst")
+	assert_eq(use.line_length(stall.id), 2, "Bob, off drinking, still holds a place")
+
+
 func test_the_user_is_not_pulled_out_by_other_work():
 	# Only waiting steps aside; once her turn has started she finishes.
 	var stall := _built(STALL, Vector2i(6, 1))

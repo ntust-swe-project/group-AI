@@ -87,6 +87,23 @@ func waiting_at(facility_id: int) -> Array[int]:
 	return ids
 
 
+## How many colonists are headed for the facility and not yet using it: on
+## the way, standing by it, or off doing other work first (R4). What the
+## facility panel shows as the line (R9); counts each colonist once.
+func line_length(facility_id: int) -> int:
+	var count := 0
+	for walker in _board.walkers().values():
+		var tasks: Array[Assignment] = walker.tasks.queued()
+		if walker.tasks.current:
+			tasks.append(walker.tasks.current)
+		for task in tasks:
+			var using: bool = task == walker.tasks.current and not task.on_hold
+			if task.use_facility_id == facility_id and not using:
+				count += 1
+				break
+	return count
+
+
 ## Every free facility lets the first colonist in line start (R4, I3).
 func admit() -> void:
 	var walkers := _board.walkers()

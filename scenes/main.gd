@@ -12,8 +12,9 @@ var wanderers := {}  # colonist id -> Wanderer
 var board := AssignmentBoard.new(grid)
 var points := SupplyPoints.new()
 var stockpile := Stockpile.new()  # food, water and materials (feature 005)
-var care := ColonistCare.new(board, points, colony, stockpile)
 var construction := Construction.new(grid, board, stockpile)
+var facility_use := FacilityUse.new(construction, grid, board)  # hygiene stalls and sleep pods (feature 006)
+var care := ColonistCare.new(board, points, colony, stockpile, facility_use)
 var production := Production.new(construction, board, grid, stockpile, colony)
 
 var _views := {}  # colonist id -> colonist view node
@@ -45,6 +46,8 @@ func _ready() -> void:
 	hud.construction = construction
 	hud.stockpile = stockpile
 	hud.production = production
+	hud.facility_use = facility_use
+	hud.colony = colony
 	build_menu.construction = construction
 	hud.facility_priority_requested.connect(_on_facility_priority_requested)
 	hud.facility_pause_requested.connect(production.set_paused)
