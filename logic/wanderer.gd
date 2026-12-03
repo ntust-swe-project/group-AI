@@ -57,8 +57,8 @@ func advance(seconds: float) -> Array[Assignment]:
 				tasks.cancel(task.id)
 				_start_current()
 				continue
-			if task.is_build():
-				return done  # building; Construction counts the time
+			if task.is_build() or task.is_sleep():
+				return done  # Construction counts the build; ColonistCare ends the sleep (006 R6)
 			if task.on_hold:
 				return done  # waiting at the point for stock (feature 005, R3)
 			var used := minf(time_left, task.work_seconds - _worked)
@@ -92,6 +92,12 @@ func is_working() -> bool:
 func is_at_task() -> bool:
 	var task := tasks.current
 	return task != null and _path.is_empty() and cell == task.cell
+
+
+## Waiting for a facility, do the waiting task `next` first (006 R4).
+func yield_to(next: Assignment) -> void:
+	if tasks.yield_to(next):
+		_start_current()
 
 
 ## The current task is done (Construction finished the build): start the next.

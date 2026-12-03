@@ -103,12 +103,20 @@ func cancel(facility_id: int) -> bool:
 
 ## R8: removes a built facility at once (I6) and unblocks its cells; colonists
 ## re-plan their routes. Nothing is refunded (005 R7). False for a blueprint
-## (use cancel) or an unknown id.
+## (use cancel) or an unknown id. Whoever uses or waits for it loses that task
+## in this same call (006 R8).
 func demolish(facility_id: int) -> bool:
 	var facility := find(facility_id)
 	if facility == null or not facility.built:
 		return false
 	_all.erase(facility)
+	for walker in _board.walkers().values():
+		var tasks: Array[Assignment] = walker.tasks.queued()
+		if walker.tasks.current:
+			tasks.append(walker.tasks.current)
+		for task in tasks:
+			if task.use_facility_id == facility_id:
+				walker.cancel(task.id)
 	for cell in facility.cells():
 		_grid.set_blocked(cell, false)
 	_after_map_change(_board.walkers())

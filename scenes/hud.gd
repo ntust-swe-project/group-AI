@@ -17,7 +17,8 @@ const TASK_FONT_SIZE := 14
 const BODY_NEEDS := [[&"hunger", "吃"], [&"thirst", "喝"], [&"body_temp", "體溫"], [&"relief", "排泄"], [&"stamina", "體力"]]
 const MIND_NEEDS := [[&"stress", "壓力"], [&"mood", "心情"]]
 ## How supply work is listed in the queue instead of a cell (I7), named as in R7.
-const SUPPLY_NAMES := {&"hunger": "食物補給站", &"thirst": "水補給站", &"relief": "廁所", &"stamina": "休息區"}
+## Relief and Stamina go to a hygiene stall or sleep pod, listed by its name (006 R9).
+const SUPPLY_NAMES := {&"hunger": "食物補給站", &"thirst": "水補給站"}
 ## What a production facility makes, by Stockpile.Kind (feature 005, R6).
 const PRODUCT_NAMES := {Stockpile.Kind.FOOD: "食物", Stockpile.Kind.WATER: "水", Stockpile.Kind.MATERIALS: "材料"}
 
@@ -25,6 +26,8 @@ var clock: DayClock
 var construction: Construction  # for the facility section and build job names (feature 004)
 var stockpile: Stockpile  # for the resource bar (feature 005, R2)
 var production: Production  # for the production section of the facility panel (feature 005, R6)
+var facility_use: FacilityUse  # who uses a stall or pod, who waits (feature 006, R9)
+var colony: Colony  # for the user's name (feature 006, R9)
 
 var _shown_colonist: Colonist  # the colonist in the info panel, if any
 var _shown_tasks: TaskQueue  # their tasks
@@ -129,6 +132,8 @@ func _update_facility() -> void:
 	elif _produces(facility):
 		%FacilityState.text = _production_text(facility)
 		%FacilityPause.text = _pause_text(facility)
+	elif _is_used(facility):
+		%FacilityState.text = _use_text(facility)
 
 
 func _lay_out_facility(facility: Facility) -> void:
@@ -139,6 +144,8 @@ func _lay_out_facility(facility: Facility) -> void:
 		%FacilityState.text = _progress_text(facility)
 	elif producing:
 		%FacilityState.text = _production_text(facility)
+	elif _is_used(facility):
+		%FacilityState.text = _use_text(facility)
 	else:
 		%FacilityState.text = "已完工"
 	%PriorityRow.visible = not facility.built or producing
@@ -156,6 +163,24 @@ func _lay_out_facility(facility: Facility) -> void:
 ## A finished facility that makes something (feature 005, R6).
 func _produces(facility: Facility) -> bool:
 	return facility.built and production != null and FacilityCatalog.product_of(facility.kind) != -1
+
+
+## A finished hygiene stall or sleep pod (feature 006, R9).
+func _is_used(facility: Facility) -> bool:
+	return facility.built and facility_use != null and FacilityCatalog.serves(facility.kind) != &""
+
+
+## Who is using it and how many wait by it (006 R9).
+func _use_text(facility: Facility) -> String:
+	var user_id := facility_use.user_of(facility.id)
+	var user := "無"
+	if user_id != FacilityUse.NO_ONE:
+		user = "?"
+		if colony:
+			for colonist in colony.colonists:
+				if colonist.id == user_id:
+					user = colonist.name
+	return "使用中：%s · 排隊 %d 人" % [user, facility_use.line_length(facility.id)]
 
 
 func _production_text(facility: Facility) -> String:
@@ -281,7 +306,13 @@ func _add_task_row(task: Assignment) -> void:
 	var row := HBoxContainer.new()
 	%InfoTasks.add_child(row)
 	var label := Label.new()
-	var what := ("前往%s" % SUPPLY_NAMES[task.need]) if task.need != &"" else ("(%d, %d)" % [task.cell.x, task.cell.y])
+	var what := "(%d, %d)" % [task.cell.x, task.cell.y]
+	if task.use_facility_id != Assignment.NO_FACILITY:
+		# A hygiene stall or sleep pod, by its name (006 R9).
+		var used := construction.find(task.use_facility_id) if construction else null
+		what = "前往%s" % (FacilityCatalog.display_name(used.kind) if used else "設施")
+	elif task.need != &"":
+		what = "前往%s" % SUPPLY_NAMES[task.need]
 	label.text = "  %s · 優先度 %d" % [what, task.priority]
 	label.add_theme_font_size_override("font_size", TASK_FONT_SIZE)
 	label.size_flags_horizontal = Control.SIZE_EXPAND_FILL

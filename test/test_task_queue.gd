@@ -183,3 +183,47 @@ func test_next_priority_is_the_first_waiting_task():
 	queue.add(_task(2))
 	queue.add(_task(4))
 	assert_eq(queue.next_priority(), 4)
+
+
+# --- feature 006, R4: stepping out of line ---
+
+func test_yielding_starts_the_given_task_and_goes_behind_its_priority():
+	var waiting := _task(3)
+	var other := _task(3)
+	var newer := _task(3)
+	queue.add(waiting)
+	queue.add(other)
+	queue.add(newer)
+	assert_true(queue.yield_to(newer))
+	assert_same(queue.current, newer, "the given task, not the first in line")
+	assert_eq(_ids(queue.queued()), [other.id, waiting.id], "behind the others of priority 3, though older")
+
+
+func test_a_yielded_task_still_comes_before_less_urgent_ones():
+	var waiting := _task(3)
+	var other := _task(3)
+	var routine := _task(1)
+	queue.add(waiting)
+	queue.add(other)
+	queue.add(routine)
+	queue.yield_to(other)
+	assert_eq(_ids(queue.queued()), [waiting.id, routine.id])
+
+
+func test_yielding_to_a_task_not_waiting_here_changes_nothing():
+	var waiting := _task(3)
+	queue.add(waiting)
+	assert_false(queue.yield_to(_task(3)))
+	assert_same(queue.current, waiting)
+	assert_false(waiting.yielded)
+
+
+func test_a_yielded_task_forgets_it_when_it_comes_back():
+	var waiting := _task(3)
+	var other := _task(3)
+	queue.add(waiting)
+	queue.add(other)
+	queue.yield_to(other)
+	queue.complete()
+	assert_same(queue.current, waiting)
+	assert_false(waiting.yielded)

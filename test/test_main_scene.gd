@@ -132,13 +132,12 @@ func test_a_colonist_added_later_is_looked_after_too():
 	assert_eq(task.need, &"thirst")
 
 
-func test_the_map_marks_the_four_supply_points():
+func test_the_map_marks_the_food_and_water_points():
+	# 006 R1: the toilet and the rest area are gone.
 	var labels: Dictionary = main.station_map.supply_labels()
-	assert_eq(labels.size(), 4)
+	assert_eq(labels.size(), 2)
 	assert_eq(labels[main.points.cell_for(&"hunger")], "食")
 	assert_eq(labels[main.points.cell_for(&"thirst")], "水")
-	assert_eq(labels[main.points.cell_for(&"relief")], "廁")
-	assert_eq(labels[main.points.cell_for(&"stamina")], "休")
 
 
 func test_an_incapacitated_colonist_is_drawn_grey():
