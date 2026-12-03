@@ -1,7 +1,7 @@
 ---
 feature: 006-facility-use
 owner: 組員 A
-status: approved       # draft | approved | done
+status: approved         # draft | approved | done
 vision-refs: ["3.1", "3.3"]
 ---
 
@@ -22,7 +22,7 @@ vision-refs: ["3.1", "3.3"]
 | R1 | 拿掉 003 的廁所與休息區兩個補給點，只留食物、水補給站；原本的格子恢復成可以放藍圖的地板 | 004「不做什麼」（組員 A 2026-11-11）；Q1 |
 | R2 | `Relief` 低於 30 時，補給工作的目標改成**衛生艙**；`Stamina` 低於 30 時改成**睡眠艙**。全站沒有完工的對應設施時不產生工作，需求照常下降，到 0 就照 003 R8 失能 | 004「不做什麼」；Q2；I1 |
 | R3 | 目標挑**路徑最近、沒人在用**的那座；全部都有人在用時挑路徑最近的那座。挑定後不改。殖民者站在設施上下左右相鄰的地板使用 | Q3；004 I3；I2 |
-| R4 | 一座設施一次一人。到了但有人在用就在旁邊等；空出來時，等的人裡**先產生工作的先用**。等待照 005 R3 算工作 | 004「不做什麼」；Q3；005 R3；I3 |
+| R4 | 一座設施一次一人。到了但有人在用就在旁邊等；空出來時，等的人裡**先產生工作的先用**。等衛生艙照 005 R3 算工作，**等睡眠艙不算**。等待中佇列裡有衛生艙、睡眠艙以外的事，就先去做，做完再回來排（排隊順序不變）；已經輪到在用的人不會被叫走 | 004「不做什麼」；Q3；005 R3；I3；組內 2026-12-04 |
 | R5 | 用衛生艙要 5 秒遊戲時間，用完 `Relief` 回到 100 | 004「不做什麼」；Q4 |
 | R6 | 睡眠艙裡 `Stamina` 持續回升，0 到 100 要 1/3 天；回到 100 自己醒，工作完成。睡覺不算工作（`Stamina` 不降、`Stress` 降），照 003 R3、R4 對休息區的規定 | 004「不做什麼」；003 R3、R4；I4 |
 | R7 | 睡到一半可以被更急的事叫醒（002 搶占），已回升的 `Stamina` 保留；睡覺工作回到佇列，之後再排一次 | 004「不做什麼」；002 |
@@ -36,8 +36,8 @@ vision-refs: ["3.1", "3.3"]
 | --- | --- | --- | --- |
 | A1 | 新局只有食物、水兩個補給點；原廁所、休息區的格子放得下藍圖；沒有衛生艙時 `Relief` 低於 30 不產生工作，降到 0 時失能；`Stamina` 與睡眠艙同理；蓋好後下一次推進就產生工作 | R1、R2 | GUT |
 | A2 | `Relief` 低於 30 時，工作的格子緊鄰路徑最近的空衛生艙；有一座近的被佔用時改去遠一點的空的；全部被佔用時去最近的；用滿 5 秒 `Relief` 回到 100 | R3、R5 | GUT |
-| A3 | 兩人到同一座衛生艙：先產生工作的先用，另一人等到前者用完才開始；等待中 `Stamina` 降、`Stress` 升；使用中的人被 4 級指派叫走時，等的人在同一次推進開始用 | R4 | GUT |
-| A4 | 睡眠艙：`Stamina` 從 0 睡 100 秒回到 100 並完成工作；睡覺中 `Stamina` 不降、`Stress` 降；4 級指派叫醒時 `Stamina` 保留回升值、睡覺工作回到佇列，指派做完後再去睡；2 級指派不會叫醒他 | R6、R7 | GUT |
+| A3 | 兩人到同一座衛生艙：先產生工作的先用，另一人等到前者用完才開始；等待中 `Stamina` 降、`Stress` 升；使用中的人被 4 級指派叫走時，等的人在同一次推進開始用；等的人口渴時先去喝、喝完回來用；不會為了另一座設施離開隊伍；在用的人口渴不會被叫走 | R4 | GUT |
+| A4 | 睡眠艙：`Stamina` 從 0 睡 100 秒回到 100 並完成工作；睡覺中 `Stamina` 不降、`Stress` 降；4 級指派叫醒時 `Stamina` 保留回升值、睡覺工作回到佇列，指派做完後再去睡；2 級指派不會叫醒他；等睡眠艙時 `Stamina` 不降、`Stress` 降 | R4、R6、R7 | GUT |
 | A5 | 拆除正在使用與有人等待的設施：兩人的工作都在同一次呼叫內取消；有另一座時下一次推進改去那座 | R8 | GUT |
 | A6 | 不留殭屍工作：每一步之後都成立 —— 每座設施在用的人 ≤ 1；每件衛生艙、睡眠艙工作指向的設施存在且已完工 | R4、R8 | GUT |
 | A7 | 設施使用相關的邏輯 class 都不是 `Node`；合併後 001–005 的測試全過（005 的三天模擬加上一座衛生艙與一座睡眠艙後仍沒有人失能） | R10 | GUT |
@@ -79,9 +79,9 @@ vision-refs: ["3.1", "3.3"]
 
 - **補給點**：`SupplyPoints.NEEDS` 與 `HALL_CELLS` 只留 `hunger`、`thirst`，刪 `REST_SECONDS`；`FacilityCatalog` 加 `serves(kind) -> StringName`（衛生艙→`relief`、睡眠艙→`stamina`）。
 - **新 `FacilityUse`**（純邏輯，持有 `Construction`、`StationGrid`、`AssignmentBoard`）：`target_for(need, from) -> Dictionary`（R3：完工、對應 `serves` 的設施裡，先找最近的空的、再找最近的，回傳設施 id 與相鄰工作格；沒有就空）；`user_of(facility_id)`、`waiting_at(facility_id)` —— 每次從殖民者手上的工作讀出，不另存名單，所以不會殘留（沿用 004 的做法）。
-- **工作**：`Assignment` 加 `use_facility_id := NO_FACILITY`（不用 `facility_id`，那會被當成建造或生產工作）。設施工作建立時 `on_hold = true`；`ColonistCare.advance` 在移動後，對每座設施：沒人在用、有人站在旁邊等時，讓工作 id 最小的人解除 `on_hold`（R4）。衛生艙解除後交給 `Wanderer` 照 `work_seconds = 5` 計時（R5）。睡眠工作 `Wanderer` 不計時：`ColonistCare` 依「睡眠艙旁、未 `on_hold`」每秒加 `Stamina`（100 ／ 100 秒），滿了 `complete_current()`（R6）。被搶占的工作照 002 回到佇列，迴圈後把「有 `use_facility_id`、不是 `current`」的工作恢復 `on_hold`，重新排隊（R7，同 005 `_refund_unfinished` 的位置）。指向已不存在設施的工作在 `Construction` 拆除後由 `ColonistCare` 同一次呼叫取消（R8）。
+- **工作**：`Assignment` 加 `use_facility_id := NO_FACILITY`（不用 `facility_id`，那會被當成建造或生產工作）。設施工作建立時 `on_hold = true`；`ColonistCare.advance` 在移動後，對每座設施：沒人在用、有人站在旁邊等時，讓工作 id 最小的人解除 `on_hold`（R4）。衛生艙解除後交給 `Wanderer` 照 `work_seconds = 5` 計時（R5）。睡眠工作 `Wanderer` 不計時：`ColonistCare` 依「睡眠艙旁、未 `on_hold`」每秒加 `Stamina`（100 ／ 100 秒），滿了 `complete_current()`（R6）。被搶占的工作照 002 回到佇列，迴圈後把「有 `use_facility_id`、不是 `current`」的工作恢復 `on_hold`，重新排隊（R7，同 005 `_refund_unfinished` 的位置）。`Construction.demolish()` 在同一次呼叫內取消指向該設施的工作（R8）。排隊讓位（R4）：`Assignment` 加 `yielded`，`TaskQueue` 加 `yield_current()`、同優先度裡 `yielded` 的排後面、回到 `current` 時清掉；`FacilityUse.step_aside()` 讓「在設施旁等、佇列裡有非設施工作」的人先去做。等睡眠艙時 `ColonistCare` 視為沒在工作。
 - **ColonistCare**：`_ask_for_supplies` 對 `relief`、`stamina` 改問 `FacilityUse.target_for()`，沒有就跳過（R2）；`_is_resting` 改成「在睡眠艙旁、未 `on_hold`」（R6）。
-- **畫面**：`station_map` 不再畫廁所、休息區；殖民者面板把 `use_facility_id` 的工作顯示成「前往＜設施＞」；設施面板對衛生艙、睡眠艙顯示使用者與排隊人數。`main` 建 `FacilityUse` 傳給 `ColonistCare`，拆除後由 `ColonistCare` 清工作。
+- **畫面**：`station_map` 不再畫廁所、休息區；殖民者面板把 `use_facility_id` 的工作顯示成「前往＜設施＞」；設施面板對衛生艙、睡眠艙顯示使用者與排隊人數。`main` 建 `FacilityUse` 傳給 `ColonistCare`，拆除照舊呼叫 `production.demolish()`。
 - 考慮過但沒採用：衛生艙、睡眠艙走 004 的全站派工清單 —— 使用是殖民者自己的需求，不是玩家下的工作，放個人佇列才能沿用 003 的搶占與失能取消。
 
 ### 要動的檔案
@@ -89,9 +89,9 @@ vision-refs: ["3.1", "3.3"]
 | 檔案 | 新增／修改 | 做什麼 |
 | --- | --- | --- |
 | `logic/facility_use.gd` | 新增 | 挑設施、使用者與排隊名單 |
-| `logic/supply_points.gd`、`facility_catalog.gd`、`assignment.gd`、`wanderer.gd`、`colonist_care.gd` | 修改 | 拿掉兩個補給點、`serves`、`use_facility_id`、睡眠不計時、排隊與睡眠回升 |
+| `logic/supply_points.gd`、`facility_catalog.gd`、`assignment.gd`、`wanderer.gd`、`colonist_care.gd`、`task_queue.gd`、`construction.gd`、`physiology.gd`（註解） | 修改 | 拿掉兩個補給點、`serves`、`use_facility_id`／`yielded`、睡眠不計時、排隊讓位與睡眠回升、拆除取消使用工作 |
 | `scenes/main.gd`、`station_map.gd`、`hud.gd`、`colonist_view.gd` | 修改 | 接線、不畫舊補給點、面板文字與使用者 |
-| `test/test_facility_use.gd`、`test_sleep.gd` 新增；`test_colonist_care.gd`、`test_physiology.gd`、`test_production_simulation.gd`、`test_info_panel.gd`、`test_logic_is_pure.gd`、`test_main_scene.gd` 修改 | 新增／修改 | A1–A7；A8、A9 的接線 |
+| `test/test_facility_use.gd`、`test_sleep.gd` 新增；`test_colonist_care.gd`、`test_supply_stock.gd`、`test_task_queue.gd`、`test_production_simulation.gd`、`test_info_panel.gd`、`test_logic_is_pure.gd`、`test_main_scene.gd` 修改 | 新增／修改 | A1–A7；A8、A9 的接線 |
 
 動到 `project.godot` 共用欄位嗎：否
 
@@ -137,3 +137,4 @@ PR：#__　Owner 自審日期：____　退回次數：__
 | --- | --- | --- |
 | 2026-12-03 | 初版 | 立項 |
 | 2026-12-04 | 原 T1（衛生艙）與 T2（睡眠艙）合成 T1，原 T3 改為 T2；受影響的測試與三天模擬改在 T1 修 | S2 開工前發現：T1 拿掉休息區後，`Stamina` 要到 T2 才補得回來，T1 的 commit 會讓 005 的三天模擬失敗。組員 A 選合併 |
+| 2026-12-04 | R4 加「等睡眠艙不算工作」與「排隊時先做佇列裡的別件事」；A3、A4 加對應條件；Plan 補排隊讓位、`Construction.demolish()` 取消使用工作，檔案表補 `task_queue.gd`、`construction.gd` 等 | T1 實作時三天模擬（A7）只有一座睡眠艙會有人失能：先是排隊排到 `Stamina` 歸零；改成等睡眠艙不算工作後，又有人在隊伍裡餓死（吃飯與睡覺同為優先度 3，睡覺在前）。組員 A 依序選了這兩條，A7 照原條件通過 |
