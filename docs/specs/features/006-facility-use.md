@@ -27,7 +27,7 @@ vision-refs: ["3.1", "3.3"]
 | R6 | 睡眠艙裡 `Stamina` 持續回升，0 到 100 要 1/3 天；回到 100 自己醒，工作完成。睡覺不算工作（`Stamina` 不降、`Stress` 降），照 003 R3、R4 對休息區的規定 | 004「不做什麼」；003 R3、R4；I4 |
 | R7 | 睡到一半可以被更急的事叫醒（002 搶占），已回升的 `Stamina` 保留；睡覺工作回到佇列，之後再排一次 | 004「不做什麼」；002 |
 | R8 | 正在用或等待中的設施被拆除時，對應的工作在同一次呼叫內取消；需求還低就照 R2 重新找 | 004 R8；I5 |
-| R9 | 點衛生艙或睡眠艙，資訊面板顯示正在使用的人與排隊人數；殖民者面板的工作顯示「前往衛生艙」「前往睡眠艙」 | 003 R5；I6 |
+| R9 | 點衛生艙或睡眠艙，資訊面板顯示正在使用的人與排隊人數（目標是這座、還沒輪到的人：走過來的、在旁邊等的、先去做別件事的都算，一人算一次）；殖民者面板的工作顯示「前往衛生艙」「前往睡眠艙」 | 003 R5；I6 |
 | R10 | 設施使用是純邏輯，不繼承 `Node` | `SYSTEM.md` S1 |
 
 ### 驗收條件
@@ -90,8 +90,8 @@ vision-refs: ["3.1", "3.3"]
 | --- | --- | --- |
 | `logic/facility_use.gd` | 新增 | 挑設施、使用者與排隊名單 |
 | `logic/supply_points.gd`、`facility_catalog.gd`、`assignment.gd`、`wanderer.gd`、`colonist_care.gd`、`task_queue.gd`、`construction.gd`、`physiology.gd`（註解） | 修改 | 拿掉兩個補給點、`serves`、`use_facility_id`／`yielded`、睡眠不計時、排隊讓位與睡眠回升、拆除取消使用工作 |
-| `scenes/main.gd`、`station_map.gd`、`hud.gd`、`colonist_view.gd` | 修改 | 接線、不畫舊補給點、面板文字與使用者 |
-| `test/test_facility_use.gd`、`test_sleep.gd` 新增；`test_colonist_care.gd`、`test_supply_stock.gd`、`test_task_queue.gd`、`test_production_simulation.gd`、`test_info_panel.gd`、`test_logic_is_pure.gd`、`test_main_scene.gd` 修改 | 新增／修改 | A1–A7；A8、A9 的接線 |
+| `scenes/main.gd`、`station_map.gd`、`hud.gd` | 修改 | 接線、不畫舊補給點、面板文字與使用者 |
+| `test/test_facility_use.gd`、`test_sleep.gd` 新增；`test_colonist_care.gd`、`test_supply_stock.gd`、`test_task_queue.gd`、`test_production_simulation.gd`、`test_production_panel.gd`、`test_logic_is_pure.gd`、`test_main_scene.gd` 修改；`test_facility_use_panel.gd` 新增 | 新增／修改 | A1–A7；A8、A9 的接線 |
 
 動到 `project.godot` 共用欄位嗎：否
 
@@ -103,8 +103,8 @@ vision-refs: ["3.1", "3.3"]
 
 ### Tasks
 
-- [ ] **T1** — 拿掉廁所、休息區；`FacilityUse` 挑設施；衛生艙工作、排隊、5 秒；睡眠艙不計時、`Stamina` 回升、睡滿醒、叫醒保留、睡覺不算工作；拆除取消；不變式 helper；純度測試；003、005 受影響的邏輯測試與三天模擬改為含衛生艙、睡眠艙 ／ 驗收：A1–A6、A7
-- [ ] **T2** — 畫面與 `main` 接線；001–005 全部重跑 ／ 驗收：A7、A8、A9
+- [x] **T1** — 拿掉廁所、休息區；`FacilityUse` 挑設施；衛生艙工作、排隊、5 秒；睡眠艙不計時、`Stamina` 回升、睡滿醒、叫醒保留、睡覺不算工作；拆除取消；不變式 helper；純度測試；003、005 受影響的邏輯測試與三天模擬改為含衛生艙、睡眠艙 ／ 驗收：A1–A6、A7
+- [x] **T2** — 畫面與 `main` 接線；001–005 全部重跑 ／ 驗收：A7、A8、A9
 
 ## Gate A — 實作前核准
 
@@ -128,8 +128,8 @@ PR：#__　Owner 自審日期：____　退回次數：__
 
 | 驗收條件 | 過 | 怎麼驗的 |
 | --- | --- | --- |
-| A1–A7 | | |
-| A8、A9 | | |
+| A1–A7 | ✅ | GUT；S3 Verifier（新 session）於 `ac0b1c2` 逐條對到測試，477/477，跑兩次。只驗到一部分的：睡眠艙「後來才蓋好」與「後到先站的人仍讓位」沒有專門測試（同一段程式）；A4「從 0 睡」做不到（0 即失能），改驗速率 |
+| A8、A9 | ✅ | 組員 A 於 Godot 手動驗收（2026-12-04） |
 
 ## Changelog
 
@@ -138,3 +138,4 @@ PR：#__　Owner 自審日期：____　退回次數：__
 | 2026-12-03 | 初版 | 立項 |
 | 2026-12-04 | 原 T1（衛生艙）與 T2（睡眠艙）合成 T1，原 T3 改為 T2；受影響的測試與三天模擬改在 T1 修 | S2 開工前發現：T1 拿掉休息區後，`Stamina` 要到 T2 才補得回來，T1 的 commit 會讓 005 的三天模擬失敗。組員 A 選合併 |
 | 2026-12-04 | R4 加「等睡眠艙不算工作」與「排隊時先做佇列裡的別件事」；A3、A4 加對應條件；Plan 補排隊讓位、`Construction.demolish()` 取消使用工作，檔案表補 `task_queue.gd`、`construction.gd` 等 | T1 實作時三天模擬（A7）只有一座睡眠艙會有人失能：先是排隊排到 `Stamina` 歸零；改成等睡眠艙不算工作後，又有人在隊伍裡餓死（吃飯與睡覺同為優先度 3，睡覺在前）。組員 A 依序選了這兩條，A7 照原條件通過 |
+| 2026-12-04 | R9 定義排隊人數；Plan 檔案表改為與實作一致（拿掉 `colonist_view.gd`、`test_info_panel.gd`，補 `test_production_panel.gd`、`test_facility_use_panel.gd`）；勾 T1、T2，填驗收結果 | T2 審查 agent 指出排隊人數只算站在旁邊的人，先去做別件事的人看不到，組員 A 定為「目標是這座、還沒輪到的人」；S3 Verifier 指出檔案表與實際不符 |
