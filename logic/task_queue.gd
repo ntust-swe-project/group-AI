@@ -33,6 +33,22 @@ func add(task: Assignment) -> bool:
 	return false
 
 
+## Feature 006, R4: the current task (a colonist waiting for a facility) steps
+## aside for the waiting task `next`, and goes back in line behind the other
+## tasks of its priority. Returns true when `current` changed; false if `next`
+## is not waiting here.
+func yield_to(next: Assignment) -> bool:
+	if current == null or not _waiting.has(next):
+		return false
+	var stepped_aside := current
+	stepped_aside.yielded = true
+	_waiting.erase(next)
+	next.yielded = false
+	current = next
+	_wait(stepped_aside)
+	return true
+
+
 ## Priority of the first waiting task, or 0 when nothing waits.
 func next_priority() -> int:
 	return _waiting[0].priority if not _waiting.is_empty() else 0
@@ -73,9 +89,19 @@ func _wait(task: Assignment) -> void:
 	_waiting.insert(i, task)
 
 
+## Most urgent first; within a priority a task that stepped aside goes last
+## (006 R4); then oldest first.
 func _comes_before(a: Assignment, b: Assignment) -> bool:
-	return a.priority > b.priority or (a.priority == b.priority and a.id < b.id)
+	if a.priority != b.priority:
+		return a.priority > b.priority
+	if a.yielded != b.yielded:
+		return b.yielded
+	return a.id < b.id
 
 
 func _next() -> Assignment:
-	return _waiting.pop_front() if not _waiting.is_empty() else null
+	if _waiting.is_empty():
+		return null
+	var task: Assignment = _waiting.pop_front()
+	task.yielded = false
+	return task

@@ -3,7 +3,8 @@ extends RefCounted
 
 ## What can be built (feature 004, R1; 005 R4, R7): name, build-menu category,
 ## size, build time, material cost and what it produces. Sizes are width x
-## height in cells; there is no rotating (Q1).
+## height in cells; there is no rotating (Q1). Feature 006: the need a living
+## facility refills.
 
 enum Kind { HYGIENE_STALL, SLEEP_POD, HYDROPONICS_BAY, WATER_RECYCLER, FABRICATOR }
 
@@ -11,8 +12,10 @@ enum Kind { HYGIENE_STALL, SLEEP_POD, HYDROPONICS_BAY, WATER_RECYCLER, FABRICATO
 const CATEGORIES: Array[String] = ["生活", "生產"]
 
 const _DATA := {
-	Kind.HYGIENE_STALL: {"name": "衛生艙", "category": "生活", "size": Vector2i(1, 1), "build_days": 0.2, "cost": 5},
-	Kind.SLEEP_POD: {"name": "睡眠艙", "category": "生活", "size": Vector2i(1, 2), "build_days": 0.2, "cost": 10},
+	Kind.HYGIENE_STALL: {"name": "衛生艙", "category": "生活", "size": Vector2i(1, 1), "build_days": 0.2, "cost": 5,
+			"serves": &"relief"},
+	Kind.SLEEP_POD: {"name": "睡眠艙", "category": "生活", "size": Vector2i(1, 2), "build_days": 0.2, "cost": 10,
+			"serves": &"stamina"},
 	# Q2, Q4: each production facility is 2x2, 10 materials, 0.2 game days.
 	Kind.HYDROPONICS_BAY: {"name": "水耕艙", "category": "生產", "size": Vector2i(2, 2), "build_days": 0.2,
 			"cost": 10, "product": Stockpile.Kind.FOOD},
@@ -44,6 +47,11 @@ static func cost_of(kind: Kind) -> int:
 ## R4: the `Stockpile.Kind` it produces, or -1 if it produces nothing.
 static func product_of(kind: Kind) -> int:
 	return _DATA[kind].get("product", -1)
+
+
+## 006 R2: the Physiology need using it refills, or empty if it refills none.
+static func serves(kind: Kind) -> StringName:
+	return _DATA[kind].get("serves", &"")
 
 
 ## The kinds listed under `category`, in menu order.

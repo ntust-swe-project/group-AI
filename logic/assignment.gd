@@ -26,6 +26,13 @@ var facility_id := NO_FACILITY  # the blueprint being built, for build jobs
 var on_hold := false
 ## Feature 005, R5: a production job; `facility_id` holds the built facility.
 var producing := false
+## Feature 006: the hygiene stall or sleep pod this supply work uses. Not
+## `facility_id`, which would make it a build or production job. Starts on
+## hold and waits its turn at the facility (R4).
+var use_facility_id := NO_FACILITY
+## Feature 006, R4: stepped out of line to do something else first. In the
+## queue it goes after other work of the same priority (TaskQueue).
+var yielded := false
 
 
 func _init(assignment_id: int, target_cell: Vector2i, assignment_priority: int,
@@ -41,3 +48,9 @@ func _init(assignment_id: int, target_cell: Vector2i, assignment_priority: int,
 ## timed by Construction/Production, not by the Wanderer.
 func is_build() -> bool:
 	return facility_id != NO_FACILITY
+
+
+## Feature 006, R6: sleeping in a pod. Not timed by the Wanderer: ColonistCare
+## ends it once Stamina is full.
+func is_sleep() -> bool:
+	return use_facility_id != NO_FACILITY and need == &"stamina"

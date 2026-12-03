@@ -11,7 +11,8 @@ var ann: Colonist
 var walker: Wanderer
 
 
-# One room (cells 1..12 x 1..4) with the four supply points along its top row.
+# One room (cells 1..12 x 1..4) with the food and water points along its top
+# row. Feature 006 moved Relief and Stamina to facilities: test_facility_use.
 func before_each():
 	grid = StationGrid.new(Vector2i(14, 6))
 	grid.add_room_rect(Rect2i(1, 1, 12, 4))
@@ -19,8 +20,6 @@ func before_each():
 	points = SupplyPoints.new({
 		&"hunger": Vector2i(2, 1),
 		&"thirst": Vector2i(4, 1),
-		&"relief": Vector2i(6, 1),
-		&"stamina": Vector2i(8, 1),
 	})
 	colony = Colony.new()
 	care = ColonistCare.new(board, points, colony)
@@ -120,17 +119,6 @@ func test_supplies_refill_the_need_after_two_seconds_at_the_point():
 	assert_eq(_supply_tasks(&"thirst").size(), 0, "done and gone")
 
 
-func test_a_full_rest_takes_60_seconds_and_refills_stamina():
-	_place_ann(points.cell_for(&"stamina"))
-	ann.physiology.stamina = 20.0
-	care.advance(0.0)
-	care.advance(59.0)
-	assert_eq(ann.physiology.stamina, 20.0, "resting: neither falls nor refills yet")
-	care.advance(1.1)
-	assert_eq(ann.physiology.stamina, 100.0)
-	assert_eq(_supply_tasks(&"stamina").size(), 0, "done and gone")
-
-
 func test_a_cancelled_supply_does_not_refill():
 	_place_ann(points.cell_for(&"thirst"))
 	ann.physiology.thirst = 20.0
@@ -141,13 +129,6 @@ func test_a_cancelled_supply_does_not_refill():
 
 
 # --- A3 wiring: what counts as working, on an order, a low body (R3, R4) ---
-
-func test_stamina_falls_on_the_way_to_the_rest_area():
-	ann.physiology.stamina = 20.0
-	care.advance(0.0)
-	care.advance(1.0)
-	assert_lt(ann.physiology.stamina, 20.0)
-
 
 func test_stamina_falls_while_waiting_at_the_water_point():
 	_place_ann(points.cell_for(&"thirst"))
@@ -183,22 +164,13 @@ func test_stress_eases_while_idle():
 	assert_lt(ann.psychology.stress, 50.0)
 
 
-func test_stress_eases_while_resting():
-	_place_ann(points.cell_for(&"stamina"))
-	ann.physiology.stamina = 20.0
-	ann.psychology.stress = 50.0
-	care.advance(0.0)
-	care.advance(10.0)
-	assert_lt(ann.psychology.stress, 50.0)
-
-
 func test_mood_falls_while_a_body_need_is_low():
 	ann.physiology.body_temp = 10.0  # low, and no supply point fixes it
 	care.advance(1.0)
 	assert_lt(ann.psychology.mood, 100.0)
 
 
-# --- the four supply points (R7, Q5, Q11) ---
+# --- the supply points left after 006 R1: food and water (R7, Q5) ---
 
 func test_the_hall_points_are_floor():
 	var hall := StationGrid.make_hall()
@@ -207,18 +179,19 @@ func test_the_hall_points_are_floor():
 		assert_true(hall.is_floor(hall_points.cell_for(need)), need)
 
 
-func test_the_hall_points_are_four_different_cells():
+func test_only_food_and_water_points_are_left_on_two_cells():
+	# 006 R1: the toilet and the rest area are gone.
+	assert_eq(SupplyPoints.NEEDS, [&"hunger", &"thirst"] as Array[StringName])
 	var hall_points := SupplyPoints.new()
 	var cells := {}
 	for need in SupplyPoints.NEEDS:
 		cells[hall_points.cell_for(need)] = true
-	assert_eq(cells.size(), 4)
+	assert_eq(cells.size(), 2)
 
 
-func test_only_the_rest_area_takes_60_seconds():
+func test_supply_points_take_two_seconds():
 	for need in SupplyPoints.NEEDS:
-		var expected := 60.0 if need == &"stamina" else Wanderer.WORK_SECONDS
-		assert_eq(points.work_seconds(need), expected, need)
+		assert_eq(points.work_seconds(need), Wanderer.WORK_SECONDS, need)
 
 
 # --- A6: incapacitation (R8) ---
@@ -451,8 +424,6 @@ func test_a_sleep_pod_cannot_cover_a_supply_point_with_its_lower_cell():
 	var low_point := SupplyPoints.new({
 		&"hunger": Vector2i(10, 3),
 		&"thirst": Vector2i(4, 1),
-		&"relief": Vector2i(6, 1),
-		&"stamina": Vector2i(8, 1),
 	})
 	var construction := Construction.new(grid, board)
 	construction.reserve_cells(low_point.cells())

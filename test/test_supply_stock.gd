@@ -20,8 +20,6 @@ func before_each():
 	points = SupplyPoints.new({
 		&"hunger": Vector2i(2, 1),
 		&"thirst": Vector2i(4, 1),
-		&"relief": Vector2i(6, 1),
-		&"stamina": Vector2i(8, 1),
 	})
 	colony = Colony.new()
 	stock = Stockpile.new()
@@ -190,16 +188,24 @@ func test_empty_water_makes_the_colonist_wait():
 	assert_eq(ann.physiology.thirst, Physiology.FULL)
 
 
-func test_relief_and_rest_never_touch_the_stock():
-	walker = _place(ann, Vector2i(6, 1))
+func test_hygiene_stalls_and_sleep_pods_never_touch_the_stock():
+	# 006 moved Relief and Stamina to facilities; they cost no food or water.
+	var construction := Construction.new(grid, board)
+	var use := FacilityUse.new(construction, grid, board)
+	care = ColonistCare.new(board, points, colony, stock, use)
+	var stall := construction.place(FacilityCatalog.Kind.HYGIENE_STALL, Vector2i(6, 1))
+	var pod := construction.place(FacilityCatalog.Kind.SLEEP_POD, Vector2i(8, 1))
+	for facility in [stall, pod]:
+		facility.built = true
+		for cell in facility.cells():
+			grid.set_blocked(cell, true)
+	walker = _place(ann, Vector2i(6, 3))
 	ann.physiology.relief = 10.0
-	care.advance(0.0)
-	care.advance(3.0)
-	assert_eq(ann.physiology.relief, Physiology.FULL)
-	walker = _place(ann, Vector2i(8, 1))
 	ann.physiology.stamina = 10.0
-	care.advance(0.0)
-	care.advance(1.0)
+	for i in 1100:  # 5 s in the stall, a short walk, 90 s asleep
+		care.advance(0.1)
+	assert_gt(ann.physiology.relief, 60.0, "used the stall")
+	assert_eq(ann.physiology.stamina, Physiology.FULL, "slept in the pod")
 	for kind in [Stockpile.Kind.FOOD, Stockpile.Kind.WATER, Stockpile.Kind.MATERIALS]:
 		assert_eq(stock.amount(kind), Stockpile.START[kind])
 
