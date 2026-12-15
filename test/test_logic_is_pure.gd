@@ -72,3 +72,12 @@ func test_feature_007_classes_are_not_nodes():
 	_assert_pure(Crisis.new(station, Construction.new(grid, AssignmentBoard.new(grid)), grid))
 	_assert_pure(FailureCondition.new())
 	_assert_pure(Summary.new())
+
+
+func test_feature_008_classes_are_not_nodes():
+	# A7 of docs/specs/features/008-events.md
+	var colony := Colony.new()
+	var stock := Stockpile.new()
+	_assert_pure(Event.new(Event.Category.RESOURCE, "t", "t"))
+	_assert_pure(EventCatalog.new())
+	_assert_pure(EventDirector.new(func(r): return EventCatalog.all(colony, stock, r)))
