@@ -21,6 +21,15 @@ const FACILITY_EDGE_COLOR := Color(0.75, 0.85, 1.0)
 const FACILITY_FONT_SIZE := 9  # three characters must fit in one 32 px cell
 const GHOST_OK_COLOR := Color(0.45, 0.85, 0.55)
 const GHOST_BAD_COLOR := Color(0.95, 0.4, 0.4)
+## Meteor marks (feature 007, R6): a 4x4-cell square from each landing cell,
+## red where the wave hit the station, blue where a shield took it, shown for
+## IMPACT_SECONDS of real time.
+const IMPACT_CELLS := 4
+const IMPACT_SECONDS := 2.0
+const IMPACT_HIT_COLOR := Color(0.95, 0.3, 0.25, 0.3)
+const IMPACT_HIT_EDGE_COLOR := Color(1.0, 0.4, 0.35)
+const IMPACT_BLOCKED_COLOR := Color(0.35, 0.6, 1.0, 0.3)
+const IMPACT_BLOCKED_EDGE_COLOR := Color(0.5, 0.75, 1.0)
 
 var grid: StationGrid:
 	set(value):
@@ -37,6 +46,7 @@ var _highlighted: TaskQueue  # the selected colonist's tasks, or null
 var _ghost := {}  # {kind, cell, valid} while placing (feature 004, R2), else empty
 var _drawn := []  # drawn_facilities() as of the last redraw
 var _markers := Node2D.new()  # drawn above the floor, below the colonists
+var _impacts := []  # {rect: Rect2i in cells, blocked, left: real seconds}
 
 
 func _ready() -> void:
@@ -45,13 +55,35 @@ func _ready() -> void:
 	move_child(_markers, 0)
 
 
-func _process(_delta: float) -> void:
+func _process(delta: float) -> void:
 	# Tasks finish and move on while selected. Blueprints and facilities are
 	# redrawn only when one is placed, finished or removed (feature 004).
+	# Meteor marks fade out in real time (feature 007).
+	var had_impacts := not _impacts.is_empty()
+	for impact in _impacts:
+		impact.left -= delta
+	_impacts = _impacts.filter(func(impact: Dictionary) -> bool: return impact.left > 0.0)
 	var drawn := drawn_facilities()
-	if _highlighted or drawn != _drawn:
+	if _highlighted or drawn != _drawn or had_impacts:
 		_drawn = drawn
 		_markers.queue_redraw()
+
+
+## Marks where one wave's meteors landed (feature 007, R6). The square from
+## each landing cell is cut where it leaves the map.
+func show_impact(cells: Array[Vector2i], blocked: bool) -> void:
+	var bounds := Rect2i(Vector2i.ZERO, grid.size if grid else Vector2i.ZERO)
+	for cell in cells:
+		var rect := Rect2i(cell, Vector2i(IMPACT_CELLS, IMPACT_CELLS)).intersection(bounds)
+		if rect.has_area():
+			_impacts.append({"rect": rect, "blocked": blocked, "left": IMPACT_SECONDS})
+	_markers.queue_redraw()
+
+
+## The meteor marks shown now: [{rect (cells), blocked}].
+func impacts() -> Array:
+	return _impacts.map(func(impact: Dictionary) -> Dictionary:
+		return {"rect": impact.rect, "blocked": impact.blocked})
 
 
 ## Mark the cells of one colonist's tasks (feature 002, I7); null clears.
@@ -180,6 +212,7 @@ func _mark(task: Assignment, is_current: bool) -> Dictionary:
 func _draw_markers() -> void:
 	var font := ThemeDB.fallback_font
 	_draw_facilities(font)
+	_draw_impacts()
 	_draw_ghost()
 	for mark in marked_cells():
 		var rect := _cell_rect(mark.cell).grow(-2.0)
@@ -191,6 +224,13 @@ func _draw_markers() -> void:
 				_markers.draw_dashed_line(corners[i], corners[(i + 1) % 4], MARK_COLOR, 2.0, 4.0)
 		_markers.draw_string(font, rect.position + Vector2(3, MARK_FONT_SIZE), str(mark.priority),
 			HORIZONTAL_ALIGNMENT_LEFT, -1, MARK_FONT_SIZE, MARK_COLOR)
+
+
+func _draw_impacts() -> void:
+	for impact in _impacts:
+		var rect := Rect2(Vector2(impact.rect.position) * CELL_SIZE, Vector2(impact.rect.size) * CELL_SIZE)
+		_markers.draw_rect(rect, IMPACT_BLOCKED_COLOR if impact.blocked else IMPACT_HIT_COLOR)
+		_markers.draw_rect(rect, IMPACT_BLOCKED_EDGE_COLOR if impact.blocked else IMPACT_HIT_EDGE_COLOR, false, 2.0)
 
 
 func _draw_ghost() -> void:

@@ -57,6 +57,12 @@ layout_mode = 2
 theme_override_font_sizes/font_size = 20
 text = "食物 0　水 0　材料 0　發展 0"
 
+[node name="IntegrityLabel" type="Label" parent="TimeBar"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_font_sizes/font_size = 20
+text = "完整度 100"
+
 [node name="InfoPanel" type="PanelContainer" parent="."]
 unique_name_in_owner = true
 visible = false
@@ -160,7 +166,7 @@ text = "拆除"
 [node name="DebugBar" type="HBoxContainer" parent="."]
 offset_left = 24.0
 offset_top = 1024.0
-offset_right = 424.0
+offset_right = 724.0
 offset_bottom = 1064.0
 theme_override_constants/separation = 12
 
@@ -180,6 +186,18 @@ unique_name_in_owner = true
 focus_mode = 0
 layout_mode = 2
 text = "加殖民者"
+
+[node name="InvincibleButton" type="Button" parent="DebugBar"]
+unique_name_in_owner = true
+focus_mode = 0
+layout_mode = 2
+text = "無敵：關"
+
+[node name="AddMaterialsButton" type="Button" parent="DebugBar"]
+unique_name_in_owner = true
+focus_mode = 0
+layout_mode = 2
+text = "材料 +100"
 
 [node name="BuildMenu" parent="." instance=ExtResource("4_build")]
 unique_name_in_owner = true

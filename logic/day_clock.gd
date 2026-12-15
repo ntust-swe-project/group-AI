@@ -46,6 +46,12 @@ func skip_day() -> void:
 		day += 1
 
 
+## How far into the current day, from 0 (its start) to just under 1 (feature
+## 007: when a meteor wave is due).
+func fraction_of_day() -> float:
+	return _seconds_into_day / SECONDS_PER_DAY
+
+
 ## True once the final day has fully passed (R2: survive day 30, not just reach it).
 func is_finished() -> bool:
 	return _finished
