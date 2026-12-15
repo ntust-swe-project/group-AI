@@ -7,6 +7,7 @@ signal add_colonist_requested
 signal next_day_requested  # main brings the day's waves first (feature 007, R12)
 signal invincible_toggle_requested  # debug (feature 007, R14)
 signal add_materials_requested  # debug (feature 007, R14)
+signal trigger_event_requested  # debug (feature 008, R9)
 signal cancel_task_requested(task_id: int)
 signal facility_priority_requested(facility_id: int, priority: int)
 signal facility_cancel_requested(facility_id: int)
@@ -48,6 +49,7 @@ func _ready() -> void:
 	%AddColonistButton.pressed.connect(add_colonist_requested.emit)
 	%InvincibleButton.pressed.connect(invincible_toggle_requested.emit)
 	%AddMaterialsButton.pressed.connect(add_materials_requested.emit)
+	%TriggerEventButton.pressed.connect(trigger_event_requested.emit)
 	for level in range(Assignment.MIN_PRIORITY, Assignment.MAX_PRIORITY + 1):
 		%FacilityPriority.add_item(str(level), level)
 	%FacilityPriority.item_selected.connect(_on_facility_priority_selected)
@@ -79,8 +81,17 @@ func refresh() -> void:
 	if clock.is_finished():
 		day_text += "（結束）"
 	%DayLabel.text = day_text
+	%ClockLabel.text = "" if clock.is_finished() else clock_text(clock.fraction_of_day())
 	%SpeedLabel.text = "%.1f×" % clock.speed
 	%PauseButton.text = "繼續" if clock.paused else "暫停"
+
+
+## Station clock (feature 008, R11): a day is 24 hours from 00:00, cut down
+## to the minute. The tiny nudge keeps 0.45 from reading 10:47 through float
+## error; the clamp keeps the last instant of a day at 23:59.
+static func clock_text(fraction: float) -> String:
+	var minutes := mini(floori(fraction * 24 * 60 + 0.000001), 24 * 60 - 1)
+	return "%02d:%02d" % [minutes / 60, minutes % 60]
 
 
 ## Info panel: the name (feature 001, R9), the needs in two sections and an
