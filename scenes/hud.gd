@@ -5,6 +5,8 @@ extends CanvasLayer
 
 signal add_colonist_requested
 signal next_day_requested  # main brings the day's waves first (feature 007, R12)
+signal invincible_toggle_requested  # debug (feature 007, R14)
+signal add_materials_requested  # debug (feature 007, R14)
 signal cancel_task_requested(task_id: int)
 signal facility_priority_requested(facility_id: int, priority: int)
 signal facility_cancel_requested(facility_id: int)
@@ -44,6 +46,8 @@ func _ready() -> void:
 	%FasterButton.pressed.connect(_on_faster_pressed)
 	%NextDayButton.pressed.connect(next_day_requested.emit)
 	%AddColonistButton.pressed.connect(add_colonist_requested.emit)
+	%InvincibleButton.pressed.connect(invincible_toggle_requested.emit)
+	%AddMaterialsButton.pressed.connect(add_materials_requested.emit)
 	for level in range(Assignment.MIN_PRIORITY, Assignment.MAX_PRIORITY + 1):
 		%FacilityPriority.add_item(str(level), level)
 	%FacilityPriority.item_selected.connect(_on_facility_priority_selected)
@@ -353,3 +357,8 @@ func _on_slower_pressed() -> void:
 func _on_faster_pressed() -> void:
 	clock.speed_up()
 	refresh()
+
+
+## Debug (feature 007, R14): whether the 無敵 button shows on or off.
+func show_invincible(on: bool) -> void:
+	%InvincibleButton.text = "無敵：開" if on else "無敵：關"

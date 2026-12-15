@@ -21,6 +21,9 @@ const WAVES_PER_DAY := 3  # Q1
 const DAMAGE_PER_METEOR := 2  # Q3
 const SHIELD := FacilityCatalog.Kind.SHIELD
 
+## Debug (R14): waves still come, are marked and use up shields, but cost no integrity.
+var invincible := false
+
 var _station: Station
 var _construction: Construction
 var _rng: RandomNumberGenerator
@@ -108,7 +111,7 @@ func _bring_next() -> Dictionary:
 	var shield := _oldest_shield()
 	if shield:
 		_construction.demolish(shield.id)
-	else:
+	elif not invincible:
 		_station.damage(DAMAGE_PER_METEOR * count)
 	var wave := {"day": _day, "at": _today()[_next], "cells": cells, "blocked": shield != null}
 	_next += 1

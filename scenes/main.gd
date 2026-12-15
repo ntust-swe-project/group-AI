@@ -4,6 +4,7 @@ extends Node2D
 ## Logic lives in logic/; this script only connects it to what is on screen.
 
 const ColonistView := preload("res://scenes/colonist_view.tscn")
+const DEBUG_MATERIALS := 100  # what 材料 +100 adds (feature 007, R14)
 
 var clock := DayClock.new()
 var grid := StationGrid.make_hall()
@@ -58,6 +59,8 @@ func _ready() -> void:
 	hud.colony = colony
 	hud.station = station
 	hud.next_day_requested.connect(_on_next_day_requested)
+	hud.invincible_toggle_requested.connect(_on_invincible_toggle_requested)
+	hud.add_materials_requested.connect(_on_add_materials_requested)
 	start_panel.start_requested.connect(start_game)
 	summary_panel.play_again_requested.connect(func(): get_tree().reload_current_scene())
 	build_menu.construction = construction
@@ -337,6 +340,22 @@ func _handle_placing_input(event: InputEvent) -> bool:
 func _update_ghost(cell: Vector2i) -> void:
 	var kind := _placing as FacilityCatalog.Kind
 	station_map.set_ghost(kind, cell, construction.can_place(kind, cell))
+
+
+## Debug (feature 007, R14): meteors stop costing integrity, or start again.
+func _on_invincible_toggle_requested() -> void:
+	if not _started or summary:
+		return
+	crisis.invincible = not crisis.invincible
+	hud.show_invincible(crisis.invincible)
+
+
+## Debug (feature 007, R14): 100 more materials, to build shields with.
+func _on_add_materials_requested() -> void:
+	if not _started or summary:
+		return
+	stockpile.add(Stockpile.Kind.MATERIALS, DEBUG_MATERIALS)
+	hud.refresh()
 
 
 ## A fresh random sequence each run (meteor times and landing cells).
