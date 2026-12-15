@@ -4,12 +4,12 @@ extends RefCounted
 ## What can be built (feature 004, R1; 005 R4, R7): name, build-menu category,
 ## size, build time, material cost and what it produces. Sizes are width x
 ## height in cells; there is no rotating (Q1). Feature 006: the need a living
-## facility refills.
+## facility refills. Feature 007: the shield, which takes a meteor wave (R5).
 
-enum Kind { HYGIENE_STALL, SLEEP_POD, HYDROPONICS_BAY, WATER_RECYCLER, FABRICATOR }
+enum Kind { HYGIENE_STALL, SLEEP_POD, HYDROPONICS_BAY, WATER_RECYCLER, FABRICATOR, SHIELD }
 
 ## Build-menu categories, top to bottom.
-const CATEGORIES: Array[String] = ["生活", "生產"]
+const CATEGORIES: Array[String] = ["生活", "生產", "防禦"]
 
 const _DATA := {
 	Kind.HYGIENE_STALL: {"name": "衛生艙", "category": "生活", "size": Vector2i(1, 1), "build_days": 0.2, "cost": 5,
@@ -23,6 +23,8 @@ const _DATA := {
 			"cost": 10, "product": Stockpile.Kind.WATER},
 	Kind.FABRICATOR: {"name": "製造站", "category": "生產", "size": Vector2i(2, 2), "build_days": 0.2,
 			"cost": 10, "product": Stockpile.Kind.MATERIALS},
+	# 007 Q4: 2x2, 15 materials, 0.2 game days; used up by the wave it takes.
+	Kind.SHIELD: {"name": "防護罩", "category": "防禦", "size": Vector2i(2, 2), "build_days": 0.2, "cost": 15},
 }
 
 

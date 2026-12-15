@@ -62,3 +62,11 @@ func test_feature_006_classes_are_not_nodes():
 	var grid := StationGrid.new(Vector2i(3, 3))
 	var board := AssignmentBoard.new(grid)
 	_assert_pure(FacilityUse.new(Construction.new(grid, board), grid, board))
+
+
+func test_feature_007_classes_are_not_nodes():
+	# A7 of docs/specs/features/007-crisis-ending.md
+	var grid := StationGrid.new(Vector2i(3, 3))
+	var station := Station.new()
+	_assert_pure(station)
+	_assert_pure(Crisis.new(station, Construction.new(grid, AssignmentBoard.new(grid)), grid))

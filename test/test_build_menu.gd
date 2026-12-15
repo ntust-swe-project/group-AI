@@ -99,7 +99,7 @@ func test_only_the_build_button_shows_at_start():
 func test_build_opens_the_categories_and_a_category_its_facilities():
 	menu.get_node("%BuildButton").pressed.emit()
 	assert_true(menu.get_node("%CategoryList").visible)
-	assert_eq(_texts(menu.get_node("%CategoryList")), ["生活", "生產"] as Array[String])
+	assert_eq(_texts(menu.get_node("%CategoryList")), ["生活", "生產", "防禦"] as Array[String])  # 防禦: feature 007
 	assert_false(menu.get_node("%KindList").visible)
 	_button(menu.get_node("%CategoryList"), "生活").pressed.emit()
 	assert_true(menu.get_node("%KindList").visible)
@@ -226,3 +226,11 @@ func test_build_menu_and_right_click_menu_never_show_together():
 	assert_false(main.get_node("Hud").get_node("%ContextMenu").visible, "建造 closes the right-click menu")
 	_click(_centre() + Vector2i(1, 0))
 	assert_false(menu.get_node("%CategoryList").visible, "a click on the map folds the build menu")
+
+
+# feature 007, A4: the shield is under 防禦 at its cost
+func test_the_defence_category_lists_the_shield():
+	menu.get_node("%BuildButton").pressed.emit()
+	_button(menu.get_node("%CategoryList"), "防禦").pressed.emit()
+	assert_true(menu.get_node("%KindList").visible)
+	assert_eq(_texts(menu.get_node("%KindList")), ["防護罩（15）"] as Array[String])

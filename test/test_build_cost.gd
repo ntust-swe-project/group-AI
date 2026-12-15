@@ -63,7 +63,7 @@ func _materials() -> int:
 # --- catalog (R4, Q2) ---
 
 func test_the_production_category_lists_the_three_facilities():
-	assert_eq(FacilityCatalog.CATEGORIES, ["生活", "生產"] as Array[String])
+	assert_eq(FacilityCatalog.CATEGORIES, ["生活", "生產", "防禦"] as Array[String])  # 防禦: feature 007
 	assert_eq(FacilityCatalog.kinds_in("生產"), [BAY, RECYCLER, FABRICATOR] as Array[FacilityCatalog.Kind])
 
 
