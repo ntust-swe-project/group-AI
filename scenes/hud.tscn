@@ -22,6 +22,13 @@ layout_mode = 2
 theme_override_font_sizes/font_size = 24
 text = "第 1 天 / 30"
 
+[node name="ClockLabel" type="Label" parent="TimeBar"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(80, 0)
+layout_mode = 2
+theme_override_font_sizes/font_size = 24
+text = "00:00"
+
 [node name="PauseButton" type="Button" parent="TimeBar"]
 unique_name_in_owner = true
 focus_mode = 0

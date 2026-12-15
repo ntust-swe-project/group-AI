@@ -81,8 +81,17 @@ func refresh() -> void:
 	if clock.is_finished():
 		day_text += "（結束）"
 	%DayLabel.text = day_text
+	%ClockLabel.text = "" if clock.is_finished() else clock_text(clock.fraction_of_day())
 	%SpeedLabel.text = "%.1f×" % clock.speed
 	%PauseButton.text = "繼續" if clock.paused else "暫停"
+
+
+## Station clock (feature 008, R11): a day is 24 hours from 00:00, cut down
+## to the minute. The tiny nudge keeps 0.45 from reading 10:47 through float
+## error; the clamp keeps the last instant of a day at 23:59.
+static func clock_text(fraction: float) -> String:
+	var minutes := mini(floori(fraction * 24 * 60 + 0.000001), 24 * 60 - 1)
+	return "%02d:%02d" % [minutes / 60, minutes % 60]
 
 
 ## Info panel: the name (feature 001, R9), the needs in two sections and an
