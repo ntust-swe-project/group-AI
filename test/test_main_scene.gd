@@ -9,6 +9,7 @@ var main: Node
 
 func before_each():
 	main = add_child_autofree(MainScene.instantiate())
+	main.start_game()  # past the start screen (feature 007, R1)
 
 
 func test_builds_the_default_hall():

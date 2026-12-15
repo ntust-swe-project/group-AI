@@ -1,0 +1,20 @@
+extends Control
+
+## Summary screen (feature 007, R9, R10): lays out the lines a Summary gives
+## and offers 再玩一次. Hidden until the run ends; then, as a full-screen
+## Control that stops the mouse, it keeps clicks off the HUD and the map.
+
+signal play_again_requested
+
+
+func _ready() -> void:
+	%PlayAgainButton.pressed.connect(play_again_requested.emit)
+
+
+func show_summary(summary: Summary) -> void:
+	%Headline.text = summary.headline()
+	%Stats.text = "\n".join(summary.stat_lines())
+	var colonist_lines := summary.colonist_lines()
+	%Colonists.text = "\n".join(colonist_lines)
+	%Colonists.visible = not colonist_lines.is_empty()
+	show()

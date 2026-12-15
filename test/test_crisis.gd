@@ -83,6 +83,7 @@ func test_from_day_three_one_wave_in_each_third_of_the_day():
 
 
 func test_each_day_brings_exactly_its_waves_when_time_runs():
+	station.integrity = 100000  # stays whole: no wave comes once it breaks
 	var per_day := {}
 	for day in range(1, 31):
 		for step in 100:
@@ -184,6 +185,24 @@ func test_a_shield_blueprint_does_not_block():
 	assert_false(waves[0].blocked)
 	assert_eq(station.integrity, 100 - 3 * 2)
 	assert_eq(construction.blueprints().size(), 1)
+
+
+func test_no_wave_comes_once_the_station_is_destroyed():
+	station.damage(99)
+	_build_shields([Vector2i(3, 2)] as Array[Vector2i])
+	var came := crisis.flush(3)
+	assert_eq(came.size(), 2, "the shield takes the first, the second breaks the station, no third")
+	assert_true(came[0].blocked)
+	assert_eq(station.integrity, 0)
+	assert_eq(crisis.flush(4).size(), 0)
+	assert_eq(crisis.advance(5, 0.99).size(), 0)
+
+
+func test_the_wave_that_breaks_the_station_is_the_last():
+	station.damage(96)
+	var came := crisis.flush(7)  # three waves of 3 meteors: the first takes 6
+	assert_eq(came.size(), 1)
+	assert_eq(station.integrity, 0)
 
 
 func test_integrity_stops_at_zero():

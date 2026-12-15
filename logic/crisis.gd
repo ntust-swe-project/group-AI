@@ -8,7 +8,8 @@ extends RefCounted
 ## ceil(d / 3) meteors. If a shield is built, the one with the smallest id
 ## takes the whole wave and is gone (R5); otherwise each meteor costs the
 ## station DAMAGE_PER_METEOR integrity. Where meteors land is only marked on
-## the map (R6): nothing there is hit.
+## the map (R6): nothing there is hit. Once the station is destroyed no more
+## waves come: the run is over (R7), and no shield is used up for nothing.
 ##
 ## Every day's wave times are drawn once, up front, so looking them up never
 ## changes anything. The clock ends the run by setting day 30's fraction back
@@ -56,7 +57,7 @@ static func meteors_on(day: int) -> int:
 func advance(day: int, fraction: float) -> Array[Dictionary]:
 	var came := _move_to(day)
 	var times := _today()
-	while _next < times.size() and times[_next] <= fraction:
+	while _next < times.size() and times[_next] <= fraction and not _station.is_destroyed():
 		came.append(_bring_next())
 	return came
 
@@ -93,7 +94,7 @@ func _today() -> Array[float]:
 
 func _bring_rest() -> Array[Dictionary]:
 	var came: Array[Dictionary] = []
-	while _next < _today().size():
+	while _next < _today().size() and not _station.is_destroyed():
 		came.append(_bring_next())
 	return came
 

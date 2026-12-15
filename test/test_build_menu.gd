@@ -13,6 +13,7 @@ var menu: Control
 
 func before_each():
 	main = add_child_autofree(MainScene.instantiate())
+	main.start_game()  # past the start screen (feature 007, R1)
 	main.clock.paused = true
 	menu = main.get_node("Hud").get_node("%BuildMenu")
 

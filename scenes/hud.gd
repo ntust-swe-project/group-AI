@@ -4,6 +4,7 @@ extends CanvasLayer
 ## the selected colonist: name, needs and tasks (features 001-003).
 
 signal add_colonist_requested
+signal next_day_requested  # main brings the day's waves first (feature 007, R12)
 signal cancel_task_requested(task_id: int)
 signal facility_priority_requested(facility_id: int, priority: int)
 signal facility_cancel_requested(facility_id: int)
@@ -28,6 +29,7 @@ var stockpile: Stockpile  # for the resource bar (feature 005, R2)
 var production: Production  # for the production section of the facility panel (feature 005, R6)
 var facility_use: FacilityUse  # who uses a stall or pod, who waits (feature 006, R9)
 var colony: Colony  # for the user's name (feature 006, R9)
+var station: Station  # for the integrity label (feature 007, R11)
 
 var _shown_colonist: Colonist  # the colonist in the info panel, if any
 var _shown_tasks: TaskQueue  # their tasks
@@ -40,7 +42,7 @@ func _ready() -> void:
 	%PauseButton.pressed.connect(_on_pause_pressed)
 	%SlowerButton.pressed.connect(_on_slower_pressed)
 	%FasterButton.pressed.connect(_on_faster_pressed)
-	%NextDayButton.pressed.connect(_on_next_day_pressed)
+	%NextDayButton.pressed.connect(next_day_requested.emit)
 	%AddColonistButton.pressed.connect(add_colonist_requested.emit)
 	for level in range(Assignment.MIN_PRIORITY, Assignment.MAX_PRIORITY + 1):
 		%FacilityPriority.add_item(str(level), level)
@@ -65,6 +67,8 @@ func refresh() -> void:
 		%ResourceLabel.text = "食物 %d　水 %d　材料 %d　發展 %d" % [
 			stockpile.amount(Stockpile.Kind.FOOD), stockpile.amount(Stockpile.Kind.WATER),
 			stockpile.amount(Stockpile.Kind.MATERIALS), construction.development_level()]
+	if station:
+		%IntegrityLabel.text = "完整度 %d" % station.integrity
 	if clock == null:
 		return
 	var day_text := "第 %d 天 / %d" % [clock.day, DayClock.FINAL_DAY]
@@ -348,9 +352,4 @@ func _on_slower_pressed() -> void:
 
 func _on_faster_pressed() -> void:
 	clock.speed_up()
-	refresh()
-
-
-func _on_next_day_pressed() -> void:
-	clock.skip_day()
 	refresh()
