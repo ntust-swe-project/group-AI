@@ -1,24 +1,31 @@
 extends Node2D
 
-## Draws the station grid as plain rectangles (wireframe only, feature 001 R3).
+## Draws the station: space around it, floor and wall cells, the facilities
+## and supply points as images (feature 007, R2-R4), and the task marks.
 
 ## Pixels per grid cell on screen. Placeholder until it is seen on screen (Q4).
 const CELL_SIZE := 32.0
 
 const FLOOR_COLOR := Palette.FLOOR
+const FLOOR_SEAM_COLOR := Palette.FLOOR_SEAM
+const FLOOR_SEAM_WIDTH := 2.0  # each floor tile has a darker seam inside its edge
 const WALL_COLOR := Palette.WALL
+const WALL_EDGE_COLOR := Palette.WALL_EDGE
+const WALL_EDGE_WIDTH := 3.0  # lighter rim inside each wall cell
 const LINE_COLOR := Palette.GRID
+const SPACE_COLOR := Palette.SPACE
+## How far space reaches past the map on every side; more than the margin
+## left round the map in the 1920x1080 viewport.
+const SPACE_MARGIN := 1024.0
+## Stars per square pixel of space, from a fixed seed so they never move.
+const STAR_DENSITY := 1.0 / 3000.0
+const STAR_SEED := 7007
 const MARK_COLOR := Palette.MARK
 const MARK_FONT_SIZE := 12
-const SUPPLY_COLOR := Palette.SUPPLY
-const SUPPLY_FONT_SIZE := 16
-## What each supply point shows on the map (feature 003, A10).
+## What each supply point stands for, for text such as the info panel (feature
+## 003, A10). The map draws Art.supply() instead.
 const SUPPLY_LABELS := {&"hunger": "食", &"thirst": "水"}  # the toilet and rest area are gone (006 R1)
-const BLUEPRINT_COLOR := Palette.BLUEPRINT
 const BLUEPRINT_EDGE_COLOR := Palette.FACILITY_EDGE
-const FACILITY_COLOR := Palette.FACILITY
-const FACILITY_EDGE_COLOR := Palette.FACILITY_EDGE
-const FACILITY_FONT_SIZE := 9  # three characters must fit in one 32 px cell
 const GHOST_OK_COLOR := Palette.OK
 const GHOST_BAD_COLOR := Palette.WARNING
 
@@ -40,6 +47,8 @@ var _markers := Node2D.new()  # drawn above the floor, below the colonists
 
 
 func _ready() -> void:
+	# The images are drawn at half their size or less; mipmaps keep them smooth.
+	texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 	_markers.draw.connect(_draw_markers)
 	add_child(_markers)
 	move_child(_markers, 0)
@@ -123,31 +132,52 @@ func cell_to_pixel(cell_position: Vector2) -> Vector2:
 	return (cell_position + Vector2(0.5, 0.5)) * CELL_SIZE
 
 
+## 1.0 for a built facility; a blueprint is the same image, see-through (R4).
+static func facility_alpha(built: bool) -> float:
+	return 1.0 if built else Palette.BLUEPRINT_ALPHA
+
+
 func _draw() -> void:
 	if grid == null:
 		return
+	_draw_space()
 	for x in grid.size.x:
 		for y in grid.size.y:
 			var cell := Vector2i(x, y)
+			var rect := _cell_rect(cell)
 			match grid.kind_of(cell):
 				StationGrid.Cell.FLOOR:
-					draw_rect(_cell_rect(cell), FLOOR_COLOR)
+					draw_rect(rect, FLOOR_SEAM_COLOR)
+					draw_rect(rect.grow(-FLOOR_SEAM_WIDTH), FLOOR_COLOR)
 				StationGrid.Cell.WALL:
-					draw_rect(_cell_rect(cell), WALL_COLOR)
+					draw_rect(rect, WALL_EDGE_COLOR)
+					draw_rect(rect.grow(-WALL_EDGE_WIDTH), WALL_COLOR)
 	_draw_grid_lines()
 	_draw_supply_points()
 
 
-## A thin frame and one character per supply point, under the task markers.
+## Space well past the map's edges, and stars where there is no station (R2).
+## The same seed gives the same sky every time.
+func _draw_space() -> void:
+	var sky := Rect2(Vector2.ZERO, pixel_size()).grow(SPACE_MARGIN)
+	draw_rect(sky, SPACE_COLOR)
+	var rng := RandomNumberGenerator.new()
+	rng.seed = STAR_SEED
+	for i in int(sky.get_area() * STAR_DENSITY):
+		var point := sky.position + Vector2(rng.randf() * sky.size.x, rng.randf() * sky.size.y)
+		var bright := rng.randf() < 0.25
+		if _is_drawn(Vector2i((point / CELL_SIZE).floor())):
+			continue
+		var size := 2.0 if bright else 1.5
+		draw_rect(Rect2(point, Vector2(size, size)), Palette.STAR if bright else Palette.STAR_DIM)
+
+
+## One image per supply point, under the task markers (R3).
 func _draw_supply_points() -> void:
-	var font := ThemeDB.fallback_font
-	var labels := supply_labels()
-	for cell in labels:
-		var rect := _cell_rect(cell)
-		draw_rect(rect.grow(-4.0), SUPPLY_COLOR, false, 1.0)
-		var baseline := rect.position + Vector2(0, (CELL_SIZE + SUPPLY_FONT_SIZE) / 2.0 - 2.0)
-		draw_string(font, baseline, labels[cell], HORIZONTAL_ALIGNMENT_CENTER, CELL_SIZE,
-			SUPPLY_FONT_SIZE, SUPPLY_COLOR)
+	if supply_points == null:
+		return
+	for need in SupplyPoints.NEEDS:
+		draw_texture_rect(Art.supply(need), _cell_rect(supply_points.cell_for(need)), false)
 
 
 ## Each cell edge is drawn once. Width -1 draws a thin line that stays one
@@ -179,7 +209,7 @@ func _mark(task: Assignment, is_current: bool) -> Dictionary:
 ## Solid frame for the task being done, dashed for queued ones, priority in the corner.
 func _draw_markers() -> void:
 	var font := ThemeDB.fallback_font
-	_draw_facilities(font)
+	_draw_facilities()
 	_draw_ghost()
 	for mark in marked_cells():
 		var rect := _cell_rect(mark.cell).grow(-2.0)
@@ -206,17 +236,11 @@ func _draw_dashed_rect(rect: Rect2, color: Color) -> void:
 		_markers.draw_dashed_line(corners[i], corners[(i + 1) % 4], color, 2.0, 4.0)
 
 
-## Blueprints are see-through with a thin edge; facilities are solid. Both are
-## labelled with their name (feature 004, R2, R7).
-func _draw_facilities(font: Font) -> void:
+## Each facility is drawn as its image and nothing else, no name (R3). A
+## blueprint is the same image, see-through, in a dashed frame (R4).
+func _draw_facilities() -> void:
 	for facility in _facilities():
-		var rect := Rect2(Vector2(facility.origin) * CELL_SIZE, Vector2(FacilityCatalog.size_of(facility.kind)) * CELL_SIZE).grow(-1.0)
-		if facility.built:
-			_markers.draw_rect(rect, FACILITY_COLOR)
-			_markers.draw_rect(rect, FACILITY_EDGE_COLOR, false, 1.0)
-		else:
-			_markers.draw_rect(rect, BLUEPRINT_COLOR)
-			_markers.draw_rect(rect, BLUEPRINT_EDGE_COLOR, false, 1.0)
-		var label := FacilityCatalog.display_name(facility.kind)
-		_markers.draw_string(font, rect.position + Vector2(1, rect.size.y / 2.0 + FACILITY_FONT_SIZE / 2.0), label,
-			HORIZONTAL_ALIGNMENT_CENTER, rect.size.x - 2.0, FACILITY_FONT_SIZE, Palette.MAP_TEXT)
+		var rect := Rect2(Vector2(facility.origin) * CELL_SIZE, Vector2(FacilityCatalog.size_of(facility.kind)) * CELL_SIZE)
+		_markers.draw_texture_rect(Art.facility(facility.kind), rect, false, Palette.tint(facility_alpha(facility.built)))
+		if not facility.built:
+			_draw_dashed_rect(rect.grow(-1.0), BLUEPRINT_EDGE_COLOR)

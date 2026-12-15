@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 128 128">
+	<!-- Hydroponics bay, 2x2: green bay with two trays of plants. -->
+	<rect x="4.5" y="4.5" width="119" height="119" rx="14" fill="#2f6b4d" stroke="#8fb8ff" stroke-width="4"/>
+	<rect x="14" y="16" width="100" height="40" rx="8" fill="#173a2a"/>
+	<rect x="14" y="72" width="100" height="40" rx="8" fill="#173a2a"/>
+	<g fill="#7fd18a">
+		<path d="M34 36C22 36 20 26 20 22C30 22 34 28 34 36ZM34 36C46 36 48 26 48 22C38 22 34 28 34 36Z"/>
+		<path d="M64 36C52 36 50 26 50 22C60 22 64 28 64 36ZM64 36C76 36 78 26 78 22C68 22 64 28 64 36Z"/>
+		<path d="M94 36C82 36 80 26 80 22C90 22 94 28 94 36ZM94 36C106 36 108 26 108 22C98 22 94 28 94 36Z"/>
+		<path d="M34 92C22 92 20 82 20 78C30 78 34 84 34 92ZM34 92C46 92 48 82 48 78C38 78 34 84 34 92Z"/>
+		<path d="M64 92C52 92 50 82 50 78C60 78 64 84 64 92ZM64 92C76 92 78 82 78 78C68 78 64 84 64 92Z"/>
+		<path d="M94 92C82 92 80 82 80 78C90 78 94 84 94 92ZM94 92C106 92 108 82 108 78C98 78 94 84 94 92Z"/>
+	</g>
+	<g fill="#4fae66">
+		<rect x="31" y="34" width="6" height="16" rx="2"/>
+		<rect x="61" y="34" width="6" height="16" rx="2"/>
+		<rect x="91" y="34" width="6" height="16" rx="2"/>
+		<rect x="31" y="90" width="6" height="16" rx="2"/>
+		<rect x="61" y="90" width="6" height="16" rx="2"/>
+		<rect x="91" y="90" width="6" height="16" rx="2"/>
+	</g>
+</svg>

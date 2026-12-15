@@ -4,26 +4,30 @@ extends RefCounted
 ## Every colour the scenes use, one meaning per colour (feature 007, R1).
 ## Only constants and static functions; scene scripts take colours from here.
 
+## Outer space, around and outside the station.
+const SPACE := Color("#0d1220")
+## Bright stars in space.
+const STAR := Color("#c9d6f0")
+## Faint stars in space.
+const STAR_DIM := Color("#5d6b86")
 ## Station floor cells.
 const FLOOR := Color("#262f3d")
+## The darker seam round each floor tile, under the grid line.
+const FLOOR_SEAM := Color("#1f2633")
 ## Wall cells.
 const WALL := Color("#8592a8")
-## Grid lines.
+## The lighter inner edge of each wall cell.
+const WALL_EDGE := Color("#9ca8bc")
+## Grid lines, faint.
 const GRID := Color("#2f3a4b")
 ## Task marks and their priority numbers.
 const MARK := Color("#ffd95a")
-## Supply point frame and its character.
+## Supply point rim (in art/supply/*.svg).
 const SUPPLY := Color("#5cc8ff")
-## Built facility fill (until facilities are drawn as images, T2).
-const FACILITY := Color("#2f5788")
-## Facility and blueprint outline.
+## Facility rim (in art/facilities/*.svg) and the dashed blueprint frame.
 const FACILITY_EDGE := Color("#8fb8ff")
-## How opaque a blueprint is.
-const BLUEPRINT_ALPHA := 0.3
-## Blueprint fill: the facility edge colour, see-through.
-const BLUEPRINT := Color(FACILITY_EDGE, BLUEPRINT_ALPHA)
-## Text drawn on the map (facility names).
-const MAP_TEXT := Color("#dfe6f0")
+## How opaque a blueprint's image is.
+const BLUEPRINT_ALPHA := 0.4
 ## A placement that fits.
 const OK := Color("#6cc58a")
 ## Danger: a placement that does not fit, the incapacitated status.
@@ -42,8 +46,6 @@ const TEXT_PAIRS := [
 	[TEXT, PANEL],
 	[WARNING, PANEL],
 	[MARK, FLOOR],
-	[SUPPLY, FLOOR],
-	[MAP_TEXT, FACILITY],
 ]
 ## Marks on the floor that are not text, as [mark, floor]; each needs 3:1 (R10).
 const ICON_PAIRS := [
@@ -55,6 +57,11 @@ const ICON_PAIRS := [
 	[BODY, FLOOR],
 	[DOWN, FLOOR],
 ]
+
+
+## White with the given alpha: draws an image see-through, its colours unchanged.
+static func tint(alpha: float) -> Color:
+	return Color(1.0, 1.0, 1.0, alpha)
 
 
 ## WCAG 2.x contrast ratio of two colours, from 1 to 21. Alpha is ignored.
