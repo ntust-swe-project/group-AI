@@ -143,7 +143,7 @@ func test_the_map_marks_the_food_and_water_points():
 func test_an_incapacitated_colonist_is_drawn_grey():
 	var ann := _first_colonist()
 	var view := _view_of(ann)
-	assert_eq(view.body_color(), view.BODY_COLOR)
+	assert_eq(view.body_color(), Palette.shirt_for(ann.id))
 	ann.physiology.relief = 0.0  # a body need only falls, so it stays at 0 while time runs
 	gut.simulate(main, 1, 0.1)
 	assert_true(ann.incapacitated)

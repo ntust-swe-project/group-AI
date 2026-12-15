@@ -32,36 +32,75 @@ const BLUEPRINT_ALPHA := 0.4
 const OK := Color("#6cc58a")
 ## Danger: a placement that does not fit, the incapacitated status.
 const WARNING := Color("#ff7b72")
-## Colonist dot.
-const BODY := Color("#e8884a")
-## Incapacitated colonist.
+## Incapacitated colonist: shirt and the whole figure.
 const DOWN := Color("#7c828c")
+## Shirt colours, one per colonist in id order (R5); see shirt_for().
+const SHIRTS := [
+	Color("#f39237"),  # orange
+	Color("#1fa9a1"),  # teal
+	Color("#b57cff"),  # purple
+	Color("#ff7ad9"),  # pink
+	Color("#b7dc3c"),  # lime
+	Color("#4f86ff"),  # blue
+]
+## Colonist face and hands.
+const SKIN := Color("#f0c9a0")
+## Colonist hair.
+const HAIR := Color("#4a2d1a")
+## An incapacitated colonist's face, greyed.
+const SKIN_DOWN := Color("#c9c4be")
+## An incapacitated colonist's hair, greyed.
+const HAIR_DOWN := Color("#3b3b42")
+## The dark disc behind a colonist's status mark; also the "!" on the red disc.
+const BADGE := Color("#121826")
+## The tool on a working colonist's badge.
+const TOOL := Color("#b8c4d6")
+## The "z" on a sleeping colonist's badge.
+const SLEEP_Z := Color("#cfc6ff")
 ## UI panel background.
 const PANEL := Color("#1a2230")
 ## UI text.
 const TEXT := Color("#eef2f8")
+## Colonist names on the map: text, like the UI.
+const NAME := TEXT
 
 ## Every text the game draws, as [foreground, background]; each needs 4.5:1 (R10).
 const TEXT_PAIRS := [
 	[TEXT, PANEL],
 	[WARNING, PANEL],
 	[MARK, FLOOR],
+	[NAME, FLOOR],
 ]
-## Marks on the floor that are not text, as [mark, floor]; each needs 3:1 (R10).
+## Marks that are not text, as [mark, what it sits on]: the floor, or a
+## colonist's status badge. Each needs 3:1 (R10).
 const ICON_PAIRS := [
 	[MARK, FLOOR],
 	[SUPPLY, FLOOR],
 	[FACILITY_EDGE, FLOOR],
 	[OK, FLOOR],
 	[WARNING, FLOOR],
-	[BODY, FLOOR],
 	[DOWN, FLOOR],
+	[SHIRTS[0], FLOOR],
+	[SHIRTS[1], FLOOR],
+	[SHIRTS[2], FLOOR],
+	[SHIRTS[3], FLOOR],
+	[SHIRTS[4], FLOOR],
+	[SHIRTS[5], FLOOR],
+	[TOOL, BADGE],
+	[SLEEP_Z, BADGE],
+	[BADGE, WARNING],
 ]
 
 
 ## White with the given alpha: draws an image see-through, its colours unchanged.
 static func tint(alpha: float) -> Color:
 	return Color(1.0, 1.0, 1.0, alpha)
+
+
+## The shirt colour of a colonist (R5). Ids start at 1; the seventh colonist
+## wears the first colour again (ids are never reused, so this is expected).
+static func shirt_for(colonist_id: int) -> Color:
+	return SHIRTS[posmod(colonist_id - 1, SHIRTS.size())]
 
 
 ## WCAG 2.x contrast ratio of two colours, from 1 to 21. Alpha is ignored.
