@@ -166,7 +166,7 @@ text = "拆除"
 [node name="DebugBar" type="HBoxContainer" parent="."]
 offset_left = 24.0
 offset_top = 1024.0
-offset_right = 724.0
+offset_right = 864.0
 offset_bottom = 1064.0
 theme_override_constants/separation = 12
 
@@ -198,6 +198,12 @@ unique_name_in_owner = true
 focus_mode = 0
 layout_mode = 2
 text = "材料 +100"
+
+[node name="TriggerEventButton" type="Button" parent="DebugBar"]
+unique_name_in_owner = true
+focus_mode = 0
+layout_mode = 2
+text = "觸發事件"
 
 [node name="BuildMenu" parent="." instance=ExtResource("4_build")]
 unique_name_in_owner = true

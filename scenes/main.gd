@@ -19,6 +19,10 @@ var care := ColonistCare.new(board, points, colony, stockpile, facility_use)
 var production := Production.new(construction, board, grid, stockpile, colony)
 var station := Station.new()  # integrity (feature 007, R2)
 var crisis := Crisis.new(station, construction, grid, _random_rng())  # meteor waves (R3-R6)
+## One event a day from day 2 (feature 008, R2).
+var events := EventDirector.new(
+		func(rng: RandomNumberGenerator) -> Array[Event]: return EventCatalog.all(colony, stockpile, rng),
+		_random_rng())
 ## The run's ending, or null while it goes on (R7-R9). Nothing moves once set.
 var summary: Summary
 
@@ -28,6 +32,7 @@ var _rng := RandomNumberGenerator.new()
 var _placing := -1  # the FacilityCatalog.Kind being placed, or -1 (feature 004, R2)
 var _started := false  # 開始遊戲 pressed (feature 007, R1)
 var _fallen: Array[Dictionary] = []  # snapshots of the dead, for the summary (SC5)
+var _event: Event  # the event on screen until a choice is made (feature 008)
 
 @onready var station_map: Node2D = $StationMap
 @onready var hud: CanvasLayer = $Hud
@@ -36,6 +41,7 @@ var _fallen: Array[Dictionary] = []  # snapshots of the dead, for the summary (S
 @onready var build_menu: Control = $Hud/%BuildMenu
 @onready var start_panel: Control = $Overlay/StartPanel
 @onready var summary_panel: Control = $Overlay/SummaryPanel
+@onready var event_panel: Control = $Overlay/EventPanel
 
 
 func _ready() -> void:
@@ -63,6 +69,8 @@ func _ready() -> void:
 	hud.add_materials_requested.connect(_on_add_materials_requested)
 	start_panel.start_requested.connect(start_game)
 	summary_panel.play_again_requested.connect(func(): get_tree().reload_current_scene())
+	event_panel.choice_picked.connect(_on_event_choice_picked)
+	hud.trigger_event_requested.connect(_on_trigger_event_requested)
 	build_menu.construction = construction
 	hud.facility_priority_requested.connect(_on_facility_priority_requested)
 	hud.facility_pause_requested.connect(production.set_paused)
@@ -75,8 +83,9 @@ func _ready() -> void:
 
 
 func _process(delta: float) -> void:
-	# Nothing moves before 開始遊戲 or after the run has ended (feature 007, R1, R9).
-	if not _started or summary:
+	# Nothing moves before 開始遊戲, after the run has ended (feature 007, R1,
+	# R9) or while an event is on screen (feature 008, R3).
+	if not _is_running():
 		return
 	# Colonists move in game time: frozen while paused or after day 30, faster at higher speed.
 	var game_seconds := 0.0 if clock.paused or clock.is_finished() else delta * clock.speed
@@ -96,6 +105,45 @@ func _process(delta: float) -> void:
 	for id in wanderers:
 		_views[id].position = station_map.cell_to_pixel(wanderers[id].position())
 	_check_ending()
+	# Meteors first, then the ending, and only then the day's event (008 R8).
+	if summary == null:
+		_show_event(events.advance(clock.day, clock.fraction_of_day()))
+
+
+## Started, not over, and no event on screen.
+func _is_running() -> bool:
+	return _started and summary == null and not event_panel.visible
+
+
+## Puts an event on screen, which stops the game until 繼續 (feature 008, R3).
+func _show_event(event: Event) -> void:
+	if event == null:
+		return
+	_event = event
+	_close_menus()
+	_stop_placing()
+	event_panel.show_event(event)
+
+
+## R4: pays, rolls, applies, shows what came of it. A newcomer is put on the
+## map at once (R6).
+func _on_event_choice_picked(index: int) -> void:
+	if _event == null:
+		return
+	var result := events.resolve(_event, index)
+	if not result.ok:
+		return
+	_event = null
+	if result.value is Colonist:
+		_show_colonist(result.value)
+	hud.refresh()
+	event_panel.show_result(result.text)
+
+
+## Debug (feature 008, R9): an event now.
+func _on_trigger_event_requested() -> void:
+	if _is_running():
+		_show_event(events.pick())
 
 
 ## Starts day 1 (feature 007, R1).
@@ -131,12 +179,13 @@ func _mark_waves(waves: Array[Dictionary]) -> void:
 ## Debug: 下一天 (feature 001, R10). The waves of the day being skipped that
 ## have not come yet come now (feature 007, R12).
 func _on_next_day_requested() -> void:
-	if not _started or summary:
+	if not _is_running():
 		return
 	_mark_waves(crisis.flush(clock.day))
 	_check_ending()  # a wave that breaks the station ends the run on this day (R7)
 	if summary:
 		return
+	events.skip(clock.day)  # before the skip, or the new day's event would go (008 R9)
 	clock.skip_day()
 	hud.refresh()
 	_check_ending()
@@ -344,7 +393,7 @@ func _update_ghost(cell: Vector2i) -> void:
 
 ## Debug (feature 007, R14): meteors stop costing integrity, or start again.
 func _on_invincible_toggle_requested() -> void:
-	if not _started or summary:
+	if not _is_running():
 		return
 	crisis.invincible = not crisis.invincible
 	hud.show_invincible(crisis.invincible)
@@ -352,7 +401,7 @@ func _on_invincible_toggle_requested() -> void:
 
 ## Debug (feature 007, R14): 100 more materials, to build shields with.
 func _on_add_materials_requested() -> void:
-	if not _started or summary:
+	if not _is_running():
 		return
 	stockpile.add(Stockpile.Kind.MATERIALS, DEBUG_MATERIALS)
 	hud.refresh()

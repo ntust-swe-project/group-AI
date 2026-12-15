@@ -7,6 +7,7 @@ signal add_colonist_requested
 signal next_day_requested  # main brings the day's waves first (feature 007, R12)
 signal invincible_toggle_requested  # debug (feature 007, R14)
 signal add_materials_requested  # debug (feature 007, R14)
+signal trigger_event_requested  # debug (feature 008, R9)
 signal cancel_task_requested(task_id: int)
 signal facility_priority_requested(facility_id: int, priority: int)
 signal facility_cancel_requested(facility_id: int)
@@ -48,6 +49,7 @@ func _ready() -> void:
 	%AddColonistButton.pressed.connect(add_colonist_requested.emit)
 	%InvincibleButton.pressed.connect(invincible_toggle_requested.emit)
 	%AddMaterialsButton.pressed.connect(add_materials_requested.emit)
+	%TriggerEventButton.pressed.connect(trigger_event_requested.emit)
 	for level in range(Assignment.MIN_PRIORITY, Assignment.MAX_PRIORITY + 1):
 		%FacilityPriority.add_item(str(level), level)
 	%FacilityPriority.item_selected.connect(_on_facility_priority_selected)
