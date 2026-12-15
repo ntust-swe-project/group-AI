@@ -60,5 +60,5 @@ func pick() -> Event:
 
 
 ## R4: settles the player's choice with this director's dice.
-func resolve(event: Event, index: int) -> Dictionary:
-	return event.resolve(index, _rng)
+func resolve(event: Event, index: int, target: Colonist = null) -> Dictionary:
+	return event.resolve(index, _rng, target)

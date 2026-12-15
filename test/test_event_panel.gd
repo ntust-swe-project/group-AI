@@ -95,7 +95,7 @@ func test_building_and_production_wait_for_the_event_too():
 func test_a_choice_that_cannot_be_paid_is_greyed_out():
 	main.start_game()
 	main.stockpile.take(Stockpile.Kind.MATERIALS, 30)
-	_show(EventCatalog.supply_pod(main.colony, main.stockpile, RandomNumberGenerator.new()))
+	_show(EventCatalog.supply_pod(main.colony, main.stockpile))
 	assert_true(_choice("遙控").disabled)
 	assert_false(_choice("放棄").disabled)
 
@@ -120,12 +120,120 @@ func test_a_taken_in_newcomer_joins_the_map_walks_and_takes_orders():
 
 func test_the_pod_haul_shows_on_the_hud():
 	main.start_game()
-	var event := EventCatalog.supply_pod(main.colony, main.stockpile, RandomNumberGenerator.new())
+	_show(_sure_pod())
+	_choice("派人").pressed.emit()
+	_target(main.colony.colonists[0].name).pressed.emit()
+	assert_string_contains(hud.get_node("%ResourceLabel").text, "材料 40")
+
+
+# --- A10: picking who goes for the pod (R7, R12) ---
+
+## The pod with its 派人 choice pinned to a haul.
+func _sure_pod() -> Event:
+	var event := EventCatalog.supply_pod(main.colony, main.stockpile)
 	event.choices[0].outcomes[0].chance = 100
 	event.choices[0].outcomes[1].chance = 0
-	_show(event)
-	_choice("派").pressed.emit()
-	assert_string_contains(hud.get_node("%ResourceLabel").text, "材料 40")
+	return event
+
+
+func _target(name_prefix: String) -> Button:
+	for button in panel.get_node("%Targets").get_children():
+		if button.text.begins_with(name_prefix):
+			return button
+	fail_test("no one called " + name_prefix)
+	return null
+
+
+func _target_names() -> Array:
+	return panel.get_node("%Targets").get_children().map(func(b: Button) -> String: return b.text)
+
+
+func test_send_lists_those_able_to_work_with_a_way_back():
+	main.start_game()
+	var colonists: Array[Colonist] = main.colony.colonists
+	colonists[1].physiology.hunger = Physiology.EMPTY
+	gut.simulate(main, 1, 0.01)  # breaks down: incapacitated
+	assert_true(colonists[1].incapacitated)
+	_show(_sure_pod())
+	_choice("派人").pressed.emit()
+	assert_false(panel.get_node("%Choices").visible)
+	assert_true(panel.get_node("%Targets").visible)
+	assert_true(panel.get_node("%BackButton").visible)
+	assert_eq(_target_names(), [colonists[0].name, colonists[2].name])
+
+
+func test_back_returns_to_the_choices_and_costs_nothing():
+	main.start_game()
+	_show(_sure_pod())
+	_choice("派人").pressed.emit()
+	panel.get_node("%BackButton").pressed.emit()
+	assert_true(panel.get_node("%Choices").visible)
+	assert_false(panel.get_node("%Targets").visible)
+	assert_false(panel.get_node("%BackButton").visible)
+	assert_false(panel.get_node("%Result").visible)
+	assert_eq(main.stockpile.amount(Stockpile.Kind.MATERIALS), 30)
+	for colonist in main.colony.colonists:
+		assert_eq(colonist.physiology.stamina, Physiology.FULL)
+	_choice("放棄").pressed.emit()
+	assert_true(panel.get_node("%Result").visible, "another choice can still be made")
+
+
+func test_resting_on_a_name_previews_their_needs():
+	main.start_game()
+	var sent: Colonist = main.colony.colonists[2]
+	sent.physiology.hunger = 64.0
+	sent.psychology.stress = 15.0
+	_show(_sure_pod())
+	_choice("派人").pressed.emit()
+	var preview: Label = panel.get_node("%Preview")
+	assert_eq(preview.text, "")
+	_target(sent.name).mouse_entered.emit()
+	for part in [sent.name, "吃 64", "喝 100", "體溫 100", "排泄 100", "體力 100", "壓力 15", "心情 100",
+			"體力 100→70", "壓力 15→35"]:
+		assert_string_contains(preview.text, part)
+	assert_false(preview.text.contains("⚠"))
+	_target(sent.name).mouse_exited.emit()
+	assert_eq(preview.text, "")
+
+
+func test_the_preview_numbers_agree_with_the_warning():
+	main.start_game()
+	var sent: Colonist = main.colony.colonists[0]
+	sent.physiology.stamina = 30.4  # 0.4 after the trip: not broken down
+	sent.psychology.stress = 79.6  # 99.6 after: not full
+	_show(_sure_pod())
+	_choice("派人").pressed.emit()
+	assert_false(_target(sent.name).text.contains("⚠"))
+	_target(sent.name).mouse_entered.emit()
+	var text: String = panel.get_node("%Preview").text
+	assert_string_contains(text, "體力 30→1")
+	assert_string_contains(text, "壓力 80→99")
+	assert_eq(panel.shown_value(&"stamina", 0.0), 0)
+	assert_eq(panel.shown_value(&"stress", 100.0), 100)
+	assert_eq(panel.shown_value(&"mood", 0.3), 1)
+	assert_eq(panel.shown_value(&"hunger", 64.4), 64)
+
+
+func test_someone_the_trip_would_break_is_marked_in_red_and_can_still_go():
+	main.start_game()
+	var sent: Colonist = main.colony.colonists[0]
+	sent.physiology.stamina = 25.0
+	_show(_sure_pod())
+	_choice("派人").pressed.emit()
+	var button := _target(sent.name)
+	assert_eq(button.text, sent.name + "　⚠ 會失能")
+	assert_true(button.has_theme_color_override(&"font_color"))
+	assert_false(_target(main.colony.colonists[1].name).text.contains("⚠"))
+	assert_false(_target(main.colony.colonists[1].name).has_theme_color_override(&"font_color"))
+	button.mouse_entered.emit()
+	assert_string_contains(panel.get_node("%Preview").text, "⚠ 會失能")
+	assert_false(button.disabled)
+	button.pressed.emit()
+	assert_true(panel.get_node("%Result").visible)
+	assert_eq(sent.physiology.stamina, Physiology.EMPTY)
+	panel.get_node("%ContinueButton").pressed.emit()
+	gut.simulate(main, 1, 0.01)
+	assert_true(sent.incapacitated, "the trip broke them down")
 
 
 # --- A6: order and when no event may come (R8, R9) ---

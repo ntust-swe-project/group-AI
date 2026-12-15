@@ -126,11 +126,11 @@ func _show_event(event: Event) -> void:
 
 
 ## R4: pays, rolls, applies, shows what came of it. A newcomer is put on the
-## map at once (R6).
-func _on_event_choice_picked(index: int) -> void:
+## map at once (R6). `target` is who was picked to go (R7), or null.
+func _on_event_choice_picked(index: int, target: Colonist) -> void:
 	if _event == null:
 		return
-	var result := events.resolve(_event, index)
+	var result := events.resolve(_event, index, target)
 	if not result.ok:
 		return
 	_event = null
