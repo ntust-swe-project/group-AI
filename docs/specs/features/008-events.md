@@ -58,8 +58,7 @@ vision-refs: ["3.1", "3.3", "4.3"]
 
 | # | 問題 | 誰能答 | 狀態 |
 | --- | --- | --- | --- |
-| Q1 | 事件多久一次？ | 組員 A | 已答：第 2 天起每天一個、時刻隨機（R2） |
-| Q2 | 第 1 天要不要有事件？ | 組員 A | 已答：沒有（R2） |
+| Q1、Q2 | 事件多久一次？第 1 天要不要有？ | 組員 A | 已答：第 2 天起每天一個、時刻隨機；第 1 天沒有（R2） |
 | Q3 | 事件出現時要不要暫停？能不能不選？ | 組員 A | 已答：暫停、必選、無時限（R3） |
 | Q4 | 收留的機率結果怎麼設？ | 組員 A | 已答（暫定）：80% 健康、20% 虛弱（R6） |
 | Q5 | 新殖民者有人數上限嗎？ | 組員 A | 已答：不設；人多吃得多就是代價 |
@@ -77,27 +76,25 @@ vision-refs: ["3.1", "3.3", "4.3"]
 | I4 | 收留也有機率結果（虛弱） | INV | 納入（R1、R6），組員 A 擴大為原則：正確選擇也只是機率成功 | 組員 A 要求代價不保證成果；收編沒有代價，風險放在結果上 |
 | I5 | 選完另顯示結果畫面 | INV | 納入（R4） | 不顯示的話玩家看不出這次是賭贏還是賭輸 |
 | I6 | 效果只動現有的量 | INV | 納入（R5），暫定 | 控制範圍；新資源或新狀態會牽動 003–007 |
-| I7 | 「派人」按鈕寫出代價 | INV | 組員 A 擴大為：玩家自己挑派誰、滑鼠停在人名上預覽狀態、會失能的標紅但可派（R7、R12）；預覽為七條需求現值加派出後的體力、壓力，標紅條件為派出後體力歸零或壓力滿 | S3 發現「派 X」沒寫代價，玩家看不到自己在賭什麼 |
+| I7 | 「派人」按鈕寫出代價 | INV | 組員 A 擴大為：玩家自己挑派誰、滑鼠停在人名上預覽狀態、會失能的標紅但可派（R7、R12）；預覽為七條需求現值加派出後的體力、壓力，標紅條件照 R12（003 R8 的失能條件） | S3 發現「派 X」沒寫代價，玩家看不到自己在賭什麼 |
 | I8 | 事件時刻落在當天最後一幀之後時，下一天開頭補出 | INV | 納入（R2） | 實作時加的：否則那天的事件會無聲消失，違反「每天一個」 |
 
 ## Plan
 
 ### 方案
 
-- **`Event`**（新）：`category`、`title`、`text`、`choices`；`add_choice(label, outcomes, pay, can_pick)` 加選項，結果是 `{chance, apply: Callable, text}`。選項可帶 `targets: Callable`（回傳可挑的殖民者），此時 `pay`／`apply` 收被挑中的人，`resolve(index, rng, target)`。`resolve(index, rng, target = null) -> {ok, outcome, text, value}` 付代價、擲機率（1–100 累加）、套效果；`value` 是效果的回傳值（收留時為新 `Colonist`）。效果用 `Callable` 綁在事件產生時的對象上（點名的殖民者、庫存），框架不必認識每種效果。
-- **`EventCatalog`**（新）：`recruit(colony)`、`supply_pod(colony, stockpile, rng)` 產生事件；`all(colony, stockpile, rng)` 回傳目前能發生的事件（沒人能工作時補給艙仍可出、但「派人」不能選）。
-- **`EventDirector`**（新，注入產生事件的 `Callable` 與 RNG）：建構時一次抽好第 2–30 天的時刻（同 007 `Crisis` 的做法）；`event_time(day)`、`advance(day, fraction) -> Event 或 null`、`skip(day)`（跳天前呼叫）、`pick()`（等機率挑一個，也給「觸發事件」用）、`resolve(event, index)`。新殖民者由 `Colony.add_colonist()` 產生，`main` 看到 `value is Colonist` 就補畫面（`_show_colonist`）。
-- **畫面**：新 `event_panel.tscn`／`.gd` 疊在 Overlay（擋滑鼠），列選項按鈕（付不起的停用），選後換成結果文字與「繼續」；有 `targets` 的選項先換成人名按鈕與「返回」，人名的 `mouse_entered` 更新預覽區（`mouse_exited` 清掉），會失能的用 `add_theme_color_override` 標紅。`main`：每幀在 `crisis.advance` 與結局判定之後問 `events.advance`；事件開著時 `_process` 不推進；`hud` debug 列加「觸發事件」。 **時鐘**（R11）：`hud.refresh()` 用 `clock.fraction_of_day()` 換算 `HH:MM` 接在天數後；`_process` 停住時時鐘自然不動。
+- **`Event`**（新）：`category`、`title`、`text`、`choices`；`add_choice(label, outcomes, pay, can_pick)` 加選項，結果是 `{chance, apply: Callable, text}`。`add_target_choice(label, outcomes, targets, pay, after)` 加「先挑人」的選項：`targets` 回傳可挑的殖民者，`pay`／`apply` 收被挑中的人，結果文字的 `{name}` 換成他的名字，`after` 回傳代價改變後的需求；`needs_target`、`targets_of`、`preview(index, target) -> {now, after, breaks}` 供畫面用。`resolve(index, rng, target = null) -> {ok, outcome, text, value}` 付代價、擲機率（1–100 累加）、套效果；`value` 是效果的回傳值（收留時為新 `Colonist`）。效果用 `Callable` 綁在事件產生時的對象上（點名的殖民者、庫存），框架不必認識每種效果。
+- **`EventCatalog`**（新）：`recruit(colony)`、`supply_pod(colony, stockpile)` 產生事件；`all(colony, stockpile, rng)` 回傳目前能發生的事件（沒人能工作時補給艙仍可出、但「派人」不能選）。
+- **`EventDirector`**（新，注入產生事件的 `Callable` 與 RNG）：建構時一次抽好第 2–30 天的時刻（同 007 `Crisis` 的做法）；`event_time(day)`、`advance(day, fraction) -> Event 或 null`、`skip(day)`（跳天前呼叫）、`pick()`（等機率挑一個，也給「觸發事件」用）、`resolve(event, index, target = null)`。新殖民者由 `Colony.add_colonist()` 產生，`main` 看到 `value is Colonist` 就補畫面（`_show_colonist`）。
+- **畫面**：新 `event_panel.tscn`／`.gd` 疊在 Overlay（擋滑鼠），列選項按鈕（付不起的停用），選後換成結果文字與「繼續」；有 `targets` 的選項先換成人名按鈕與「返回」，人名的 `mouse_entered` 更新預覽區（`mouse_exited` 清掉），會失能的用 `add_theme_color_override` 標紅。`main`：每幀在 `crisis.advance` 與結局判定之後問 `events.advance`；事件開著時 `_process` 不推進；`hud` debug 列加「觸發事件」。 **時鐘**（R11）：`hud.refresh()` 用 `clock.fraction_of_day()` 換算 `HH:MM`，放在天數旁另一個 `ClockLabel`；`_process` 停住時時鐘自然不動。
 - 考慮過但沒採用：事件效果寫成資料表（`{"materials": +10}`）—— 「點名某人扣體力」「新增殖民者」這類效果要另寫解譯器，`Callable` 較直接；每位殖民者一個按鈕 —— 組員 A 選兩步驟；預覽用 `tooltip_text` —— 有延遲、不能標色。
 
 ### 要動的檔案
 
 | 檔案 | 新增／修改 | 做什麼 |
 | --- | --- | --- |
-| `logic/event.gd`、`event_catalog.gd`、`event_director.gd` | 新增 | R1–R9 的純邏輯 |
-| `scenes/event_panel.gd`／`.tscn` | 新增 | 事件與結果畫面 |
+| `logic/event.gd`、`event_catalog.gd`、`event_director.gd`；`scenes/event_panel.gd`／`.tscn` | 新增 | R1–R9、R12 的純邏輯；事件、挑人與結果畫面 |
 | `scenes/main.gd`／`.tscn`、`hud.gd`／`.tscn` | 修改 | 接線、暫停、新殖民者、「觸發事件」 |
-| `logic/event.gd`、`event_catalog.gd`、`event_director.gd`、`scenes/event_panel.*` | 修改（T4） | 挑人、預覽、警告（R7、R12） |
 | `test/test_event.gd`、`test_event_director.gd`、`test_event_panel.gd` 新增；`test_logic_is_pure.gd`、`test_hud.gd` 修改 | 新增／修改 | A1–A7、A9、A10 |
 
 動到 `project.godot` 共用欄位嗎：否
@@ -114,8 +111,8 @@ vision-refs: ["3.1", "3.3", "4.3"]
 
 - [x] **T1** — `Event`、`EventCatalog`（收編、補給艙）、`EventDirector`（排程、跳天、結算）；純度測試 ／ 驗收：A1、A2、A3、A4、A7
 - [x] **T2** — 事件畫面與 `main`、`hud` 接線：暫停、結果、新殖民者、順序、「觸發事件」 ／ 驗收：A5、A6、A8
-- [ ] **T3** — HUD 站內時鐘 ／ 驗收：A9
-- [ ] **T4** — 補給艙挑人：選人清單、「返回」、滑鼠預覽、會失能警告 ／ 驗收：A4、A10、A8
+- [x] **T3** — HUD 站內時鐘 ／ 驗收：A9
+- [x] **T4** — 補給艙挑人：選人清單、「返回」、滑鼠預覽、會失能警告 ／ 驗收：A4、A10、A8
 
 ## Gate A — 實作前核准
 
@@ -139,7 +136,9 @@ PR：#__　Owner 自審日期：____　退回次數：__
 
 | 驗收條件 | 過 | 怎麼驗的 |
 | --- | --- | --- |
-| A1 | | |
+| A1–A4、A7 | 過 | GUT：`test_event.gd`、`test_event_director.gd`、`test_logic_is_pure.gd`；S3 另在副本補驗「拒絕」什麼都不變、經 `main` 跑完 30 天每天一個事件 |
+| A5、A6、A9、A10 | 過 | GUT：`test_event_panel.gd`、`test_hud.gd`；全套 597/597 跑兩次。S3 在副本補驗生產與七條需求停住、隕石沒結束一局時同一幀先扣完整度再出事件 |
+| A8 | 過 | 組員 A 手動執行遊戲，逐項確認 2026-12-16 |
 
 ## Changelog
 
@@ -148,3 +147,4 @@ PR：#__　Owner 自審日期：____　退回次數：__
 | 2026-12-16 | 初版 | 立項：事件三類（組員 A），先做框架與資源類 |
 | 2026-12-16 | Q1–Q7 照建議；I1–I6 納入；R1 加「正確選擇也只是機率成功」；不做什麼加「隕石不歸為事件」 | 組員 A 回覆 |
 | 2026-12-16 | 加 R11、A9、Q8、T3（站內時鐘）；R7 改成玩家挑人、加 R12、A10、T4，不做什麼刪「讓玩家挑派誰去」；I8 納入；Plan 改成和實作一致；A8 加時鐘與預覽；status 回 draft | 組員 A 要求顯示當天進度、派人可挑並預覽狀態；S3 指出「派 X」沒寫代價、Plan 與實作名稱不同 |
+| 2026-12-16 | T3、T4 打勾；Plan 補 `add_target_choice`、`after`、`ClockLabel`，`supply_pod` 去掉 `rng`；I7 的標紅條件改指 R12；Q1、Q2 併列；填驗收結果 | 最終 S3 指出 Plan 與實作不一致；不改需求 |
