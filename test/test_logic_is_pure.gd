@@ -70,3 +70,5 @@ func test_feature_007_classes_are_not_nodes():
 	var station := Station.new()
 	_assert_pure(station)
 	_assert_pure(Crisis.new(station, Construction.new(grid, AssignmentBoard.new(grid)), grid))
+	_assert_pure(FailureCondition.new())
+	_assert_pure(Summary.new())
