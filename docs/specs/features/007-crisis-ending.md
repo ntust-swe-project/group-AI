@@ -32,6 +32,7 @@ vision-refs: ["3.4", "4.2", "4.3", "4.4", "7", "8"]
 | R11 | HUD 顯示完整度（位置暫放資源列，之後再定） | I3 |
 | R12 | 「下一天」跳過的那天若還有沒來的波次，跳的當下依序全部補打 | I4 |
 | R13 | 危機、失敗判定、結算資料都是純邏輯，不繼承 `Node` | `SYSTEM.md` S1 |
+| R14 | debug 列加兩個按鈕：「無敵」開關（開著時隕石照常來、照常標記、照常消耗防護罩，但不扣完整度；按鈕顯示開或關）、「材料 +100」（每按一次庫存材料加 100）。開始前與結束後都不作用 | 組員 A 2026-12-16（A10 手動驗勝利） |
 
 ### 驗收條件
 
@@ -46,15 +47,14 @@ vision-refs: ["3.4", "4.2", "4.3", "4.4", "7", "8"]
 | A7 | 危機與結局相關的邏輯 class 都不是 `Node`；001–006 的測試全過 | R13 | GUT |
 | A8 | 執行遊戲：先看到開始畫面，按「開始遊戲」才開始；HUD 看得到完整度；用「下一天」跳過第 3 天，地圖上看得到紅色 4×4 落點標記、完整度下降；蓋好防護罩再跳一天，看得到藍色標記、防護罩消失一座 | R1、R4、R5、R6、R11、R12 | 手動 |
 | A9 | 執行遊戲：連按「下一天」直到完整度歸零 → 結算顯示「太空站毀損」、存活天數、發展水準；按「再玩一次」回到開始畫面，開始後是第 1 天、完整度 100 | R7、R9、R10 | 手動 |
-| A10 | 執行遊戲：不蓋衛生艙等全員失能 → 結算顯示「殖民者崩潰」與每人數值；另開一局在 debug 下撐到第 30 天結束 → 結算顯示勝利 | R7、R8、R9 | 手動 |
+| A10 | 執行遊戲：不蓋衛生艙等全員失能 → 結算顯示「殖民者崩潰」與每人數值；另開一局打開「無敵」連按「下一天」到第 30 天結束 → 結算顯示勝利；再開一局用「材料 +100」蓋防護罩，跳過第 3 天時看得到藍色標記 | R7、R8、R9、R14 | 手動 |
+| A11 | 「無敵」開著時波次照常發動與消耗防護罩、完整度不變，關掉後恢復扣；「材料 +100」使材料多 100；兩者在開始前與結束後不改變任何東西 | R14 | GUT |
 
 ### 不做什麼
 
 - 防護罩以外的應對方式（Q3：之後再擬）；完整度修復；隕石摧毀其他設施或打傷殖民者；防護罩需要人操作
-- 內部危機（設備故障、廢棄物、細菌）、§8 的太陽風暴與通訊中斷、「與地球失去聯繫」與「發展落後」兩條失敗條件
-- §4.3 的動態調壓 —— MVP 先用固定曲線，遊玩測試後再議
-- 開始畫面上的難度、設定、教學（`SYSTEM.md` §1 不做）；自動化回本（S4）、收編事件（Q1）
-- 結算計分公式、跨場次紀錄；改 001–006 已驗收的行為；改 `project.godot` 共用欄位
+- 內部危機（設備故障、廢棄物、細菌）、§8 的太陽風暴與通訊中斷、「與地球失去聯繫」與「發展落後」兩條失敗條件；§4.3 的動態調壓（MVP 先用固定曲線，遊玩測試後再議）
+- 開始畫面上的難度、設定、教學（`SYSTEM.md` §1 不做）；自動化回本（S4）、收編事件（Q1）；結算計分公式、跨場次紀錄；改 001–006 已驗收的行為；改 `project.godot` 共用欄位
 
 ### 開放問題
 
@@ -81,11 +81,12 @@ vision-refs: ["3.4", "4.2", "4.3", "4.4", "7", "8"]
 ### 方案
 
 - **`Station`**（新）：`integrity := 100`、`damage(n)`（夾在 0）、`is_destroyed()`。
-- **`Crisis`**（新，持有 `Station`、`Construction`、注入的 `RandomNumberGenerator`）：進入新的一天時抽三個時刻（第 i 段 `[i/3, (i+1)/3)` 內均勻）。`advance(day, fraction_of_day) -> Array[Dictionary]` 發動時刻已到、還沒發動的波次；`flush(day)` 發動當天剩下的（R12，`main` 在 `skip_day` 前呼叫）。一波：顆數照 R4，落點從站內可走格與設施格隨機（R6）；有已完工防護罩就 `construction.demolish(id 最小的)`、全部標為擋下，否則 `station.damage(2 × 顆數)`。回傳 `{cell, blocked}` 給畫面。
+- **`Crisis`**（新，持有 `Station`、`Construction`、注入的 `RandomNumberGenerator`）：建構時一次抽好第 3–30 天每天三個時刻（第 i 段 `[i/3, (i+1)/3)` 內均勻），`wave_times()` 只查不改。`advance(day, fraction_of_day) -> Array[Dictionary]` 發動時刻已到、還沒發動的波次；`flush(day)` 發動當天剩下的（R12，`main` 在 `skip_day` 前呼叫）。一波：顆數照 R4，落點從站內可走格與設施格隨機（R6）；有已完工防護罩就 `construction.demolish(id 最小的)`、全部標為擋下，否則 `station.damage(2 × 顆數)`。每波回傳一筆 `{day, at, cells, blocked}` 給畫面。完整度歸零後不再發動任何波次。「下一天」改由 `hud` 發 `next_day_requested`、`main` 先 `flush` 再判定，已結束就不跳天。
 - **`DayClock`**：加 `fraction_of_day() -> float`（只讀，不改行為）。**`FacilityCatalog`**：`Kind.SHIELD`、「防禦」類。
 - **`FailureCondition`**（新）：`check(station, colony, fallen) -> Dictionary`，回 `{}` 或 `{reason, integrity, colonists}`。`fallen` 是死亡者的最後數值，由 `main` 在 `_forget_colonist` 前存下（`Colony` 已移除死人）。
 - **`Summary`**（新）：由結局（勝／F1／F2）、天數、`construction.development_level()`、完整度、殖民者數據組成要顯示的資料與文字。
-- **畫面**：`hud` 資源列加「完整度 N」；`station_map` 畫落點的 4×4 範圍（擋下藍、沒擋下紅，留 2 秒真實時間）；新 `start_panel`、`summary_panel`（`.tscn`／`.gd`）疊在 HUD 最上層。`main`：`_started` 前不推進；每幀在 care、建造、生產之後呼叫 `crisis.advance`、`FailureCondition.check`、勝利判定；結束後 `_ended = true` 不再推進。「再玩一次」呼叫 `get_tree().reload_current_scene()`，重新載入就回到開始畫面。
+- **debug（R14）**：`Crisis` 加 `invincible := false`，開著時 `_bring_next()` 不呼叫 `station.damage`；`hud` debug 列加 `InvincibleButton`（toggle）、`AddMaterialsButton`，發訊號由 `main` 處理（開始前、結束後忽略）。
+- **畫面**：`hud` 時間列加獨立的「完整度 N」標籤（不改 005 測試斷言的資源文字）；`station_map` 畫落點的 4×4 範圍（擋下藍、沒擋下紅，留 2 秒真實時間）；新 `start_panel`、`summary_panel`（`.tscn`／`.gd`）疊在 HUD 最上層。`main`：`_started` 前不推進；每幀在 care、建造、生產之後呼叫 `crisis.advance`、`FailureCondition.check`、勝利判定；結束後 `summary` 不為 null，不再推進。「再玩一次」呼叫 `get_tree().reload_current_scene()`，重新載入就回到開始畫面。
 - 考慮過但沒採用：開始畫面做成獨立場景 —— 要改 `project.godot` 的 `run/main_scene`，疊在主場景上不用動；完整度由維修工作回補、隕石摧毀設施 —— 見不做什麼。
 - 已知副作用：防護罩完工時計入發展水準，被消耗後扣回（發展水準＝已完工設施成本總和，005）。
 
@@ -97,7 +98,7 @@ vision-refs: ["3.4", "4.2", "4.3", "4.4", "7", "8"]
 | `logic/day_clock.gd`、`facility_catalog.gd` | 修改 | `fraction_of_day()`；防護罩與「防禦」類 |
 | `scenes/main.gd`／`.tscn`、`hud.gd`／`.tscn`、`station_map.gd` | 修改 | 接線、開始與結束、完整度、落點標記 |
 | `scenes/start_panel.gd`／`.tscn`、`summary_panel.gd`／`.tscn` | 新增 | 開始畫面；結算畫面與再玩一次 |
-| `test/test_station.gd`、`test_crisis.gd`、`test_failure_condition.gd`、`test_summary.gd`、`test_start_and_summary_panel.gd` 新增；`test_logic_is_pure.gd`、`test_build_menu.gd`、`test_main_scene.gd`、`test_day_clock.gd` 修改 | 新增／修改 | A1–A7；A8–A10 的接線 |
+| `test/test_station.gd`、`test_crisis.gd`、`test_failure_condition.gd`（含 `Summary`）、`test_start_and_summary_panel.gd`、`test_debug_tools.gd` 新增；`test_logic_is_pure.gd`、`test_day_clock.gd` 修改；`test_build_cost.gd`、`test_construction.gd`、`test_build_menu.gd` 的類別清單加「防禦」；用主場景的 11 個測試檔各加 `main.start_game()`（R1 的必然結果） | 新增／修改 | A1–A7、A11；A8–A10 的接線 |
 
 動到 `project.godot` 共用欄位嗎：否
 
@@ -106,17 +107,19 @@ vision-refs: ["3.4", "4.2", "4.3", "4.4", "7", "8"]
 | API | 狀態 | 文件連結 |
 | --- | --- | --- |
 | `SceneTree.reload_current_scene() -> Error` | 已驗證 | `docs.godotengine.org/en/4.7/classes/class_scenetree.html` |
-| 其餘（`RandomNumberGenerator`、`draw_rect`、`Button` 等）001–006 已驗證，不重列 | 已驗證 | — |
+| `Rect2i.intersection()`、`Rect2i.has_area()`、`RandomNumberGenerator.randomize()`、`CanvasLayer.layer` | 已驗證 | `docs.godotengine.org/en/4.7/classes/` 的 `class_rect2i`、`class_randomnumbergenerator`、`class_canvaslayer` |
+| 其餘（`draw_rect`、`Button` 等）001–006 已驗證，不重列 | 已驗證 | — |
 
 ### Tasks
 
-- [ ] **T1** — `Station`、`Crisis`、`DayClock.fraction_of_day()`、防護罩；純度測試 ／ 驗收：A2、A3、A4、A7
-- [ ] **T2** — `FailureCondition`、`Summary`、勝利判定 ／ 驗收：A5、A7
-- [ ] **T3** — 畫面與 `main` 接線：開始畫面、完整度、落點、結束凍結、結算、再玩一次；001–006 全部重跑 ／ 驗收：A1、A6、A8、A9、A10
+- [x] **T1** — `Station`、`Crisis`、`DayClock.fraction_of_day()`、防護罩；純度測試 ／ 驗收：A2、A3、A4、A7
+- [x] **T2** — `FailureCondition`、`Summary`、勝利判定 ／ 驗收：A5、A7
+- [x] **T3** — 畫面與 `main` 接線：開始畫面、完整度、落點、結束凍結、結算、再玩一次；001–006 全部重跑 ／ 驗收：A1、A6、A8、A9、A10
+- [ ] **T4** — debug 列的「無敵」與「材料 +100」 ／ 驗收：A10、A11
 
 ## Gate A — 實作前核准
 
-Owner：組員 A　日期：2026-12-16　結果：核准
+Owner：組員 A　日期：2026-12-16　結果：核准（第 2 次：R14、A11、T4）
 
 - [x] Owner 讀過 feature 檔全文（不是摘要）
 - [x] 每條需求追得到來源；追不到的已標 `INV` 並決定去留
@@ -126,7 +129,7 @@ Owner：組員 A　日期：2026-12-16　結果：核准
 - [x] Godot API 全部對 4.7 文件驗過，無 `unverified`
 - [x] 開放問題清零，或標「延後到 NNN」
 
-看了什麼、注意到什麼（一到三句，不要只打勾）：波次、傷害與防護罩的數值都是暫定，遊玩測試後再調；防護罩是全站消耗型，其他應對方式之後再擬。（組員 A 口頭核准，agent 代填）
+看了什麼、注意到什麼（一到三句，不要只打勾）：波次、傷害與防護罩的數值都是暫定，遊玩測試後再調；防護罩是全站消耗型，其他應對方式之後再擬。（組員 A 口頭核准，agent 代填）第 2 次：A10 的勝利原本手動走不到，加兩個 debug 按鈕解決。
 
 ## Gate B — merge 前
 
@@ -144,3 +147,4 @@ PR：#__　Owner 自審日期：____　退回次數：__
 | --- | --- | --- |
 | 2026-12-16 | 初版 | 立項：補齊 MVP（VISION §7、§4.4 必做項） |
 | 2026-12-16 | 寫入 Q1–Q5 與 I1–I4 的決定：一天 3 波、第 3 天起、每顆 2、防護罩改全站消耗型、加開始畫面（R1）；新增 Q6 並由組員 A 回答（4×4 標記） | 組員 A 回覆 |
+| 2026-12-16 | 加 R14、A11、T4（debug「無敵」與「材料 +100」），A10 改用它們驗勝利；Plan 對齊實作（波次回傳格式、時刻預先抽好、毀損後不再來波次、「下一天」經由 `main`、完整度獨立標籤、測試檔表）；勾 T1–T3；重簽 Gate A | T3 審查 agent 指出照現有數值連按「下一天」約第 10 天必毀損，A10 的勝利手動走不到，組員 A 選兩個按鈕都加；其餘為 T1–T3 審查指出的 Plan 與實作不一致 |
