@@ -106,8 +106,7 @@ vision-refs: ["3.4", "4.2", "4.3", "4.4", "7", "8"]
 
 | API | 狀態 | 文件連結 |
 | --- | --- | --- |
-| `SceneTree.reload_current_scene() -> Error` | 已驗證 | `docs.godotengine.org/en/4.7/classes/class_scenetree.html` |
-| `Rect2i.intersection()`、`Rect2i.has_area()`、`RandomNumberGenerator.randomize()`、`CanvasLayer.layer` | 已驗證 | `docs.godotengine.org/en/4.7/classes/` 的 `class_rect2i`、`class_randomnumbergenerator`、`class_canvaslayer` |
+| `SceneTree.reload_current_scene() -> Error`、`Rect2i.intersection()`、`Rect2i.has_area()`、`RandomNumberGenerator.randomize()`、`CanvasLayer.layer` | 已驗證 | `docs.godotengine.org/en/4.7/classes/` 的 `class_scenetree`、`class_rect2i`、`class_randomnumbergenerator`、`class_canvaslayer` |
 | 其餘（`draw_rect`、`Button` 等）001–006 已驗證，不重列 | 已驗證 | — |
 
 ### Tasks
@@ -115,7 +114,7 @@ vision-refs: ["3.4", "4.2", "4.3", "4.4", "7", "8"]
 - [x] **T1** — `Station`、`Crisis`、`DayClock.fraction_of_day()`、防護罩；純度測試 ／ 驗收：A2、A3、A4、A7
 - [x] **T2** — `FailureCondition`、`Summary`、勝利判定 ／ 驗收：A5、A7
 - [x] **T3** — 畫面與 `main` 接線：開始畫面、完整度、落點、結束凍結、結算、再玩一次；001–006 全部重跑 ／ 驗收：A1、A6、A8、A9、A10
-- [ ] **T4** — debug 列的「無敵」與「材料 +100」 ／ 驗收：A10、A11
+- [x] **T4** — debug 列的「無敵」與「材料 +100」 ／ 驗收：A10、A11
 
 ## Gate A — 實作前核准
 
@@ -139,7 +138,7 @@ PR：#__　Owner 自審日期：____　退回次數：__
 
 | 驗收條件 | 過 | 怎麼驗的 |
 | --- | --- | --- |
-| A1 | | |
+| A1–A11 | ✅ | A1–A7、A11：GUT；S3 Verifier（新 session）於 `71b1c24` 逐條對到測試，539/539，跑兩次；測試只驗部分的（A1、A6 只看飢餓，A2 同種子只比部分，A3 只有 k=2，A11 只看兩個值）由臨時腳本補驗，20 項全過。A8–A10：組員 A 於 Godot 手動驗收（2026-12-16）。「下一天」只跳天、不推進需求與建造（001 R10 原行為），崩潰與蓋防護罩要讓時間實際走 |
 
 ## Changelog
 
@@ -148,3 +147,4 @@ PR：#__　Owner 自審日期：____　退回次數：__
 | 2026-12-16 | 初版 | 立項：補齊 MVP（VISION §7、§4.4 必做項） |
 | 2026-12-16 | 寫入 Q1–Q5 與 I1–I4 的決定：一天 3 波、第 3 天起、每顆 2、防護罩改全站消耗型、加開始畫面（R1）；新增 Q6 並由組員 A 回答（4×4 標記） | 組員 A 回覆 |
 | 2026-12-16 | 加 R14、A11、T4（debug「無敵」與「材料 +100」），A10 改用它們驗勝利；Plan 對齊實作（波次回傳格式、時刻預先抽好、毀損後不再來波次、「下一天」經由 `main`、完整度獨立標籤、測試檔表）；勾 T1–T3；重簽 Gate A | T3 審查 agent 指出照現有數值連按「下一天」約第 10 天必毀損，A10 的勝利手動走不到，組員 A 選兩個按鈕都加；其餘為 T1–T3 審查指出的 Plan 與實作不一致 |
+| 2026-12-16 | 勾 T4，填驗收結果 | S3 與手動驗收完成 |
