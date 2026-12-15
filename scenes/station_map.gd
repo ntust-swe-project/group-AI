@@ -5,22 +5,22 @@ extends Node2D
 ## Pixels per grid cell on screen. Placeholder until it is seen on screen (Q4).
 const CELL_SIZE := 32.0
 
-const FLOOR_COLOR := Color(0.16, 0.18, 0.22)
-const WALL_COLOR := Color(0.55, 0.58, 0.64)
-const LINE_COLOR := Color(0.24, 0.27, 0.32)
-const MARK_COLOR := Color(1.0, 0.85, 0.35)
+const FLOOR_COLOR := Palette.FLOOR
+const WALL_COLOR := Palette.WALL
+const LINE_COLOR := Palette.GRID
+const MARK_COLOR := Palette.MARK
 const MARK_FONT_SIZE := 12
-const SUPPLY_COLOR := Color(0.45, 0.8, 0.95)
+const SUPPLY_COLOR := Palette.SUPPLY
 const SUPPLY_FONT_SIZE := 16
 ## What each supply point shows on the map (feature 003, A10).
 const SUPPLY_LABELS := {&"hunger": "食", &"thirst": "水"}  # the toilet and rest area are gone (006 R1)
-const BLUEPRINT_COLOR := Color(0.35, 0.6, 0.95, 0.3)
-const BLUEPRINT_EDGE_COLOR := Color(0.45, 0.7, 1.0)
-const FACILITY_COLOR := Color(0.3, 0.5, 0.8)
-const FACILITY_EDGE_COLOR := Color(0.75, 0.85, 1.0)
+const BLUEPRINT_COLOR := Palette.BLUEPRINT
+const BLUEPRINT_EDGE_COLOR := Palette.FACILITY_EDGE
+const FACILITY_COLOR := Palette.FACILITY
+const FACILITY_EDGE_COLOR := Palette.FACILITY_EDGE
 const FACILITY_FONT_SIZE := 9  # three characters must fit in one 32 px cell
-const GHOST_OK_COLOR := Color(0.45, 0.85, 0.55)
-const GHOST_BAD_COLOR := Color(0.95, 0.4, 0.4)
+const GHOST_OK_COLOR := Palette.OK
+const GHOST_BAD_COLOR := Palette.WARNING
 
 var grid: StationGrid:
 	set(value):
@@ -219,4 +219,4 @@ func _draw_facilities(font: Font) -> void:
 			_markers.draw_rect(rect, BLUEPRINT_EDGE_COLOR, false, 1.0)
 		var label := FacilityCatalog.display_name(facility.kind)
 		_markers.draw_string(font, rect.position + Vector2(1, rect.size.y / 2.0 + FACILITY_FONT_SIZE / 2.0), label,
-			HORIZONTAL_ALIGNMENT_CENTER, rect.size.x - 2.0, FACILITY_FONT_SIZE, FACILITY_EDGE_COLOR)
+			HORIZONTAL_ALIGNMENT_CENTER, rect.size.x - 2.0, FACILITY_FONT_SIZE, Palette.MAP_TEXT)

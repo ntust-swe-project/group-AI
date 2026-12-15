@@ -4,8 +4,8 @@ extends Node2D
 ## turns grey once the colonist is incapacitated (feature 003, R10).
 
 const RADIUS := 11.0
-const BODY_COLOR := Color(0.95, 0.75, 0.3)
-const INCAPACITATED_COLOR := Color(0.5, 0.5, 0.5)
+const BODY_COLOR := Palette.BODY
+const INCAPACITATED_COLOR := Palette.DOWN
 
 var colonist: Colonist:
 	set(value):

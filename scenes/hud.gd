@@ -48,6 +48,7 @@ func _ready() -> void:
 	%FacilityCancel.pressed.connect(func(): facility_cancel_requested.emit(_shown_facility))
 	%FacilityDemolish.pressed.connect(func(): facility_demolish_requested.emit(_shown_facility))
 	%FacilityPause.pressed.connect(_on_pause_production_pressed)
+	%InfoStatus.add_theme_color_override("font_color", Palette.WARNING)
 
 
 func _process(_delta: float) -> void:
