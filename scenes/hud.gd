@@ -1,7 +1,8 @@
 extends CanvasLayer
 
 ## Day counter and time controls (feature 001, R1, R8), and the info panel for
-## the selected colonist: name, needs and tasks (features 001-003).
+## the selected colonist: name, needs and tasks (features 001-003). Feature 007:
+## need bars, resource icons and one UI style for every panel and menu.
 
 signal add_colonist_requested
 signal cancel_task_requested(task_id: int)
@@ -21,6 +22,8 @@ const MIND_NEEDS := [[&"stress", "壓力"], [&"mood", "心情"]]
 const SUPPLY_NAMES := {&"hunger": "食物補給站", &"thirst": "水補給站"}
 ## What a production facility makes, by Stockpile.Kind (feature 005, R6).
 const PRODUCT_NAMES := {Stockpile.Kind.FOOD: "食物", Stockpile.Kind.WATER: "水", Stockpile.Kind.MATERIALS: "材料"}
+## The top controls that share the UI style (feature 007, R9), by unique name.
+const STYLED := [&"TimeBarPanel", &"InfoPanel", &"DebugBarPanel", &"BuildMenu", &"AssignMenu", &"ContextMenu"]
 
 var clock: DayClock
 var construction: Construction  # for the facility section and build job names (feature 004)
@@ -49,6 +52,11 @@ func _ready() -> void:
 	%FacilityDemolish.pressed.connect(func(): facility_demolish_requested.emit(_shown_facility))
 	%FacilityPause.pressed.connect(_on_pause_production_pressed)
 	%InfoStatus.add_theme_color_override("font_color", Palette.WARNING)
+	var ui_theme := UiTheme.build()
+	for unique_name in STYLED:
+		get_node("%" + unique_name).theme = ui_theme
+	%InfoBodyBars.label = %InfoBody
+	%InfoMindBars.label = %InfoMind
 
 
 func _process(_delta: float) -> void:
@@ -63,9 +71,10 @@ func _process(_delta: float) -> void:
 
 func refresh() -> void:
 	if stockpile and construction:
-		%ResourceLabel.text = "食物 %d　水 %d　材料 %d　發展 %d" % [
-			stockpile.amount(Stockpile.Kind.FOOD), stockpile.amount(Stockpile.Kind.WATER),
-			stockpile.amount(Stockpile.Kind.MATERIALS), construction.development_level()]
+		%FoodLabel.text = "食物 %d" % stockpile.amount(Stockpile.Kind.FOOD)
+		%WaterLabel.text = "水 %d" % stockpile.amount(Stockpile.Kind.WATER)
+		%MaterialsLabel.text = "材料 %d" % stockpile.amount(Stockpile.Kind.MATERIALS)
+		%DevelopmentLabel.text = "發展 %d" % construction.development_level()
 	if clock == null:
 		return
 	var day_text := "第 %d 天 / %d" % [clock.day, DayClock.FINAL_DAY]
@@ -220,9 +229,10 @@ func info_tasks_text() -> String:
 
 
 ## The colonist's needs and incapacitated mark (feature 003) belong to the
-## colonist view only; a blueprint or facility (feature 004) hides them.
+## colonist view only; a blueprint or facility (feature 004) hides them, and
+## the need bars beside them (feature 007).
 func _show_needs_sections(shown: bool) -> void:
-	for section in [%InfoBodyTitle, %InfoBody, %InfoMindTitle, %InfoMind]:
+	for section in [%InfoBodyTitle, %InfoBodyRow, %InfoBody, %InfoMindTitle, %InfoMindRow, %InfoMind]:
 		section.visible = shown
 	if not shown:
 		%InfoStatus.visible = false
@@ -231,20 +241,32 @@ func _show_needs_sections(shown: bool) -> void:
 func _update_needs() -> void:
 	%InfoBody.text = _needs_text(_shown_colonist.physiology, BODY_NEEDS)
 	%InfoMind.text = _needs_text(_shown_colonist.psychology, MIND_NEEDS)
+	%InfoBodyBars.set_rows(_needs_rows(_shown_colonist.physiology, BODY_NEEDS))
+	%InfoMindBars.set_rows(_needs_rows(_shown_colonist.psychology, MIND_NEEDS))
 	%InfoStatus.visible = _shown_colonist.incapacitated
 
 
 func _needs_text(source: Object, needs: Array) -> String:
 	var lines: Array[String] = []
 	for need in needs:
-		lines.append("%s %d" % [need[1], _shown_value(source.get(need[0]))])
+		lines.append("%s %d" % [need[1], _shown_value(source.get(need[0]), need[0])])
 	return "\n".join(lines)
+
+
+## One bar per line of _needs_text(), red when in the warning range (007 R8).
+func _needs_rows(source: Object, needs: Array) -> Array:
+	var rows := []
+	for need in needs:
+		var value: float = source.get(need[0])
+		rows.append({value = value, warning = NeedBars.is_warning(need[0], value)})
+	return rows
 
 
 ## Rounded, except that a line the game acts on is shown only once really
 ## crossed: 0 and 100 are where a colonist breaks down (R8), and under 30 a need
-## counts as low (R4, R6), so 29.6 shows 29, not 30.
-func _shown_value(value: float) -> int:
+## counts as low (R4, R6), so 29.6 shows 29, not 30. Likewise stress warns
+## above 70 (007 R8), so 70.4 shows 71: the number never reads 70 beside a warning.
+func _shown_value(value: float, need: StringName = &"") -> int:
 	var shown := roundi(value)
 	if shown == 0 and value > 0.0:
 		return 1
@@ -252,6 +274,8 @@ func _shown_value(value: float) -> int:
 		return 99
 	if shown == int(Physiology.LOW) and value < Physiology.LOW:
 		return shown - 1
+	if need == &"stress" and shown == int(NeedBars.STRESS_WARN) and value > NeedBars.STRESS_WARN:
+		return shown + 1
 	return shown
 
 

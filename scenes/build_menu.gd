@@ -2,12 +2,17 @@ extends Control
 
 ## Build menu in the bottom-right corner (feature 004, R1): 建造 opens the
 ## categories above it; a category lists its facilities to the left. Choosing
-## one folds the menu and asks main to start placing it.
+## one folds the menu and asks main to start placing it. Feature 007, R3: each
+## facility button shows the facility's image beside its name.
 
 signal kind_chosen(kind: FacilityCatalog.Kind)
 signal opened  # 建造 was pressed and the categories are now showing
 
 const BUTTON_SIZE := Vector2(120, 36)
+## A facility image fits in an ICON_SIZE square beside the name.
+const ICON_SIZE := 28
+## Space between the image's square and the name.
+const ICON_GAP := 8
 
 ## Set by main: costs are charged and unaffordable facilities greyed out
 ## (feature 005, R8). Without it every button stays enabled.
@@ -17,6 +22,7 @@ var _kind_buttons := {}  # FacilityCatalog.Kind -> Button, for the list now show
 
 
 func _ready() -> void:
+	texture_filter = TEXTURE_FILTER_LINEAR_WITH_MIPMAPS  # the 64 px-per-cell images are shown much smaller
 	%BuildButton.pressed.connect(toggle)
 	for category in FacilityCatalog.CATEGORIES:
 		var button := _make_button(category)
@@ -50,6 +56,7 @@ func open_category(category: String) -> void:
 	_kind_buttons.clear()
 	for kind in FacilityCatalog.kinds_in(category):
 		var button := _make_button("%s（%d）" % [FacilityCatalog.display_name(kind), FacilityCatalog.cost_of(kind)])
+		_add_icon(button, kind)
 		button.pressed.connect(_on_kind_pressed.bind(kind))
 		%KindList.add_child(button)
 		_kind_buttons[kind] = button
@@ -67,6 +74,17 @@ func _update_affordable() -> void:
 func _on_kind_pressed(kind: FacilityCatalog.Kind) -> void:
 	close()
 	kind_chosen.emit(kind)
+
+
+## R3: the facility's image, ICON_SIZE tall; a narrow one (the 1x2 sleep pod)
+## gets a wider gap, so every name starts at the same place.
+func _add_icon(button: Button, kind: FacilityCatalog.Kind) -> void:
+	var cells := FacilityCatalog.size_of(kind)
+	var width := floori(ICON_SIZE * float(cells.x) / maxi(cells.x, cells.y))
+	button.icon = Art.facility(kind)
+	button.add_theme_constant_override("icon_max_width", width)
+	button.add_theme_constant_override("h_separation", ICON_GAP + ICON_SIZE - width)
+	button.alignment = HORIZONTAL_ALIGNMENT_LEFT
 
 
 func _make_button(text: String) -> Button:

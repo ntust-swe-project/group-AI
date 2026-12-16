@@ -28,9 +28,10 @@ const SUPPLY := Color("#5cc8ff")
 const FACILITY_EDGE := Color("#8fb8ff")
 ## How opaque a blueprint's image is.
 const BLUEPRINT_ALPHA := 0.4
-## A placement that fits.
+## Fine: a placement that fits, a need bar outside the warning range.
 const OK := Color("#6cc58a")
-## Danger: a placement that does not fit, the incapacitated status.
+## Danger: a placement that does not fit, the incapacitated status, a need in
+## its warning range (bar and "!").
 const WARNING := Color("#ff7b72")
 ## Incapacitated colonist: shirt and the whole figure.
 const DOWN := Color("#7c828c")
@@ -59,8 +60,23 @@ const TOOL := Color("#b8c4d6")
 const SLEEP_Z := Color("#cfc6ff")
 ## UI panel background.
 const PANEL := Color("#1a2230")
+## UI panel border, and the empty track behind a need bar.
+const PANEL_EDGE := Color("#36435a")
 ## UI text.
 const TEXT := Color("#eef2f8")
+## UI text on a disabled button: dimmer, still readable.
+const TEXT_DIM := Color("#8b96a8")
+## Button background.
+const BUTTON := Color("#2a3547")
+## Button background under the mouse.
+const BUTTON_HOVER := Color("#3a4964")
+## Button background while pressed.
+const BUTTON_PRESSED := Color("#202a39")
+## Resource bar icons (R9): food bowl, water drop, materials crate, development arrow.
+const ICON_FOOD := Color("#f0a35e")
+const ICON_WATER := Color("#6cc4ff")
+const ICON_MATERIALS := Color("#c8a273")
+const ICON_DEVELOPMENT := Color("#8fe0b8")
 ## Colonist names on the map: text, like the UI.
 const NAME := TEXT
 
@@ -68,11 +84,15 @@ const NAME := TEXT
 const TEXT_PAIRS := [
 	[TEXT, PANEL],
 	[WARNING, PANEL],
+	[TEXT, BUTTON],
+	[TEXT, BUTTON_HOVER],
+	[TEXT, BUTTON_PRESSED],
+	[TEXT_DIM, PANEL],
 	[MARK, FLOOR],
 	[NAME, FLOOR],
 ]
-## Marks that are not text, as [mark, what it sits on]: the floor, or a
-## colonist's status badge. Each needs 3:1 (R10).
+## Marks that are not text, as [mark, what it sits on]: the floor, a
+## colonist's status badge, a UI panel or a need bar's track. Each needs 3:1 (R10).
 const ICON_PAIRS := [
 	[MARK, FLOOR],
 	[SUPPLY, FLOOR],
@@ -89,6 +109,14 @@ const ICON_PAIRS := [
 	[TOOL, BADGE],
 	[SLEEP_Z, BADGE],
 	[BADGE, WARNING],
+	[OK, PANEL],
+	[WARNING, PANEL],
+	[OK, PANEL_EDGE],
+	[WARNING, PANEL_EDGE],
+	[ICON_FOOD, PANEL],
+	[ICON_WATER, PANEL],
+	[ICON_MATERIALS, PANEL],
+	[ICON_DEVELOPMENT, PANEL],
 ]
 
 
