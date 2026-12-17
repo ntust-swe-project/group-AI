@@ -340,8 +340,13 @@ func test_a_broken_facility_stays_on_the_map_and_nobody_works_it():
 	var fab := _built_fabricator()
 	_show(EventCatalog.breakdown(main.construction, main.production, RandomNumberGenerator.new()))
 	assert_eq(panel.get_node("%Choices").get_child_count(), 1, "only 確認")
+	await wait_process_frames(2)
+	assert_eq(main.station_map.fill_color_of(fab.id), main.station_map.FACILITY_COLOR,
+			"not marked while the event is open (009 Q7)")
 	_choice("確認").pressed.emit()
 	assert_true(fab.broken)
+	await wait_process_frames(2)
+	assert_eq(main.station_map.fill_color_of(fab.id), main.station_map.BROKEN_COLOR)
 	panel.get_node("%ContinueButton").pressed.emit()
 	gut.simulate(main, 20, 0.5)
 	assert_same(main.construction.find(fab.id), fab)

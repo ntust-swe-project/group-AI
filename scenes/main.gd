@@ -77,6 +77,7 @@ func _ready() -> void:
 	hud.facility_pause_requested.connect(production.set_paused)
 	hud.facility_cancel_requested.connect(_on_facility_cancel_requested)
 	hud.facility_demolish_requested.connect(_on_facility_demolish_requested)
+	hud.facility_repair_requested.connect(_on_facility_repair_requested)
 	hud.refresh()
 	station_map.position = ((get_viewport_rect().size - station_map.pixel_size()) / 2.0).round()
 	for colonist in colony.colonists:
@@ -331,6 +332,14 @@ func _on_facility_cancel_requested(facility_id: int) -> void:
 func _on_facility_demolish_requested(facility_id: int) -> void:
 	production.demolish(facility_id)  # also lets go of its producer (feature 005, R6)
 	hud.hide_info()
+
+
+## Feature 009, R8: repairs a broken facility for materials; the panel and
+## the resource bar show it at once.
+func _on_facility_repair_requested(facility_id: int) -> void:
+	if production.repair(facility_id):
+		hud.show_facility(facility_id)
+		hud.refresh()
 
 
 ## A built facility keeps its production priority, a blueprint its build

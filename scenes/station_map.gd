@@ -30,6 +30,9 @@ const IMPACT_HIT_COLOR := Color(0.95, 0.3, 0.25, 0.3)
 const IMPACT_HIT_EDGE_COLOR := Color(1.0, 0.4, 0.35)
 const IMPACT_BLOCKED_COLOR := Color(0.35, 0.6, 1.0, 0.3)
 const IMPACT_BLOCKED_EDGE_COLOR := Color(0.5, 0.75, 1.0)
+## A broken facility (feature 009, R8). A stand-in colour until there is art.
+const BROKEN_COLOR := Color(0.95, 0.55, 0.15)
+const BROKEN_EDGE_COLOR := Color(1.0, 0.75, 0.4)
 
 var grid: StationGrid:
 	set(value):
@@ -45,6 +48,8 @@ var construction: Construction  # blueprints and facilities to draw (feature 004
 var _highlighted: TaskQueue  # the selected colonist's tasks, or null
 var _ghost := {}  # {kind, cell, valid} while placing (feature 004, R2), else empty
 var _drawn := []  # drawn_facilities() as of the last redraw
+var _drawn_broken := []  # ids of the broken facilities as of the last redraw (009 R8)
+var _drawn_fills := {}  # facility id -> the fill it was last drawn with
 var _markers := Node2D.new()  # drawn above the floor, below the colonists
 var _impacts := []  # {rect: Rect2i in cells, blocked, left: real seconds}
 
@@ -64,8 +69,10 @@ func _process(delta: float) -> void:
 		impact.left -= delta
 	_impacts = _impacts.filter(func(impact: Dictionary) -> bool: return impact.left > 0.0)
 	var drawn := drawn_facilities()
-	if _highlighted or drawn != _drawn or had_impacts:
+	var broken := _broken_ids()
+	if _highlighted or drawn != _drawn or broken != _drawn_broken or had_impacts:
 		_drawn = drawn
+		_drawn_broken = broken
 		_markers.queue_redraw()
 
 
@@ -110,6 +117,26 @@ func drawn_facilities() -> Array:
 	for facility in _facilities():
 		drawn.append({"id": facility.id, "built": facility.built})
 	return drawn
+
+
+## The fill a blueprint or facility was last drawn with; transparent if it
+## has not been drawn, or not since it was removed.
+func fill_color_of(facility_id: int) -> Color:
+	return _drawn_fills.get(facility_id, Color.TRANSPARENT)
+
+
+## [fill, edge, edge width] of a blueprint or facility; broken ones stand out (009 R8).
+func _colors_of(facility: Facility) -> Array:
+	if facility.built and facility.broken:
+		return [BROKEN_COLOR, BROKEN_EDGE_COLOR, 2.0]
+	if facility.built:
+		return [FACILITY_COLOR, FACILITY_EDGE_COLOR, 1.0]
+	return [BLUEPRINT_COLOR, BLUEPRINT_EDGE_COLOR, 1.0]
+
+
+func _broken_ids() -> Array:
+	return _facilities().filter(func(f: Facility) -> bool: return f.broken).map(
+		func(f: Facility) -> int: return f.id)
 
 
 func _facilities() -> Array[Facility]:
@@ -249,14 +276,13 @@ func _draw_dashed_rect(rect: Rect2, color: Color) -> void:
 ## Blueprints are see-through with a thin edge; facilities are solid. Both are
 ## labelled with their name (feature 004, R2, R7).
 func _draw_facilities(font: Font) -> void:
+	_drawn_fills.clear()
 	for facility in _facilities():
 		var rect := Rect2(Vector2(facility.origin) * CELL_SIZE, Vector2(FacilityCatalog.size_of(facility.kind)) * CELL_SIZE).grow(-1.0)
-		if facility.built:
-			_markers.draw_rect(rect, FACILITY_COLOR)
-			_markers.draw_rect(rect, FACILITY_EDGE_COLOR, false, 1.0)
-		else:
-			_markers.draw_rect(rect, BLUEPRINT_COLOR)
-			_markers.draw_rect(rect, BLUEPRINT_EDGE_COLOR, false, 1.0)
+		var colors := _colors_of(facility)
+		_drawn_fills[facility.id] = colors[0]
+		_markers.draw_rect(rect, colors[0])
+		_markers.draw_rect(rect, colors[1], false, colors[2])
 		var label := FacilityCatalog.display_name(facility.kind)
 		_markers.draw_string(font, rect.position + Vector2(1, rect.size.y / 2.0 + FACILITY_FONT_SIZE / 2.0), label,
 			HORIZONTAL_ALIGNMENT_CENTER, rect.size.x - 2.0, FACILITY_FONT_SIZE, FACILITY_EDGE_COLOR)
