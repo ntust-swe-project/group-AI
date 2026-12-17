@@ -71,7 +71,7 @@ vision-refs: ["3.2", "3.3", "8"]
 ### 方案
 
 - **資料**：`Facility` 加 `repair_ordered`、`repair_done`（已累積的修理秒數）、`repair_priority`。`Assignment` 加 `repairing`（像 `producing`：`facility_id` 是那座設施，`is_build()` 為真，所以 `Wanderer`、`TaskQueue` 原樣把它當設施工作、不排進佇列）。`AssignmentBoard.create_repair()` 照 `create_production()`。
-- **邏輯放在 `Production`**：它已經管故障（`break_down`、`broken`）。`repair(id)` 改為下單（扣材料、設 `repair_ordered`），不再清旗標；新增 `assign_repairers()`（派工，照 `assign_producers` 的找人方式，`_nearest_free_colonist` 改收優先度參數）、`repairers_of(id)`、`repair_progress_of(id)`、`set_repair_priority(id, p)`、`cancel_repair(id)`；`advance()` 也累積修理進度、到 Q1 秒就修好；`_release_stale()` 也放掉指向不存在、未下單或已修好設施的修理工作；`demolish()` 先放掉修理工。`main` 每幀多呼叫 `assign_repairers()`。
+- **邏輯放在 `Production`**：它已經管故障（`break_down`、`broken`）。`repair(id)` 改為下單（扣材料、設 `repair_ordered`），不再清旗標；新增 `assign_repairers()`（派工，照 `assign_producers` 的找人方式，`_nearest_free_colonist` 改收優先度與要不要看壓力兩個參數）、`repairer_of(id)`、`repair_progress_of(id)`、`set_repair_priority(id, p)`、`cancel_repair(id)`；`advance()` 也累積修理進度、到 Q1 秒就修好；`assign_repairers()` 開頭的 `_release_stale_repairs()` 放掉指向不存在、未下單或已修好設施的修理工作；`demolish()` 先放掉修理工。`main` 每幀多呼叫 `assign_repairers()`。
 - **畫面**：`hud` 面板依「故障／修理中」切換文字與按鈕，優先度列在修理中時改用修理的優先度，`facility_priority_requested` 依狀態轉給 `set_repair_priority`；多一個「取消修理」鈕發 `facility_repair_cancel_requested`；任務列表先判 `repairing`。`station_map` 不用改（I2 不納入）。
 - 考慮過但沒採用：另開 `Repair` class —— 故障狀態已在 `Production`，拆開要兩邊同步；修理與立刻修並存、不花材料只花人力 —— 組員 A 選取代立刻修、照樣扣材料；玩家挑人、自動排修理 —— 組員 A 選照建造派工、按了才修。
 
@@ -79,9 +79,9 @@ vision-refs: ["3.2", "3.3", "8"]
 
 | 檔案 | 新增／修改 | 做什麼 |
 | --- | --- | --- |
-| `logic/facility.gd`、`assignment.gd`、`assignment_board.gd`、`production.gd` | 修改 | 修理單、修理工作、派工、進度、取消 |
+| `logic/facility.gd`、`assignment.gd`、`assignment_board.gd`、`production.gd`、`event_catalog.gd` | 修改 | 修理單、修理工作、派工、進度、取消；設備故障的結果文字（R6） |
 | `scenes/main.gd`、`hud.gd`／`.tscn` | 修改 | 每幀派修理工；面板與任務列表 |
-| `test/test_repair.gd`（含 `.uid`）新增；`test_negative_events.gd`、`test_facility_panel.gd`、`test_logic_is_pure.gd` 修改 | 新增／修改 | A1–A6；009 A9 的測試改成新流程 |
+| `test/test_repair.gd`、`test_repair_panel.gd`（各含 `.uid`）新增；`test_negative_events.gd`、`test_facility_panel.gd`、`test_logic_is_pure.gd` 修改 | 新增／修改 | A1–A6；009 A9 的測試改成新流程 |
 
 動到 `project.godot` 共用欄位嗎：否
 
@@ -97,7 +97,7 @@ vision-refs: ["3.2", "3.3", "8"]
 
 - [x] **T1** — 修理單與修理工作的邏輯：下單、派工、進度、修好、改優先度；009 A9 的測試改成新流程 ／ 驗收：A1、A2、A3、A6
 - [x] **T2** — 取消修理、修理中拆除、殘留工作的清理 ／ 驗收：A4、A6
-- [ ] **T3** — 主場景：資訊面板、殖民者面板、每幀派修理工；手動驗收 ／ 驗收：A5、A7
+- [x] **T3** — 主場景：資訊面板、殖民者面板、每幀派修理工；手動驗收 ／ 驗收：A5、A7
 
 ## Gate A — 實作前核准
 
@@ -127,7 +127,8 @@ PR：#__　Owner 自審日期：____　退回次數：__
 
 | 驗收條件 | 過 | 怎麼驗的 |
 | --- | --- | --- |
-| A1 | | |
+| A1–A6 | 過 | GUT：`test_repair.gd`、`test_repair_panel.gd`、`test_negative_events.gd`、`test_facility_panel.gd`、`test_logic_is_pure.gd`；全套 682/682 跑兩次。S3 另在副本補驗：重複下單不變、壓力 95 一路修完不換人、修好後地圖回原色與優先度回生產值、從面板拆除不退材料 |
+| A7 | 過 | 組員 A 手動執行遊戲，逐項確認 2026-12-17 |
 
 ## Changelog
 
@@ -137,3 +138,4 @@ PR：#__　Owner 自審日期：____　退回次數：__
 | 2026-12-17 | Q1–Q5 已答、I1 納入、I2 不納入；Gate A 核准 | 組員 A 照建議 |
 | 2026-12-17 | R2、A2、Q2：每次下單優先度都回到 3；status 回 draft 後重簽 Gate A | T1 審查：改過優先度、修好再故障時，新修理單沿用舊值，spec 沒寫 |
 | 2026-12-17 | R6、A6、「不做什麼」：009 設備故障的結果文字改為「派人修理」；status 回 draft 後重簽 Gate A | S3 指出文字沒提派人修，組員 A 決定改 |
+| 2026-12-17 | T3 打勾；Plan 對齊實作（`repairer_of`、`_release_stale_repairs`、找人函式參數、要動的檔案）；填驗收結果 | S3 指出 Plan 與實作不一致；不改行為 |
