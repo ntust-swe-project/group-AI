@@ -329,3 +329,123 @@ func test_repair_progress_is_zero_without_an_order():
 	var bay := _broken_bay()
 	assert_eq(production.repair_progress_of(bay.id), 0.0)
 	assert_eq(production.repair_progress_of(999), 0.0)
+
+
+# --- A4: cancelling, demolishing, nothing left behind (R4) ---
+
+## Every repair job anyone holds points at a broken facility with an order,
+## and no repair job waits in anyone's line.
+func _assert_no_stale_repair_jobs(step: String) -> void:
+	for colonist_id in walkers:
+		var walker: Wanderer = walkers[colonist_id]
+		var task: Assignment = walker.tasks.current
+		if task and task.repairing:
+			var facility := construction.find(task.facility_id)
+			assert_not_null(facility, step + ": the facility exists")
+			if facility:
+				assert_true(facility.broken and facility.repair_ordered, step + ": still to repair")
+		assert_true(walker.tasks.queued().all(func(t: Assignment) -> bool: return not t.repairing),
+				step + ": none queued")
+
+
+func test_cancelling_gives_back_ten_and_drops_the_work():
+	var bay := _broken_bay()
+	production.repair(bay.id)
+	var walker := _walk_to_work(bay)
+	production.advance(10.0)
+	assert_true(production.cancel_repair(bay.id))
+	assert_eq(stock.amount(MATERIALS), 20, "30 - 10 to place; the 10 for the repair is back")
+	assert_true(walker.tasks.current == null or not walker.tasks.current.repairing,
+			"the repairer puts it down in the same call")
+	assert_true(bay.broken)
+	assert_false(bay.repair_ordered)
+	assert_eq(bay.repair_done, 0.0, "the work done is lost")
+	assert_true(production.can_repair(bay.id), "can be ordered again")
+	production.assign_repairers()
+	assert_eq(production.repairer_of(bay.id), -1, "nobody is sent")
+	production.repair(bay.id)
+	_walk_to_work(bay)
+	production.advance(29.0)
+	assert_true(bay.broken, "a new order starts from nothing")
+
+
+func test_cancelling_before_anyone_comes_also_gives_back_ten():
+	var bay := _broken_bay()
+	production.repair(bay.id)
+	assert_true(production.cancel_repair(bay.id))
+	assert_eq(stock.amount(MATERIALS), 20)
+
+
+func test_nothing_to_cancel_without_an_order():
+	var bay := _broken_bay()
+	assert_false(production.cancel_repair(bay.id), "broken, no order")
+	assert_false(production.cancel_repair(999), "unknown")
+	production.repair(bay.id)
+	_walk_to_work(bay)
+	production.advance(30.0)
+	assert_false(production.cancel_repair(bay.id), "repaired")
+	assert_eq(stock.amount(MATERIALS), 10, "nothing came back")
+
+
+func test_demolishing_while_repairing_gives_nothing_back_and_lets_go():
+	var bay := _broken_bay()
+	production.repair(bay.id)
+	var walker := _walk_to_work(bay)
+	assert_true(production.demolish(bay.id))
+	assert_null(construction.find(bay.id))
+	assert_eq(stock.amount(MATERIALS), 10, "neither the bay nor the repair is refunded")
+	assert_true(walker.tasks.current == null or not walker.tasks.current.repairing,
+			"the repairer puts it down in the same call")
+	_assert_no_stale_repair_jobs("after demolishing")
+
+
+func test_a_repair_job_whose_facility_went_another_way_is_dropped():
+	stock.add(MATERIALS, 30)  # a second bay and three orders
+	var bay := _broken_bay()
+	production.repair(bay.id)
+	var walker := _walk_to_work(bay)
+	assert_true(construction.demolish(bay.id))  # not through Production
+	production.assign_repairers()
+	assert_true(walker.tasks.current == null or not walker.tasks.current.repairing, "gone")
+	var other := _broken_bay(Vector2i(4, 2))
+	production.repair(other.id)
+	walker = _walk_to_work(other)
+	other.broken = false  # repaired some other way
+	production.assign_repairers()
+	assert_true(walker.tasks.current == null or not walker.tasks.current.repairing, "not broken")
+	other.repair_ordered = false  # finish that repair off
+	assert_true(production.break_down(other.id))
+	assert_true(production.repair(other.id), "a real new order")
+	walker = _walk_to_work(other)
+	other.repair_ordered = false  # called off some other way
+	production.assign_repairers()
+	assert_true(walker.tasks.current == null or not walker.tasks.current.repairing, "not ordered")
+
+
+func test_no_repair_job_is_left_behind_at_any_step():
+	stock.add(MATERIALS, 30)
+	var first := _broken_bay(Vector2i(4, 2))
+	var second := _broken_bay(Vector2i(14, 2))
+	production.repair(first.id)
+	production.repair(second.id)
+	_assert_no_stale_repair_jobs("ordered")
+	production.assign_repairers()
+	_assert_no_stale_repair_jobs("handed out")
+	var ids := _ids()
+	board.create(production.repairer_of(first.id), Vector2i(8, 6), 5)
+	_assert_no_stale_repair_jobs("taken away")
+	production.set_repair_priority(second.id, 5)
+	_assert_no_stale_repair_jobs("priority changed")
+	_run(5.0)
+	_assert_no_stale_repair_jobs("running")
+	production.cancel_repair(first.id)
+	_assert_no_stale_repair_jobs("cancelled")
+	production.demolish(second.id)
+	_assert_no_stale_repair_jobs("demolished")
+	production.repair(first.id)
+	_run(120.0)
+	assert_false(first.broken, "repaired in the end")
+	_assert_no_stale_repair_jobs("repaired")
+	for id in ids:
+		var current: Assignment = walkers[id].tasks.current
+		assert_true(current == null or not current.repairing, "nobody still repairs")

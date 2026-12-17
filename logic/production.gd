@@ -66,8 +66,10 @@ func assign_producers() -> void:
 
 ## Feature 011, R2: gives each facility with a repair order and no repairer one,
 ## most urgent repair first (smaller id on a tie), picked as for production
-## but whatever their Stress (Q5). Call every frame.
+## but whatever their Stress (Q5). First lets go of any repair job whose
+## facility is gone, repaired or no longer ordered (R4). Call every frame.
 func assign_repairers() -> void:
+	_release_stale_repairs()
 	var queue: Array[Facility] = _construction.facilities().filter(
 		func(f: Facility) -> bool: return f.broken and f.repair_ordered)
 	queue.sort_custom(func(a: Facility, b: Facility) -> bool:
@@ -237,9 +239,26 @@ func can_repair(facility_id: int) -> bool:
 			and _stockpile.amount(Stockpile.Kind.MATERIALS) >= REPAIR_COST
 
 
-## R8: the producer moves on first, then the facility is removed (A7).
+## Feature 011, R4: calls off a repair order: the REPAIR_COST materials come
+## back, the repairer puts the job down in this same call, and the work done
+## is lost; the facility is broken with no order again. False (nothing
+## changes) without a repair order.
+func cancel_repair(facility_id: int) -> bool:
+	var facility := _construction.find(facility_id)
+	if facility == null or not facility.broken or not facility.repair_ordered:
+		return false
+	_release_repairer(facility_id)
+	facility.repair_ordered = false
+	facility.repair_done = 0.0
+	_stockpile.add(Stockpile.Kind.MATERIALS, REPAIR_COST)
+	return true
+
+
+## R8: the producer (and, feature 011 R4, the repairer) moves on first, then
+## the facility is removed with nothing back (A7).
 func demolish(facility_id: int) -> bool:
 	_release(facility_id)
+	_release_repairer(facility_id)
 	return _construction.demolish(facility_id)
 
 
@@ -258,6 +277,27 @@ func _release(facility_id: int) -> void:
 	if colonist_id != -1:
 		var walker: Wanderer = _board.walkers()[colonist_id]
 		walker.cancel(walker.tasks.current.id)
+
+
+func _release_repairer(facility_id: int) -> void:
+	var colonist_id := repairer_of(facility_id)
+	if colonist_id != -1:
+		var walker: Wanderer = _board.walkers()[colonist_id]
+		walker.cancel(walker.tasks.current.id)
+
+
+## Feature 011, R4: drops repair jobs whose facility is gone, no longer broken
+## or no longer ordered.
+func _release_stale_repairs() -> void:
+	var walkers := _board.walkers()
+	for colonist_id in walkers:
+		var walker: Wanderer = walkers[colonist_id]
+		var task: Assignment = walker.tasks.current
+		if task == null or not task.repairing:
+			continue
+		var facility := _construction.find(task.facility_id)
+		if facility == null or not facility.broken or not facility.repair_ordered:
+			walker.cancel(task.id)
 
 
 ## Drops production jobs whose facility is gone, unbuilt or paused, and (R11)
