@@ -25,7 +25,7 @@ vision-refs: ["3.1", "3.4", "4.3", "7", "8"]
 | R4 | **太陽風暴**：「全員避難（每人壓力 +15）」只加在能工作的人身上，80% 無損；「加固外殼（材料 10）」70% 無損；這兩項失敗時完整度 −5；「不處理」→ 完整度 −10。扣完整度照 007 R2，到 0 照 007 R7 觸發 F1；防護罩不擋 | §8 外部；007 R2、R5、R7；Q3、Q6 |
 | R5 | **儲藏艙外洩**：隨機食物或水其中一種（目前庫存 > 0 的）外洩，損失量＝事件出現時現有量的一半（進位），文字寫出來。「派人搶救（體力 −20、壓力 +10）」先挑人，60% 保住；「花材料封堵（材料 5）」80% 保住；沒保住或「不處理」→ 扣掉損失量（不低於 0）。食物和水都是 0 時不會出 | §8 內部；Q4 |
 | R6 | **殖民者生病**：隨機一位能工作的殖民者病倒，文字點名他。「照顧他（食物 2、水 2）」70% 康復（需求不變）；失敗或「不處理」→ 他的 `Stamina` −50、`Mood` −30（不低於 0）。沒有能工作的人時不會出 | §8 人；SYSTEM §1「人」類危機；Q5 |
-| R7 | 效果只動：庫存、殖民者需求、完整度、設施的故障狀態 | 008 R5 的延伸；I1 |
+| R7 | 效果只動：庫存、殖民者需求、完整度、設施的故障狀態（含生產者放下工作，R8） | 008 R5 的延伸；I1 |
 | R8 | **故障的設施**留在地圖上、照樣擋路，用顏色標出（暫代美術）；不生產（生產者當場放下、之後沒人接）、不計入發展水準。點它的資訊面板顯示「故障」與「修理（材料 10）」：付得起才能按，按下立刻修好、照常生產、重新計入發展水準；「拆除」照 005 R8（不退材料） | I3；Q7、Q8 |
 | R9 | 新事件的產生仍是純邏輯，不繼承 `Node` | `SYSTEM.md` S1 |
 
@@ -78,10 +78,10 @@ vision-refs: ["3.1", "3.4", "4.3", "7", "8"]
 
 ### 方案
 
-- **`EventCatalog`**：新增 `breakdown(construction, production, rng)`、`solar_storm(colony, stockpile, station)`、`leak(colony, stockpile, rng)`、`sickness(colony, stockpile, rng)`，各自回傳 `Event`（`Category.NEGATIVE`）或 null（條件不成立）。`all()` 多收 `station`、`construction`、`production`，把非 null 的併進清單。隨機對象（設施、資源種類、病人）在**產生事件時**就抽好、綁進 `Callable` —— 008 的 `all()` 已預留 `rng` 參數。派人的選項用 008 的 `add_target_choice`，預覽、會失能警告照用。
-- **故障**（R8）：`Facility.broken`。`Production.break_down(id)` 設旗標並放掉生產者；派工、產出、`_release_stale` 都跳過故障的；`Production.repair(id) -> bool` 扣材料 10、清旗標。`Construction.development_level()` 不算故障的。拆除照 005 的 `Production.demolish`。
+- **`EventCatalog`**：新增 `breakdown(construction, production, rng)`、`solar_storm(colony, stockpile, station)`、`leak(colony, stockpile, rng)`、`sickness(colony, stockpile, rng)`，各自回傳 `Event`（`Category.NEGATIVE`）或 null（條件不成立）。`all()` 多收 `station`、`construction`、`production`（選填，沒傳就不出太陽風暴與設備故障），把非 null 的併進清單。隨機對象（設施、資源種類、病人）在**產生事件時**就抽好、綁進 `Callable` —— 008 的 `all()` 已預留 `rng` 參數。派人的選項用 008 的 `add_target_choice`，預覽、會失能警告照用。
+- **故障**（R8）：`Facility.broken`。`Production.break_down(id)` 設旗標並放掉生產者；派工、產出、`_release_stale` 都跳過故障的；`Production.repair(id) -> bool` 扣 `REPAIR_COST`（10）、清旗標，`can_repair(id)` 給面板判斷按鈕灰不灰。`Construction.development_level()` 不算故障的。拆除照 005 的 `Production.demolish`。
 - **完整度**用 `Station.damage()`；`main` 下一幀的 `_check_ending()` 自然判 F1，不改結局流程。
-- **畫面**：`station_map` 的設施顏色由一個函式決定，故障的用故障色；`hud` 的設施面板故障時顯示「故障」、隱藏生產的暫停與優先度、多一個「修理（材料 10）」鈕（付不起時停用），發 `facility_repair_requested`，`main` 接到 `production.repair`。
+- **畫面**：`station_map` 的設施顏色由一個函式決定，故障的用故障色，並記下實際畫上的顏色（`fill_color_of`，給測試讀）；`hud` 的設施面板故障時顯示「故障」、隱藏生產的暫停與優先度、多一個「修理（材料 10）」鈕（付不起時停用），發 `facility_repair_requested`，`main` 接到 `production.repair`。
 - 考慮過但沒採用：事件開著時標出即將故障的設施（T3 初版做了，組員 A 改為只標已故障的，Q7）；當場搶修與沒修好就報廢（T2 初版，改為一出就故障、事後修理，Q2）；派人修理 —— 照 004 派工的規模，延後到 011；負面事件另開名額或依天數加權 —— 組員 A 選共用名額。
 
 ### 要動的檔案
@@ -91,7 +91,7 @@ vision-refs: ["3.1", "3.4", "4.3", "7", "8"]
 | `logic/event_catalog.gd`、`facility.gd`、`production.gd`、`construction.gd` | 修改 | 四個負面事件；`all()` 收新參數；故障、修理、發展水準 |
 | `docs/specs/SYSTEM.md` | 修改 | §2 發展水準不含故障的 |
 | `scenes/main.gd`、`station_map.gd`、`hud.gd`／`.tscn` | 修改 | 傳新參數；故障色；資訊面板的故障與修理 |
-| `test/test_negative_events.gd` 新增；`test_event_director.gd`、`test_event_panel.gd`、`test_logic_is_pure.gd`、`test_facility_panel.gd` 修改 | 新增／修改 | A1–A7、A9、A10 |
+| `test/test_negative_events.gd`（含 `.uid`）新增；`test_event_director.gd`、`test_event_panel.gd`、`test_logic_is_pure.gd`、`test_facility_panel.gd` 修改 | 新增／修改 | A1–A7、A9、A10 |
 
 動到 `project.godot` 共用欄位嗎：否
 
@@ -109,7 +109,7 @@ vision-refs: ["3.1", "3.4", "4.3", "7", "8"]
 - [x] **T1** — 儲藏艙外洩、殖民者生病（只動庫存與需求，008 框架原樣）；`all()` 併入 ／ 驗收：A1、A2、A5、A6、A7
 - [x] **T2** — 設備故障（初版：報廢）、太陽風暴（`Station.damage`）；`main` 傳參 ／ 驗收：A2、A4、A7
 - [x] **T3** — 故障狀態與修理的邏輯；設備故障改成只有「確認」、一出就故障、文字不點名 ／ 驗收：A2、A3、A9、A7
-- [ ] **T4** — 地圖故障色、資訊面板的故障與修理鈕；手動驗收 ／ 驗收：A10、A8
+- [x] **T4** — 地圖故障色、資訊面板的故障與修理鈕；手動驗收 ／ 驗收：A10、A8
 
 ## Gate A — 實作前核准
 
@@ -135,7 +135,8 @@ PR：#__　Owner 自審日期：____　退回次數：__
 
 | 驗收條件 | 過 | 怎麼驗的 |
 | --- | --- | --- |
-| A1 | | |
+| A1–A7、A9、A10 | 過 | GUT：`test_negative_events.gd`、`test_event_director.gd`、`test_event_panel.gd`、`test_facility_panel.gd`、`test_logic_is_pure.gd`；全套 650/650 跑兩次。S3 另在副本補驗：水為 0 只挑食物、5 份扣 3、心情歸零失能、全空時「不處理」可選 |
+| A8 | 過 | 組員 A 手動執行遊戲，逐項確認 2026-12-17 |
 
 ## Changelog
 
@@ -145,3 +146,4 @@ PR：#__　Owner 自審日期：____　退回次數：__
 | 2026-12-17 | Q1–Q6 照建議寫進 R3–R6；I1 納入、I2 不納入（刪類別標示）、I3 納入成 R8、A9 | 組員 A 回覆 |
 | 2026-12-17 | 設備故障拿掉兩個搶修選項、只剩「確認」（R2 例外、R3、A2）；沒修好由報廢改為**故障**（R8 改寫）；事件不點名、不標記，只標已故障的；加修理（材料 10）、A9 改寫、加 A10、Q7、Q8；派人修延後到 011；T3 改寫、加 T4；status 回 draft | 組員 A 看了 T3 初版（事件開著時標記，可能被事件畫面蓋住）後改需求 |
 | 2026-12-17 | T3 打勾；Plan 的 `breakdown` 參數、I1 文字對齊實作；要動的檔案加 `SYSTEM.md` | T3 審查指出 Plan 與實作不一致；不改需求 |
+| 2026-12-17 | T4 打勾；R7 補「生產者放下工作」；Plan 補 `can_repair`、`REPAIR_COST`、`all()` 參數選填、`fill_color_of`；填驗收結果 | S3 指出 Plan 與實作不一致、R7 未列生產者放下工作；不改行為 |

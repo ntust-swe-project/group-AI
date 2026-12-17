@@ -1,6 +1,6 @@
 extends GutTest
 
-# A1-A6 of docs/specs/features/009-negative-events.md: the storage leak (R5)
+# A1-A6 and A9 of docs/specs/features/009-negative-events.md: the storage leak (R5)
 # and a sick colonist (R6), which touch only the stock and needs (T1); the
 # breakdown (R3), which leaves a broken facility to repair (R8), and the solar
 # storm (R4), which lowers integrity (R7); and when each can happen (R1).
