@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64">
 	<!-- Food supply point: a round pad with a bowl of food. -->
-	<circle cx="32" cy="32" r="27" fill="#123047" stroke="#5cc8ff" stroke-width="4"/>
+	<circle cx="32" cy="32" r="27" fill="#123047" stroke="#08708f" stroke-width="4"/>
 	<ellipse cx="32" cy="31" rx="17" ry="9" fill="#fff1d6"/>
 	<path d="M13 32H51C51 43 43 50 32 50C21 50 13 43 13 32Z" fill="#f08a4b"/>
 	<rect x="36" y="12" width="5" height="22" rx="2" transform="rotate(25 38 23)" fill="#c98a4b"/>

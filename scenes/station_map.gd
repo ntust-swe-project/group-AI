@@ -11,7 +11,8 @@ const FLOOR_SEAM_COLOR := Palette.FLOOR_SEAM
 const FLOOR_SEAM_WIDTH := 2.0  # each floor tile has a darker seam inside its edge
 const WALL_COLOR := Palette.WALL
 const WALL_EDGE_COLOR := Palette.WALL_EDGE
-const WALL_EDGE_WIDTH := 3.0  # lighter rim inside each wall cell
+const WALL_EDGE_WIDTH := 3.0  # lighter rim along the wall's inner edge, next to the floor
+const WALL_SMOOTH_WIDTH := 1.5  # same-colour line that smooths the wall's outer edge
 const LINE_COLOR := Palette.GRID
 const SPACE_COLOR := Palette.SPACE
 ## How far space reaches past the map on every side; more than the margin
@@ -26,8 +27,8 @@ const MARK_FONT_SIZE := 12
 ## 003, A10). The map draws Art.supply() instead.
 const SUPPLY_LABELS := {&"hunger": "食", &"thirst": "水"}  # the toilet and rest area are gone (006 R1)
 const BLUEPRINT_EDGE_COLOR := Palette.FACILITY_EDGE
-const GHOST_OK_COLOR := Palette.OK
-const GHOST_BAD_COLOR := Palette.WARNING
+const GHOST_OK_COLOR := Palette.MAP_OK
+const GHOST_BAD_COLOR := Palette.MAP_WARNING
 
 var grid: StationGrid:
 	set(value):
@@ -141,6 +142,19 @@ func _draw() -> void:
 	if grid == null:
 		return
 	_draw_space()
+	# Outsides first, then holes filled back with space (plain, without stars).
+	var outline := _outline_pixels()
+	for hole in [false, true]:
+		for loop in outline:
+			if StationOutline.is_hole(loop) != hole:
+				continue
+			var color := SPACE_COLOR if hole else WALL_COLOR
+			draw_colored_polygon(loop, color)
+			# A filled polygon has no antialiasing; a thin antialiased line in
+			# the same colour softens its rounded edge without showing as a border.
+			var closed := loop.duplicate()
+			closed.append(loop[0])
+			draw_polyline(closed, color, WALL_SMOOTH_WIDTH, true)
 	for x in grid.size.x:
 		for y in grid.size.y:
 			var cell := Vector2i(x, y)
@@ -150,10 +164,49 @@ func _draw() -> void:
 					draw_rect(rect, FLOOR_SEAM_COLOR)
 					draw_rect(rect.grow(-FLOOR_SEAM_WIDTH), FLOOR_COLOR)
 				StationGrid.Cell.WALL:
-					draw_rect(rect, WALL_EDGE_COLOR)
-					draw_rect(rect.grow(-WALL_EDGE_WIDTH), WALL_COLOR)
+					_draw_wall_rim(cell, rect)
 	_draw_grid_lines()
 	_draw_supply_points()
+
+
+## The wall's outside in pixels (StationOutline): the station's edge against
+## space with its corners rounded, filled with the wall colour under the floor
+## so the wall reads as one band.
+func _outline_pixels() -> Array[PackedVector2Array]:
+	var loops: Array[PackedVector2Array] = []
+	for loop in StationOutline.outline(grid):
+		var pixels := PackedVector2Array()
+		for point in loop:
+			pixels.append(point * CELL_SIZE)
+		loops.append(pixels)
+	return loops
+
+
+## The wall's inner rim: drawn only along sides that face floor, so the rims of
+## neighbouring wall cells join into one outline round the floor. The outside
+## of the wall has no rim. Where two such sides meet round an inside corner,
+## the small square between them is filled too.
+func _draw_wall_rim(cell: Vector2i, rect: Rect2) -> void:
+	for side in [Vector2i.LEFT, Vector2i.RIGHT, Vector2i.UP, Vector2i.DOWN]:
+		if not _is_floor(cell + side):
+			continue
+		var pos := rect.position
+		var size := rect.size
+		if side.x != 0:
+			size.x = WALL_EDGE_WIDTH
+			if side.x > 0:
+				pos.x = rect.end.x - WALL_EDGE_WIDTH
+		if side.y != 0:
+			size.y = WALL_EDGE_WIDTH
+			if side.y > 0:
+				pos.y = rect.end.y - WALL_EDGE_WIDTH
+		draw_rect(Rect2(pos, size), WALL_EDGE_COLOR)
+	for corner in [Vector2i(-1, -1), Vector2i(1, -1), Vector2i(-1, 1), Vector2i(1, 1)]:
+		if _is_wall(cell + Vector2i(corner.x, 0)) and _is_wall(cell + Vector2i(0, corner.y)) \
+				and _is_floor(cell + corner):
+			var x := rect.position.x if corner.x < 0 else rect.end.x - WALL_EDGE_WIDTH
+			var y := rect.position.y if corner.y < 0 else rect.end.y - WALL_EDGE_WIDTH
+			draw_rect(Rect2(x, y, WALL_EDGE_WIDTH, WALL_EDGE_WIDTH), WALL_EDGE_COLOR)
 
 
 ## Space well past the map's edges, and stars where there is no station (R2).
@@ -180,22 +233,31 @@ func _draw_supply_points() -> void:
 		draw_texture_rect(Art.supply(need), _cell_rect(supply_points.cell_for(need)), false)
 
 
-## Each cell edge is drawn once. Width -1 draws a thin line that stays one
-## screen pixel wide however the window is scaled, so lines look even (A7).
+## Each edge between two floor cells is drawn once; the wall has no grid lines,
+## so it reads as one piece. Width -1 draws a thin line that stays one screen
+## pixel wide however the window is scaled, so lines look even (A7).
 func _draw_grid_lines() -> void:
 	for x in grid.size.x + 1:
 		for y in grid.size.y + 1:
 			var corner := Vector2(x, y) * CELL_SIZE
 			# Left edge of cell (x, y): between (x - 1, y) and (x, y).
-			if _is_drawn(Vector2i(x - 1, y)) or _is_drawn(Vector2i(x, y)):
+			if _is_floor(Vector2i(x - 1, y)) and _is_floor(Vector2i(x, y)):
 				draw_line(corner, corner + Vector2(0, CELL_SIZE), LINE_COLOR, -1.0)
 			# Top edge of cell (x, y): between (x, y - 1) and (x, y).
-			if _is_drawn(Vector2i(x, y - 1)) or _is_drawn(Vector2i(x, y)):
+			if _is_floor(Vector2i(x, y - 1)) and _is_floor(Vector2i(x, y)):
 				draw_line(corner, corner + Vector2(CELL_SIZE, 0), LINE_COLOR, -1.0)
 
 
 func _is_drawn(cell: Vector2i) -> bool:
 	return grid.kind_of(cell) != StationGrid.Cell.SPACE
+
+
+func _is_floor(cell: Vector2i) -> bool:
+	return grid.kind_of(cell) == StationGrid.Cell.FLOOR
+
+
+func _is_wall(cell: Vector2i) -> bool:
+	return grid.kind_of(cell) == StationGrid.Cell.WALL
 
 
 func _cell_rect(cell: Vector2i) -> Rect2:

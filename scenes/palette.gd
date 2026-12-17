@@ -5,44 +5,49 @@ extends RefCounted
 ## Only constants and static functions; scene scripts take colours from here.
 
 ## Outer space, around and outside the station.
-const SPACE := Color("#0d1220")
+const SPACE := Color("#141c30")
 ## Bright stars in space.
 const STAR := Color("#c9d6f0")
 ## Faint stars in space.
-const STAR_DIM := Color("#5d6b86")
+const STAR_DIM := Color("#6b7a96")
 ## Station floor cells.
-const FLOOR := Color("#262f3d")
+const FLOOR := Color("#dde5ee")
 ## The darker seam round each floor tile, under the grid line.
-const FLOOR_SEAM := Color("#1f2633")
+const FLOOR_SEAM := Color("#ccd7e3")
 ## Wall cells.
-const WALL := Color("#8592a8")
+const WALL := Color("#7d93ad")
 ## The lighter inner edge of each wall cell.
-const WALL_EDGE := Color("#9ca8bc")
-## Grid lines, faint.
-const GRID := Color("#2f3a4b")
+const WALL_EDGE := Color("#a8bad0")
+## Grid lines, faint and a little darker than the floor.
+const GRID := Color("#c3cfdd")
 ## Task marks and their priority numbers.
-const MARK := Color("#ffd95a")
+const MARK := Color("#1f4fd1")
 ## Supply point rim (in art/supply/*.svg).
-const SUPPLY := Color("#5cc8ff")
+const SUPPLY := Color("#08708f")
 ## Facility rim (in art/facilities/*.svg) and the dashed blueprint frame.
-const FACILITY_EDGE := Color("#8fb8ff")
+const FACILITY_EDGE := Color("#2d4563")
 ## How opaque a blueprint's image is.
 const BLUEPRINT_ALPHA := 0.4
-## Fine: a placement that fits, a need bar outside the warning range.
+## Fine: a need bar outside the warning range (on a dark panel).
 const OK := Color("#6cc58a")
-## Danger: a placement that does not fit, the incapacitated status, a need in
-## its warning range (bar and "!").
+## Danger: the incapacitated status, a need in its warning range (bar and "!"),
+## on a dark panel.
 const WARNING := Color("#ff7b72")
+## Fine on the light floor: a placement that fits.
+const MAP_OK := Color("#23803a")
+## Danger on the light floor: a placement that does not fit, and the disc of an
+## incapacitated colonist's badge.
+const MAP_WARNING := Color("#c42a2a")
 ## Incapacitated colonist: shirt and the whole figure.
-const DOWN := Color("#7c828c")
+const DOWN := Color("#696d76")
 ## Shirt colours, one per colonist in id order (R5); see shirt_for().
 const SHIRTS := [
-	Color("#f39237"),  # orange
-	Color("#1fa9a1"),  # teal
-	Color("#b57cff"),  # purple
-	Color("#ff7ad9"),  # pink
-	Color("#b7dc3c"),  # lime
-	Color("#4f86ff"),  # blue
+	Color("#c75400"),  # orange
+	Color("#0b7a70"),  # teal
+	Color("#7d3cc9"),  # purple
+	Color("#bf1f73"),  # pink
+	Color("#5c7a00"),  # olive
+	Color("#33479a"),  # navy
 ]
 ## Colonist face and hands.
 const SKIN := Color("#f0c9a0")
@@ -52,8 +57,13 @@ const HAIR := Color("#4a2d1a")
 const SKIN_DOWN := Color("#c9c4be")
 ## An incapacitated colonist's hair, greyed.
 const HAIR_DOWN := Color("#3b3b42")
-## The dark disc behind a colonist's status mark; also the "!" on the red disc.
+## The dark disc behind a colonist's status mark.
 const BADGE := Color("#121826")
+## The "!" on an incapacitated colonist's red badge.
+const ALERT_MARK := Color("#fff4f2")
+## The dark ring round a colonist's head, so the head stands out on the light
+## floor (the skin colours alone are too close to it).
+const OUTLINE := Color("#2a3444")
 ## The tool on a working colonist's badge.
 const TOOL := Color("#b8c4d6")
 ## The "z" on a sleeping colonist's badge.
@@ -77,8 +87,8 @@ const ICON_FOOD := Color("#f0a35e")
 const ICON_WATER := Color("#6cc4ff")
 const ICON_MATERIALS := Color("#c8a273")
 const ICON_DEVELOPMENT := Color("#8fe0b8")
-## Colonist names on the map: text, like the UI.
-const NAME := TEXT
+## Colonist names on the map: dark ink on the light floor.
+const NAME := Color("#1e2a3a")
 
 ## Every text the game draws, as [foreground, background]; each needs 4.5:1 (R10).
 const TEXT_PAIRS := [
@@ -97,8 +107,8 @@ const ICON_PAIRS := [
 	[MARK, FLOOR],
 	[SUPPLY, FLOOR],
 	[FACILITY_EDGE, FLOOR],
-	[OK, FLOOR],
-	[WARNING, FLOOR],
+	[MAP_OK, FLOOR],
+	[MAP_WARNING, FLOOR],
 	[DOWN, FLOOR],
 	[SHIRTS[0], FLOOR],
 	[SHIRTS[1], FLOOR],
@@ -108,7 +118,10 @@ const ICON_PAIRS := [
 	[SHIRTS[5], FLOOR],
 	[TOOL, BADGE],
 	[SLEEP_Z, BADGE],
-	[BADGE, WARNING],
+	[ALERT_MARK, MAP_WARNING],
+	[OUTLINE, FLOOR],
+	[SKIN, OUTLINE],
+	[SKIN_DOWN, OUTLINE],
 	[OK, PANEL],
 	[WARNING, PANEL],
 	[OK, PANEL_EDGE],

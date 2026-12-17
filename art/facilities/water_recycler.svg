@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 128 128">
 	<!-- Water recycler, 2x2: blue machine with a round tank and a big water drop. -->
-	<rect x="4.5" y="4.5" width="119" height="119" rx="14" fill="#2c5f83" stroke="#8fb8ff" stroke-width="4"/>
+	<rect x="4.5" y="4.5" width="119" height="119" rx="14" fill="#2c5f83" stroke="#2d4563" stroke-width="4"/>
 	<circle cx="64" cy="64" r="48" fill="#163a54"/>
 	<circle cx="64" cy="64" r="40" fill="#58b4e8"/>
 	<path d="M64 32C76 50 82 58 82 68A18 18 0 0 1 46 68C46 58 52 50 64 32Z" fill="#e6f6ff"/>

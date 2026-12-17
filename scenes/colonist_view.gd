@@ -12,6 +12,7 @@ const RADIUS := 12.0  # half the shirt's width; the figure is about one cell wid
 const INCAPACITATED_COLOR := Palette.DOWN
 const HEAD := Vector2(0.0, -4.0)
 const HEAD_RADIUS := 8.0
+const OUTLINE_WIDTH := 1.5  # dark ring round the head (Palette.OUTLINE)
 const RING_RADIUS := 16.0
 const RING_WIDTH := 2.5
 const BADGE_CENTER := Vector2(13.0, -15.0)
@@ -94,9 +95,11 @@ func _draw() -> void:
 			_draw_tool()
 
 
-## Shoulders as a wide ellipse, the head on top, hair over the back of the head.
+## Shoulders as a wide ellipse, the head on top in a dark ring, hair over the
+## back of the head.
 func _draw_person(shirt: Color, hair: Color, skin: Color) -> void:
 	draw_colored_polygon(_ellipse(Vector2(0.0, 6.0), Vector2(RADIUS, 9.0)), shirt)
+	draw_circle(HEAD, HEAD_RADIUS + OUTLINE_WIDTH, Palette.OUTLINE)
 	draw_circle(HEAD, HEAD_RADIUS, skin)
 	var cap := PackedVector2Array()
 	for i in 13:  # the top half of the head
@@ -107,9 +110,9 @@ func _draw_person(shirt: Color, hair: Color, skin: Color) -> void:
 
 ## A red disc with an exclamation mark (incapacitated).
 func _draw_alert() -> void:
-	draw_circle(BADGE_CENTER, BADGE_RADIUS, Palette.WARNING)
-	draw_rect(Rect2(BADGE_CENTER + Vector2(-1.7, -6.0), Vector2(3.4, 7.0)), Palette.BADGE)
-	draw_circle(BADGE_CENTER + Vector2(0.0, 4.2), 1.9, Palette.BADGE)
+	draw_circle(BADGE_CENTER, BADGE_RADIUS, Palette.MAP_WARNING)
+	draw_rect(Rect2(BADGE_CENTER + Vector2(-1.7, -6.0), Vector2(3.4, 7.0)), Palette.ALERT_MARK)
+	draw_circle(BADGE_CENTER + Vector2(0.0, 4.2), 1.9, Palette.ALERT_MARK)
 
 
 ## Two "z" on a dark disc (asleep).
