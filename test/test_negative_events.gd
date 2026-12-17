@@ -411,7 +411,7 @@ func test_neither_text_names_the_facility():
 		assert_false(name in event.text, name)
 		assert_false(name in result.text, name)
 	assert_eq(event.text, "一座生產設施冒出黑煙停了下來，得花材料才修得好。")
-	assert_eq(result.text, "一座生產設施故障了，已在地圖上標出，點它可以花材料 10 修理。")
+	assert_eq(result.text, "一座生產設施故障了，已在地圖上標出，點它可以花材料 10 派人修理。")  # since 011 R6
 
 
 func test_only_a_working_production_facility_breaks_down():
