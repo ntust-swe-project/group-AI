@@ -1,7 +1,7 @@
 ---
 feature: 011-repair
 owner: 組員 A
-status: approved       # draft | approved | done
+status: done           # draft | approved | done
 vision-refs: ["3.2", "3.3", "8"]
 ---
 
@@ -121,7 +121,7 @@ Owner：組員 A　日期：2026-12-17　結果：核准（重簽）
 
 ## Gate B — merge 前
 
-PR：#__　Owner 自審日期：____　退回次數：__
+PR：#30　Owner 自審日期：2026-12-17　退回次數：0
 
 ## 驗收結果
 
