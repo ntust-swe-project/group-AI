@@ -1,6 +1,6 @@
 extends GutTest
 
-# A1, A2, A3, A5, A6 of docs/specs/features/006-facility-use.md: Relief and
+# A1, A2, A3, A5, A6, A10 of docs/specs/features/006-facility-use.md: Relief and
 # Stamina are refilled at hygiene stalls and sleep pods, one user at a time.
 
 const STALL := FacilityCatalog.Kind.HYGIENE_STALL
@@ -364,3 +364,88 @@ func test_a_user_who_breaks_down_frees_the_stall():
 	_advance(0.0)
 	assert_true(ann.incapacitated)
 	assert_eq(use.user_of(stall.id), bob.id)
+
+
+# --- A10: tired colonists asking at once spread over the free ones (R3, 2026-12-17 fix) ---
+
+## Three pods along the top wall; the one at (10, 1) is nearest to everyone.
+func _three_pods() -> Array[Facility]:
+	return [_built(POD, Vector2i(2, 1)), _built(POD, Vector2i(6, 1)), _built(POD, Vector2i(10, 1))] as Array[Facility]
+
+
+func test_three_tired_colonists_take_three_pods():
+	var pods := _three_pods()
+	var carl: Colonist = colony.colonists[2]
+	for pair in [[ann, Vector2i(11, 4)], [bob, Vector2i(12, 4)], [carl, Vector2i(12, 3)]]:
+		_add(pair[0], pair[1])
+		pair[0].physiology.stamina = 20.0
+	_advance(0.0)
+	var picked := [ann, bob, carl].map(
+		func(c: Colonist) -> int: return _use_task(c, &"stamina").use_facility_id)
+	picked.sort()
+	var ids := pods.map(func(f: Facility) -> int: return f.id)
+	ids.sort()
+	assert_eq(picked, ids, "one pod each, not all at the nearest")
+	for second in 30:
+		_advance(1.0)
+	for pod in pods:
+		assert_ne(use.user_of(pod.id), FacilityUse.NO_ONE, "every pod has a sleeper")
+		assert_eq(use.line_length(pod.id), 0, "and nobody waits")
+	for second in 90:
+		_advance(1.0)
+	for colonist in [ann, bob, carl]:
+		assert_false(colonist.incapacitated)
+		assert_gt(colonist.physiology.stamina, 90.0, "%s slept" % colonist.name)
+
+
+func test_two_colonists_needing_a_stall_take_two_stalls():
+	var near := _built(STALL, Vector2i(10, 2))
+	var far := _built(STALL, Vector2i(3, 2))
+	_add(ann, Vector2i(11, 4))
+	_add(bob, Vector2i(12, 4))
+	ann.physiology.relief = 20.0
+	bob.physiology.relief = 20.0
+	_advance(0.0)
+	assert_eq(_use_task(ann, &"relief").use_facility_id, near.id, "the first to ask gets the near one")
+	assert_eq(_use_task(bob, &"relief").use_facility_id, far.id, "the other goes to the free far one")
+	for second in 12:
+		_advance(0.5)
+		if use.user_of(far.id) == bob.id:
+			break
+	assert_eq(use.user_of(far.id), bob.id, "Bob uses the far one")
+	assert_eq(use.line_length(near.id) + use.line_length(far.id), 0, "nobody waits")
+	_advance(6.0)
+	assert_eq(ann.physiology.relief, Physiology.FULL)
+	assert_eq(bob.physiology.relief, Physiology.FULL)
+
+
+func test_someone_off_doing_other_work_first_still_occupies_the_pod():
+	var pods := _three_pods()
+	_add(bob, Vector2i(11, 4))
+	bob.physiology.stamina = 20.0
+	_advance(0.0)
+	assert_eq(_use_task(bob, &"stamina").use_facility_id, pods[2].id)
+	board.create(bob.id, Vector2i(12, 4), 4)  # pushed aside: the pod task waits in his queue
+	assert_eq(use.line_length(pods[2].id), 1)
+	_add(ann, Vector2i(11, 3))
+	ann.physiology.stamina = 20.0
+	_advance(0.0)
+	assert_ne(_use_task(ann, &"stamina").use_facility_id, pods[2].id, "Bob still counts")
+
+
+func test_a_fourth_with_every_pod_occupied_queues_at_the_nearest():
+	var pods := _three_pods()
+	var carl: Colonist = colony.colonists[2]
+	var dee := colony.add_colonist()
+	for pair in [[ann, Vector2i(1, 4)], [bob, Vector2i(5, 4)], [carl, Vector2i(9, 4)]]:
+		_add(pair[0], pair[1])
+		pair[0].physiology.stamina = 20.0
+	_advance(0.0)
+	_add(dee, Vector2i(12, 4))
+	dee.physiology.stamina = 20.0
+	_advance(0.0)
+	assert_eq(_use_task(dee, &"stamina").use_facility_id, pods[2].id, "all occupied: the nearest")
+	for second in 20:
+		_advance(1.0)
+	assert_eq(use.user_of(pods[2].id), carl.id, "Carl sleeps there")
+	assert_eq(use.waiting_at(pods[2].id), [dee.id] as Array[int], "and Dee waits her turn by it")
