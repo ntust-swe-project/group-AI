@@ -500,23 +500,24 @@ func test_a_facility_broken_under_its_producer_makes_nothing_and_lets_go():
 	assert_eq(production.producer_of(fab.id), -1, "and the producer is let go")
 
 
-# --- A9: repairing (R8) ---
+# --- A9: repairing (R8; since feature 011 a repairer does the work) ---
 
-func test_a_repair_costs_ten_and_works_at_once():
+func test_a_repair_costs_ten_and_works_once_a_repairer_is_done():
 	var bay := _built(FacilityCatalog.Kind.HYDROPONICS_BAY, Vector2i(4, 2))
 	var level := construction.development_level()
 	production.break_down(bay.id)
 	assert_true(production.can_repair(bay.id))
 	assert_true(production.repair(bay.id))
-	assert_false(bay.broken)
 	assert_eq(stock.amount(MATERIALS), 10, "30 - 10 to place - 10 to repair")
-	assert_eq(construction.development_level(), level, "counts again")
 	var food := stock.amount(FOOD)
 	for i in 400:
 		for walker in walkers.values():
 			walker.advance(0.5)
 		production.assign_producers()
+		production.assign_repairers()
 		production.advance(0.5)
+	assert_false(bay.broken)
+	assert_eq(construction.development_level(), level, "counts again")
 	assert_gt(stock.amount(FOOD), food, "produces again")
 
 

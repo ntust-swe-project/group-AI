@@ -21,6 +21,11 @@ const STRESS_RESUME := 40.0
 const STRESS_EXEMPT_PRIORITY := 4
 ## Feature 009, R8: materials to repair a broken facility; a repair always works.
 const REPAIR_COST := 10
+## Feature 011: game seconds of one repairer's work (Q1), and the repair job's
+## default priority (Q2). One repairer at a time (Q3); Stress is not looked at,
+## as for building (Q5).
+const REPAIR_SECONDS := 30.0
+const REPAIR_PRIORITY := 3
 
 var _construction: Construction
 var _board: AssignmentBoard
@@ -54,9 +59,26 @@ func assign_producers() -> void:
 	for facility in queue:
 		if producer_of(facility.id) != -1:
 			continue
-		var best := _nearest_free_colonist(facility)
+		var best := _nearest_free_colonist(facility, facility.production_priority, true)
 		if not best.is_empty():
 			_board.create_production(best.id, best.cell, facility.production_priority, facility.id)
+
+
+## Feature 011, R2: gives each facility with a repair order and no repairer one,
+## most urgent repair first (smaller id on a tie), picked as for production
+## but whatever their Stress (Q5). Call every frame.
+func assign_repairers() -> void:
+	var queue: Array[Facility] = _construction.facilities().filter(
+		func(f: Facility) -> bool: return f.broken and f.repair_ordered)
+	queue.sort_custom(func(a: Facility, b: Facility) -> bool:
+		return a.repair_priority > b.repair_priority \
+				or (a.repair_priority == b.repair_priority and a.id < b.id))
+	for facility in queue:
+		if repairer_of(facility.id) != -1:
+			continue
+		var best := _nearest_free_colonist(facility, facility.repair_priority, false)
+		if not best.is_empty():
+			_board.create_repair(best.id, best.cell, facility.repair_priority, facility.id)
 
 
 ## R5: adds `seconds` of game time of work from each producer standing at their
@@ -76,6 +98,61 @@ func advance(seconds: float) -> void:
 		while facility.output_done >= SECONDS_PER_UNIT:
 			facility.output_done -= SECONDS_PER_UNIT
 			_stockpile.add(FacilityCatalog.product_of(facility.kind), 1)
+	_advance_repairs(seconds, walkers)
+
+
+## Feature 011, R3: repair work counts only while the repairer stands at the
+## work cell; at REPAIR_SECONDS the facility works again.
+func _advance_repairs(seconds: float, walkers: Dictionary) -> void:
+	for facility in _construction.facilities():
+		if not facility.broken or not facility.repair_ordered:
+			continue
+		var colonist_id := repairer_of(facility.id)
+		if colonist_id == -1 or not walkers[colonist_id].is_working():
+			continue
+		facility.repair_done += seconds
+		if facility.repair_done >= REPAIR_SECONDS:
+			facility.broken = false
+			facility.repair_ordered = false
+			facility.repair_done = 0.0
+			walkers[colonist_id].complete_current()
+
+
+## Feature 011: the colonist whose current task is this facility's repair job, or -1.
+func repairer_of(facility_id: int) -> int:
+	var walkers := _board.walkers()
+	for colonist_id in walkers:
+		var task: Assignment = walkers[colonist_id].tasks.current
+		if task and task.repairing and task.facility_id == facility_id:
+			return colonist_id
+	return -1
+
+
+## Feature 011: 0..1 of the way through the repair; 0 without a repair order.
+func repair_progress_of(facility_id: int) -> float:
+	var facility := _construction.find(facility_id)
+	if facility == null or not facility.broken or not facility.repair_ordered:
+		return 0.0
+	return facility.repair_done / REPAIR_SECONDS
+
+
+## Feature 011, R2: changes a repair's priority without swapping the repairer,
+## who puts the job down if something more urgent is waiting. False (no
+## change) without a repair order or for a priority outside 1-5.
+func set_repair_priority(facility_id: int, priority: int) -> bool:
+	var facility := _construction.find(facility_id)
+	if facility == null or not facility.broken or not facility.repair_ordered:
+		return false
+	if priority < Assignment.MIN_PRIORITY or priority > Assignment.MAX_PRIORITY:
+		return false
+	facility.repair_priority = priority
+	var colonist_id := repairer_of(facility_id)
+	if colonist_id != -1:
+		var walker: Wanderer = _board.walkers()[colonist_id]
+		walker.tasks.current.priority = priority
+		if walker.tasks.next_priority() > priority:
+			walker.cancel(walker.tasks.current.id)
+	return true
 
 
 ## The colonist whose current task is this facility's production job, or -1.
@@ -139,22 +216,25 @@ func break_down(facility_id: int) -> bool:
 	return true
 
 
-## Feature 009, R8: repairs a broken facility for REPAIR_COST materials; it
-## works again at once. False (nothing changes) for a facility that is not
-## broken, or without the materials.
+## Feature 011, R1 (in place of 009's instant repair): pays REPAIR_COST
+## materials for a repair order; the facility stays broken until a repairer
+## has done the work (R3). Every order starts at REPAIR_PRIORITY (R2). False
+## (nothing changes) unless `can_repair`.
 func repair(facility_id: int) -> bool:
-	var facility := _construction.find(facility_id)
-	if facility == null or not facility.broken or not _stockpile.take(Stockpile.Kind.MATERIALS, REPAIR_COST):
+	if not can_repair(facility_id) or not _stockpile.take(Stockpile.Kind.MATERIALS, REPAIR_COST):
 		return false
-	facility.broken = false
+	var facility := _construction.find(facility_id)
+	facility.repair_ordered = true
+	facility.repair_priority = REPAIR_PRIORITY
 	return true
 
 
-## Feature 009, R8: true when a facility is broken and the stock holds enough
-## to repair it.
+## True when a facility is broken, has no repair order yet, and the stock
+## holds enough to order one (009 R8, 011 R1).
 func can_repair(facility_id: int) -> bool:
 	var facility := _construction.find(facility_id)
-	return facility != null and facility.broken and _stockpile.amount(Stockpile.Kind.MATERIALS) >= REPAIR_COST
+	return facility != null and facility.broken and not facility.repair_ordered \
+			and _stockpile.amount(Stockpile.Kind.MATERIALS) >= REPAIR_COST
 
 
 ## R8: the producer moves on first, then the facility is removed (A7).
@@ -227,17 +307,18 @@ func _stress_of(colonist_id: int) -> float:
 
 
 ## {id, cell} of the colonist with the shortest walk to a cell beside the
-## facility, among those doing something less urgent; empty if nobody.
-func _nearest_free_colonist(facility: Facility) -> Dictionary:
+## facility, among those doing something less urgent than `priority` and, when
+## `mind_stress`, rested enough to start (R11); empty if nobody.
+func _nearest_free_colonist(facility: Facility, priority: int, mind_stress: bool) -> Dictionary:
 	var spots := _work_cells(facility)
 	var walkers := _board.walkers()
 	var best := {}
 	var best_steps := INF
 	for colonist_id in walkers:
 		var walker: Wanderer = walkers[colonist_id]
-		if walker.tasks.current_priority() >= facility.production_priority:
+		if walker.tasks.current_priority() >= priority:
 			continue
-		if not _rested_enough_to_start(colonist_id, facility):
+		if mind_stress and not _rested_enough_to_start(colonist_id, facility):
 			continue
 		for spot in spots:
 			var steps := _steps(walker.cell, spot)
