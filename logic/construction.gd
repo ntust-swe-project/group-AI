@@ -49,12 +49,14 @@ func can_afford(kind: FacilityCatalog.Kind) -> bool:
 	return _stockpile == null or _stockpile.amount(Stockpile.Kind.MATERIALS) >= FacilityCatalog.cost_of(kind)
 
 
-## R9: the total cost of every finished facility; blueprints do not count. The
-## only definition of the development level in the game.
+## R9: the total cost of every finished facility; blueprints do not count, nor
+## (feature 009, R8) broken facilities. The only definition of the development
+## level in the game.
 func development_level() -> int:
 	var level := 0
 	for facility in facilities():
-		level += FacilityCatalog.cost_of(facility.kind)
+		if not facility.broken:
+			level += FacilityCatalog.cost_of(facility.kind)
 	return level
 
 

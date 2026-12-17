@@ -19,6 +19,8 @@ const SECONDS_PER_UNIT := 0.1 * DayClock.SECONDS_PER_DAY  # Q3: one unit per 0.1
 const STRESS_STOP := 70.0
 const STRESS_RESUME := 40.0
 const STRESS_EXEMPT_PRIORITY := 4
+## Feature 009, R8: materials to repair a broken facility; a repair always works.
+const REPAIR_COST := 10
 
 var _construction: Construction
 var _board: AssignmentBoard
@@ -45,7 +47,7 @@ func _init(construction: Construction, board: AssignmentBoard, grid: StationGrid
 func assign_producers() -> void:
 	_release_stale()
 	var queue: Array[Facility] = _construction.facilities().filter(
-		func(f: Facility) -> bool: return _is_production(f) and not f.paused)
+		func(f: Facility) -> bool: return _is_working(f) and not f.paused)
 	queue.sort_custom(func(a: Facility, b: Facility) -> bool:
 		return a.production_priority > b.production_priority \
 				or (a.production_priority == b.production_priority and a.id < b.id))
@@ -65,7 +67,7 @@ func advance(seconds: float) -> void:
 		return
 	var walkers := _board.walkers()
 	for facility in _construction.facilities():
-		if not _is_production(facility) or facility.paused:
+		if not _is_working(facility) or facility.paused:
 			continue
 		var colonist_id := producer_of(facility.id)
 		if colonist_id == -1 or not walkers[colonist_id].is_working():
@@ -125,6 +127,36 @@ func set_paused(facility_id: int, paused: bool) -> bool:
 	return true
 
 
+## Feature 009, R8: the facility breaks down; its producer puts the job down
+## at once and nobody takes it until it is repaired. False for an unknown,
+## unbuilt, non-production or already broken id.
+func break_down(facility_id: int) -> bool:
+	var facility := _construction.find(facility_id)
+	if facility == null or not _is_working(facility):
+		return false
+	facility.broken = true
+	_release(facility_id)
+	return true
+
+
+## Feature 009, R8: repairs a broken facility for REPAIR_COST materials; it
+## works again at once. False (nothing changes) for a facility that is not
+## broken, or without the materials.
+func repair(facility_id: int) -> bool:
+	var facility := _construction.find(facility_id)
+	if facility == null or not facility.broken or not _stockpile.take(Stockpile.Kind.MATERIALS, REPAIR_COST):
+		return false
+	facility.broken = false
+	return true
+
+
+## Feature 009, R8: true when a facility is broken and the stock holds enough
+## to repair it.
+func can_repair(facility_id: int) -> bool:
+	var facility := _construction.find(facility_id)
+	return facility != null and facility.broken and _stockpile.amount(Stockpile.Kind.MATERIALS) >= REPAIR_COST
+
+
 ## R8: the producer moves on first, then the facility is removed (A7).
 func demolish(facility_id: int) -> bool:
 	_release(facility_id)
@@ -134,6 +166,11 @@ func demolish(facility_id: int) -> bool:
 ## A built facility that makes something.
 func _is_production(facility: Facility) -> bool:
 	return facility.built and FacilityCatalog.product_of(facility.kind) != -1
+
+
+## A production facility that is not broken (feature 009, R8).
+func _is_working(facility: Facility) -> bool:
+	return _is_production(facility) and not facility.broken
 
 
 func _release(facility_id: int) -> void:
@@ -153,7 +190,7 @@ func _release_stale() -> void:
 		if task == null or not task.producing:
 			continue
 		var facility := _construction.find(task.facility_id)
-		if facility == null or not _is_production(facility) or facility.paused \
+		if facility == null or not _is_working(facility) or facility.paused \
 				or _too_stressed_to_keep(colonist_id, facility):
 			walker.cancel(task.id)
 

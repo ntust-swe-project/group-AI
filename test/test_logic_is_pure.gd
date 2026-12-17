@@ -95,5 +95,4 @@ func test_feature_009_events_are_not_nodes():
 	var stock := Stockpile.new()
 	var construction := Construction.new(grid, board, stock)
 	construction.place(FacilityCatalog.Kind.FABRICATOR, Vector2i(1, 1)).built = true
-	_assert_pure(EventCatalog.breakdown(Colony.new(), stock, construction,
-			Production.new(construction, board, grid, stock), rng))
+	_assert_pure(EventCatalog.breakdown(construction, Production.new(construction, board, grid, stock), rng))

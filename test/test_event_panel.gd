@@ -297,7 +297,7 @@ func test_no_event_before_the_start_or_after_the_end():
 	assert_false(panel.visible)
 
 
-# --- 009: negative events in the main scene (A1, A4, A9 of
+# --- 009: negative events in the main scene (A1, A3, A4 of
 # docs/specs/features/009-negative-events.md) ---
 
 ## A fabricator placed and finished at once.
@@ -335,15 +335,15 @@ func test_a_storm_that_breaks_the_station_ends_the_run_after_continue():
 	assert_eq(main.get_node("Overlay/SummaryPanel").get_node("%Headline").text, "失敗：太空站毀損")
 
 
-func test_a_scrapped_facility_leaves_the_map_and_the_info_panel():
+func test_a_broken_facility_stays_on_the_map_and_nobody_works_it():
 	main.start_game()
 	var fab := _built_fabricator()
-	hud.show_facility(fab.id)
-	assert_true(hud.get_node("%InfoPanel").visible)
-	_show(EventCatalog.breakdown(main.colony, main.stockpile, main.construction, main.production,
-			RandomNumberGenerator.new()))
-	_choice("不處理").pressed.emit()
-	assert_null(main.construction.find(fab.id))
-	gut.simulate(main, 1, 0.1)
-	assert_false(hud.get_node("%InfoPanel").visible)
-	assert_false(main.station_map.drawn_facilities().any(func(d: Dictionary) -> bool: return d.id == fab.id))
+	_show(EventCatalog.breakdown(main.construction, main.production, RandomNumberGenerator.new()))
+	assert_eq(panel.get_node("%Choices").get_child_count(), 1, "only 確認")
+	_choice("確認").pressed.emit()
+	assert_true(fab.broken)
+	panel.get_node("%ContinueButton").pressed.emit()
+	gut.simulate(main, 20, 0.5)
+	assert_same(main.construction.find(fab.id), fab)
+	assert_true(main.station_map.drawn_facilities().any(func(d: Dictionary) -> bool: return d.id == fab.id))
+	assert_eq(main.production.producer_of(fab.id), -1)
