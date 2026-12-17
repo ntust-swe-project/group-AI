@@ -53,7 +53,9 @@ func test_the_debug_button_shows_an_event_with_its_choices():
 	main.start_game()
 	_press("TriggerEventButton")
 	assert_true(panel.visible)
-	assert_true(panel.get_node("%Title").text in ["有人請求加入", "漂流補給艙"])
+	var titles := EventCatalog.all(main.colony, main.stockpile, RandomNumberGenerator.new()).map(
+		func(e: Event) -> String: return e.title)
+	assert_true(panel.get_node("%Title").text in titles)
 	assert_between(panel.get_node("%Choices").get_child_count(), 2, 3)
 	assert_eq(panel.mouse_filter, Control.MOUSE_FILTER_STOP, "nothing underneath can be clicked")
 

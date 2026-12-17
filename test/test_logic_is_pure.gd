@@ -81,3 +81,10 @@ func test_feature_008_classes_are_not_nodes():
 	_assert_pure(Event.new(Event.Category.RESOURCE, "t", "t"))
 	_assert_pure(EventCatalog.new())
 	_assert_pure(EventDirector.new(func(r): return EventCatalog.all(colony, stock, r)))
+
+
+func test_feature_009_events_are_not_nodes():
+	# A7 of docs/specs/features/009-negative-events.md
+	var rng := RandomNumberGenerator.new()
+	_assert_pure(EventCatalog.leak(Colony.new(), Stockpile.new(), rng))
+	_assert_pure(EventCatalog.sickness(Colony.new(), Stockpile.new(), rng))

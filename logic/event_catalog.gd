@@ -1,9 +1,11 @@
 class_name EventCatalog
 extends RefCounted
 
-## The events that can happen (feature 008): for now the two resource events,
-## taking in a newcomer (R6) and a drifting supply pod (R7). Each call makes a
-## fresh Event bound to the colony and stock as they are now. Pure logic.
+## The events that can happen (feature 008): the two resource events, taking
+## in a newcomer (R6) and a drifting supply pod (R7); and (feature 009) the
+## negative ones, each with a free 不處理 that always takes the loss (R2). Each
+## call makes a fresh Event bound to the colony and stock as they are now; one
+## that cannot happen now is null. Pure logic.
 
 const RECRUIT_HEALTHY_CHANCE := 80  # Q4
 const WEAK_NEED := 40.0  # a weak newcomer's Hunger and Thirst (Q4)
@@ -13,11 +15,27 @@ const POD_REMOTE_COST := 5  # materials (Q6)
 const POD_STAMINA_COST := 30.0  # Q6
 const POD_STRESS_COST := 20.0  # Q6
 const POD_LOOT := {Stockpile.Kind.MATERIALS: 10, Stockpile.Kind.FOOD: 3, Stockpile.Kind.WATER: 3}  # Q6
+# Feature 009, Q4: a leak loses half of what is held (rounded up).
+const LEAK_SEND_CHANCE := 60
+const LEAK_STAMINA_COST := 20.0
+const LEAK_STRESS_COST := 10.0
+const LEAK_SEAL_CHANCE := 80
+const LEAK_SEAL_COST := 5  # materials
+# Feature 009, Q5.
+const SICK_CARE_CHANCE := 70
+const SICK_CARE_FOOD := 2
+const SICK_CARE_WATER := 2
+const SICK_STAMINA_LOSS := 50.0
+const SICK_MOOD_LOSS := 30.0
 
 
-## R2: every event that can happen now, one of each kind.
-static func all(colony: Colony, stockpile: Stockpile, _rng: RandomNumberGenerator) -> Array[Event]:
-	return [recruit(colony), supply_pod(colony, stockpile)] as Array[Event]
+## R2 (009 R1): every event that can happen now, one of each kind.
+static func all(colony: Colony, stockpile: Stockpile, rng: RandomNumberGenerator) -> Array[Event]:
+	var events: Array[Event] = [recruit(colony), supply_pod(colony, stockpile)]
+	for event in [leak(colony, stockpile, rng), sickness(colony, stockpile, rng)]:
+		if event:
+			events.append(event)
+	return events
 
 
 ## R6: someone asks to join. Taking them in has no cost, but they may come weak.
@@ -76,3 +94,82 @@ static func _weak(colonist: Colonist) -> Colonist:
 	colonist.physiology.hunger = WEAK_NEED
 	colonist.physiology.thirst = WEAK_NEED
 	return colonist
+
+
+## Feature 009, R5: food or water (one held now, picked at random) leaks; the
+## loss is fixed when the event comes. Null when neither is held.
+static func leak(colony: Colony, stockpile: Stockpile, rng: RandomNumberGenerator) -> Event:
+	var kinds: Array[Stockpile.Kind] = []
+	for held in [Stockpile.Kind.FOOD, Stockpile.Kind.WATER]:
+		if stockpile.amount(held) > 0:
+			kinds.append(held)
+	if kinds.is_empty():
+		return null
+	var kind := kinds[rng.randi_range(0, kinds.size() - 1)]
+	var loss := ceili(stockpile.amount(kind) / 2.0)
+	var what := "食物" if kind == Stockpile.Kind.FOOD else "水"
+	var event := Event.new(Event.Category.NEGATIVE, "儲藏艙外洩",
+			"存放%s的儲藏艙裂了一道縫，正在外洩。不處理的話會損失 %d 份%s。" % [what, loss, what])
+	var lose := func() -> void: stockpile.take(kind, mini(loss, stockpile.amount(kind)))
+	var lost_text := "損失了 %d 份%s。" % [loss, what]
+	event.add_target_choice("派人搶救（體力 −%d、壓力 +%d）" % [LEAK_STAMINA_COST, LEAK_STRESS_COST], [
+		{"chance": LEAK_SEND_CHANCE, "text": "{name}搶在外洩前把%s搬走了，一份也沒少。" % what},
+		{"chance": 100 - LEAK_SEND_CHANCE, "text": "{name}來不及搬，" + lost_text,
+			"apply": func(_sent: Colonist) -> void: lose.call()},
+	] as Array[Dictionary], func() -> Array[Colonist]: return _able(colony),
+		func(sent: Colonist) -> void: _strain(sent, LEAK_STAMINA_COST, LEAK_STRESS_COST),
+		func(sent: Colonist) -> Dictionary: return _strained(sent, LEAK_STAMINA_COST, LEAK_STRESS_COST))
+	event.add_choice("花材料封堵（材料 %d）" % LEAK_SEAL_COST, [
+		{"chance": LEAK_SEAL_CHANCE, "text": "縫封住了，%s保住了。" % what},
+		{"chance": 100 - LEAK_SEAL_CHANCE, "text": "沒封住，" + lost_text, "apply": lose},
+	] as Array[Dictionary],
+		func() -> void: stockpile.take(Stockpile.Kind.MATERIALS, LEAK_SEAL_COST),
+		func() -> bool: return stockpile.amount(Stockpile.Kind.MATERIALS) >= LEAK_SEAL_COST)
+	event.add_choice("不處理", [{"chance": 100, "text": lost_text, "apply": lose}] as Array[Dictionary])
+	return event
+
+
+## Feature 009, R6: one colonist able to work, picked at random, falls ill.
+## Null when nobody can work.
+static func sickness(colony: Colony, stockpile: Stockpile, rng: RandomNumberGenerator) -> Event:
+	var able := _able(colony)
+	if able.is_empty():
+		return null
+	var sick := able[rng.randi_range(0, able.size() - 1)]
+	var event := Event.new(Event.Category.NEGATIVE, "殖民者生病",
+			"%s發起高燒，倒在床上。照顧要花食物和水，也不一定好得了。" % sick.name)
+	var worsen := func() -> void:
+		sick.physiology.stamina = maxf(sick.physiology.stamina - SICK_STAMINA_LOSS, Physiology.EMPTY)
+		sick.psychology.mood = maxf(sick.psychology.mood - SICK_MOOD_LOSS, Psychology.MIN)
+	var worse_text := "%s的體力和心情都垮了。" % sick.name
+	event.add_choice("照顧他（食物 %d、水 %d）" % [SICK_CARE_FOOD, SICK_CARE_WATER], [
+		{"chance": SICK_CARE_CHANCE, "text": "%s退燒了，很快就能回去工作。" % sick.name},
+		{"chance": 100 - SICK_CARE_CHANCE, "text": "照顧了也沒用，" + worse_text, "apply": worsen},
+	] as Array[Dictionary],
+		func() -> void:
+			stockpile.take(Stockpile.Kind.FOOD, SICK_CARE_FOOD)
+			stockpile.take(Stockpile.Kind.WATER, SICK_CARE_WATER),
+		func() -> bool:
+			return stockpile.amount(Stockpile.Kind.FOOD) >= SICK_CARE_FOOD \
+					and stockpile.amount(Stockpile.Kind.WATER) >= SICK_CARE_WATER)
+	event.add_choice("不處理", [{"chance": 100, "text": "只能硬撐，" + worse_text, "apply": worsen}] as Array[Dictionary])
+	return event
+
+
+## Those able to work: who can be sent or fall ill (008 R7; 009 R5, R6).
+static func _able(colony: Colony) -> Array[Colonist]:
+	var result: Array[Colonist] = []
+	result.assign(colony.colonists.filter(func(c: Colonist) -> bool: return not c.incapacitated))
+	return result
+
+
+## A sent colonist's Stamina and Stress after paying a trip's cost (008 R12's `after`).
+static func _strained(sent: Colonist, stamina_cost: float, stress_cost: float) -> Dictionary:
+	return {&"stamina": maxf(sent.physiology.stamina - stamina_cost, Physiology.EMPTY),
+			&"stress": minf(sent.psychology.stress + stress_cost, Psychology.MAX)}
+
+
+static func _strain(sent: Colonist, stamina_cost: float, stress_cost: float) -> void:
+	var values := _strained(sent, stamina_cost, stress_cost)
+	sent.physiology.stamina = values[&"stamina"]
+	sent.psychology.stress = values[&"stress"]
