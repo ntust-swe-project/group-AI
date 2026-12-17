@@ -203,7 +203,7 @@ static func breakdown(construction: Construction, production: Production, rng: R
 	var event := Event.new(Event.Category.NEGATIVE, "設備故障",
 			"一座生產設施冒出黑煙停了下來，得花材料才修得好。")
 	event.add_choice("確認", [{"chance": 100,
-		"text": "一座生產設施故障了，已在地圖上標出，點它可以花材料 %d 修理。" % Production.REPAIR_COST,
+		"text": "一座生產設施故障了，已在地圖上標出，點它可以花材料 %d 派人修理。" % Production.REPAIR_COST,  # 011 R6
 		"apply": func() -> void: production.break_down(broken.id)}] as Array[Dictionary])
 	return event
 

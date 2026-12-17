@@ -14,6 +14,7 @@ signal facility_cancel_requested(facility_id: int)
 signal facility_demolish_requested(facility_id: int)
 signal facility_pause_requested(facility_id: int, paused: bool)
 signal facility_repair_requested(facility_id: int)  # feature 009, R8
+signal facility_repair_cancel_requested(facility_id: int)  # feature 011, R4
 
 const TASK_FONT_SIZE := 14
 
@@ -41,6 +42,7 @@ var _shown_signature := []  # what the task rows show now; rebuilt only when it 
 var _shown_facility := -1  # id of the blueprint or facility in the info panel, or -1
 var _shown_built := false  # whether it was built when the section was last laid out
 var _shown_broken := false  # whether it was broken then (feature 009, R8)
+var _shown_ordered := false  # whether a repair was ordered then (feature 011, R5)
 
 
 func _ready() -> void:
@@ -60,6 +62,7 @@ func _ready() -> void:
 	%FacilityPause.pressed.connect(_on_pause_production_pressed)
 	%FacilityRepair.text = "修理（材料 %d）" % Production.REPAIR_COST
 	%FacilityRepair.pressed.connect(func(): facility_repair_requested.emit(_shown_facility))
+	%FacilityCancelRepair.pressed.connect(func(): facility_repair_cancel_requested.emit(_shown_facility))
 
 
 func _process(_delta: float) -> void:
@@ -148,8 +151,11 @@ func _update_facility() -> void:
 	if facility == null:
 		hide_info()  # cancelled or demolished
 		return
-	if facility.built != _shown_built or facility.broken != _shown_broken:
+	if facility.built != _shown_built or facility.broken != _shown_broken \
+			or facility.repair_ordered != _shown_ordered:
 		_lay_out_facility(facility)
+	elif facility.broken and facility.repair_ordered:
+		%FacilityState.text = _repair_text(facility)
 	elif facility.broken:
 		%FacilityRepair.disabled = production == null or not production.can_repair(facility.id)  # the stock changes
 	elif not facility.built:
@@ -164,11 +170,15 @@ func _update_facility() -> void:
 func _lay_out_facility(facility: Facility) -> void:
 	_shown_built = facility.built
 	_shown_broken = facility.broken
+	_shown_ordered = facility.repair_ordered
 	%InfoTitle.text = "設施" if facility.built else "藍圖"
 	var broken := facility.built and facility.broken
+	var repairing := broken and facility.repair_ordered  # 011 R5: progress, priority, 取消修理
 	var producing := _produces(facility) and not broken  # 009 R8: no pause or priority while broken
 	if not facility.built:
 		%FacilityState.text = _progress_text(facility)
+	elif repairing:
+		%FacilityState.text = _repair_text(facility)
 	elif broken:
 		%FacilityState.text = "故障"
 	elif producing:
@@ -177,14 +187,17 @@ func _lay_out_facility(facility: Facility) -> void:
 		%FacilityState.text = _use_text(facility)
 	else:
 		%FacilityState.text = "已完工"
-	%PriorityRow.visible = not facility.built or producing
+	%PriorityRow.visible = not facility.built or producing or repairing
 	%FacilityCancel.visible = not facility.built
 	%FacilityDemolish.visible = facility.built
 	%FacilityPause.visible = producing
-	%FacilityRepair.visible = broken
-	if broken:
+	%FacilityRepair.visible = broken and not repairing
+	%FacilityCancelRepair.visible = repairing
+	if broken and not repairing:
 		%FacilityRepair.disabled = production == null or not production.can_repair(facility.id)
-	if producing:
+	if repairing:
+		%FacilityPriority.select(%FacilityPriority.get_item_index(facility.repair_priority))
+	elif producing:
 		%FacilityPriority.select(%FacilityPriority.get_item_index(facility.production_priority))
 		%FacilityPause.text = _pause_text(facility)
 	elif not facility.built:
@@ -232,6 +245,12 @@ func _on_pause_production_pressed() -> void:
 	var facility := construction.find(_shown_facility) if construction else null
 	if facility:
 		facility_pause_requested.emit(_shown_facility, not facility.paused)
+
+
+## Feature 011, R5: how far the repair has come.
+func _repair_text(facility: Facility) -> String:
+	var progress := production.repair_progress_of(facility.id) if production else 0.0
+	return "修理中 %d%%" % floori(progress * 100.0)
 
 
 func _progress_text(facility: Facility) -> String:
@@ -349,6 +368,12 @@ func _add_task_row(task: Assignment) -> void:
 	label.add_theme_font_size_override("font_size", TASK_FONT_SIZE)
 	label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	row.add_child(label)
+	if task.repairing:
+		# Repair jobs are managed on the facility, like build jobs (feature 011, R5).
+		var broken := construction.find(task.facility_id) if construction else null
+		var broken_name := FacilityCatalog.display_name(broken.kind) if broken else "設施"
+		label.text = "  修理 %s · 優先度 %d" % [broken_name, task.priority]
+		return
 	if task.producing:
 		# Production jobs are managed on the facility too (feature 005, R6).
 		var maker := construction.find(task.facility_id) if construction else null

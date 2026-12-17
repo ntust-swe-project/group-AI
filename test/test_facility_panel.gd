@@ -231,18 +231,23 @@ func _repair_button() -> Button:
 	return hud.get_node("%FacilityRepair")
 
 
+## Stands in for a repairer finishing the work (feature 011; tested in test_repair).
+func _fixed(fab: Facility) -> void:
+	fab.broken = false
+
+
 func test_a_broken_facility_is_drawn_in_its_own_colour():
 	var fab := _broken_fabricator()
 	await wait_process_frames(2)
 	assert_eq(main.station_map.fill_color_of(fab.id), main.station_map.BROKEN_COLOR)
-	main.production.repair(fab.id)
+	_fixed(fab)
 	await wait_process_frames(2)
 	assert_eq(main.station_map.fill_color_of(fab.id), main.station_map.FACILITY_COLOR)
 
 
 func test_breaking_and_repairing_redraw_the_map():
 	var fab := _broken_fabricator()
-	main.production.repair(fab.id)
+	_fixed(fab)
 	await wait_process_frames(3)  # settle
 	var draws := [0]
 	main.station_map.get_child(0).draw.connect(func() -> void: draws[0] += 1)
@@ -250,7 +255,7 @@ func test_breaking_and_repairing_redraw_the_map():
 	await wait_process_frames(2)
 	assert_gt(draws[0], 0, "breaking redraws")
 	draws[0] = 0
-	main.production.repair(fab.id)
+	_fixed(fab)
 	await wait_process_frames(2)
 	assert_gt(draws[0], 0, "repairing redraws")
 
@@ -282,22 +287,20 @@ func test_repair_is_grey_without_ten_materials_and_follows_the_stock():
 	assert_true(_repair_button().disabled, "and grey again below ten")
 
 
-func test_pressing_repair_fixes_it_and_the_panel_shows_production_again():
+func test_pressing_repair_orders_it_and_the_resource_bar_shows_the_cost():
 	var fab := _broken_fabricator()
 	var materials: int = main.stockpile.amount(Stockpile.Kind.MATERIALS)
 	hud.show_facility(fab.id)
 	_repair_button().pressed.emit()
-	assert_false(fab.broken)
+	assert_true(fab.broken, "broken until a repairer is done (011 R1)")
+	assert_true(fab.repair_ordered)
 	assert_eq(main.stockpile.amount(Stockpile.Kind.MATERIALS), materials - 10)
 	assert_string_contains(hud.get_node("%ResourceLabel").text, "材料 %d" % (materials - 10))
-	assert_string_starts_with(hud.get_node("%FacilityState").text, "生產 材料")
-	assert_false(_repair_button().visible)
-	assert_true(hud.get_node("%FacilityPause").visible)
 
 
 func test_the_panel_lays_out_again_when_a_shown_facility_breaks():
 	var fab := _broken_fabricator()
-	main.production.repair(fab.id)
+	_fixed(fab)
 	hud.show_facility(fab.id)
 	assert_false(_repair_button().visible)
 	main.production.break_down(fab.id)

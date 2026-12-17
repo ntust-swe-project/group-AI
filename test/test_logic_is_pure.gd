@@ -83,6 +83,26 @@ func test_feature_008_classes_are_not_nodes():
 	_assert_pure(EventDirector.new(func(r): return EventCatalog.all(colony, stock, r)))
 
 
+func test_feature_011_repair_is_not_a_node():
+	# A6 of docs/specs/features/011-repair.md
+	var grid := StationGrid.new(Vector2i(6, 6))
+	grid.add_room_rect(Rect2i(1, 1, 4, 4))
+	var board := AssignmentBoard.new(grid)
+	board.register(1, Wanderer.new(grid, Vector2i(4, 4)))
+	var stock := Stockpile.new()
+	var construction := Construction.new(grid, board, stock)
+	var production := Production.new(construction, board, grid, stock)
+	var fab := construction.place(FacilityCatalog.Kind.FABRICATOR, Vector2i(1, 1))
+	fab.built = true
+	production.break_down(fab.id)
+	production.repair(fab.id)
+	production.assign_repairers()
+	_assert_pure(production)
+	_assert_pure(fab)
+	_assert_pure(board.walkers()[1].tasks.current)
+	assert_true(board.walkers()[1].tasks.current.repairing)
+
+
 func test_feature_009_events_are_not_nodes():
 	# A7 of docs/specs/features/009-negative-events.md
 	var rng := RandomNumberGenerator.new()
