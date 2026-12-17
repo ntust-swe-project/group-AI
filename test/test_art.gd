@@ -6,8 +6,8 @@ const StationMap := preload("res://scenes/station_map.gd")
 const ART_DIR := "res://art"
 const FACILITY_DIR := "res://art/facilities"
 const SUPPLY_DIR := "res://art/supply"
-## Five facilities and two supply points.
-const EXPECTED_SVGS := 7
+## Six facilities and two supply points.
+const EXPECTED_SVGS := 8
 
 
 func test_every_facility_has_an_image_the_size_of_its_footprint():

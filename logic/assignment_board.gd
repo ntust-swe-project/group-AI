@@ -83,6 +83,15 @@ func create_production(colonist_id: int, cell: Vector2i, priority: int, facility
 	return task
 
 
+## Like `create_build`, but a repair job for broken facility `facility_id`
+## (feature 011, R2): same contract, never queued, null unless more urgent.
+func create_repair(colonist_id: int, cell: Vector2i, priority: int, facility_id: int) -> Assignment:
+	var task := create_build(colonist_id, cell, priority, facility_id)
+	if task:
+		task.repairing = true
+	return task
+
+
 ## Colonist id -> Wanderer for everyone registered, in the order they joined. A copy.
 func walkers() -> Dictionary:
 	return _walkers.duplicate()

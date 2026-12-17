@@ -28,6 +28,9 @@ const SUPPLY := Color("#08708f")
 const FACILITY_EDGE := Color("#2d4563")
 ## How opaque a blueprint's image is.
 const BLUEPRINT_ALPHA := 0.4
+## Tints for a facility's image: as drawn, and reddened (broken, feature 009).
+const IMAGE_AS_IS := Color(1.0, 1.0, 1.0, 1.0)
+const BROKEN_TINT := Color("#ffa494")
 ## Fine: a need bar outside the warning range (on a dark panel).
 const OK := Color("#6cc58a")
 ## Danger: the incapacitated status, a need in its warning range (bar and "!"),
@@ -70,6 +73,11 @@ const TOOL := Color("#b8c4d6")
 const SLEEP_Z := Color("#cfc6ff")
 ## UI panel background.
 const PANEL := Color("#1a2230")
+## Dims the game behind a full-screen panel (events, start, summary); each
+## panel picks how see-through.
+const SCRIM := Color("#0d0f17")
+## No colour at all.
+const CLEAR := Color(0.0, 0.0, 0.0, 0.0)
 ## UI panel border, and the empty track behind a need bar.
 const PANEL_EDGE := Color("#36435a")
 ## UI text.
@@ -136,6 +144,11 @@ const ICON_PAIRS := [
 ## White with the given alpha: draws an image see-through, its colours unchanged.
 static func tint(alpha: float) -> Color:
 	return Color(1.0, 1.0, 1.0, alpha)
+
+
+## The same colour, see-through: for a fill under a solid edge of that colour.
+static func faded(color: Color, alpha: float) -> Color:
+	return Color(color, alpha)
 
 
 ## The shirt colour of a colonist (R5). Ids start at 1; the seventh colonist

@@ -3,6 +3,9 @@
 [ext_resource type="Script" path="res://scenes/main.gd" id="1_main"]
 [ext_resource type="Script" path="res://scenes/station_map.gd" id="2_map"]
 [ext_resource type="PackedScene" path="res://scenes/hud.tscn" id="3_hud"]
+[ext_resource type="PackedScene" path="res://scenes/start_panel.tscn" id="4_start"]
+[ext_resource type="PackedScene" path="res://scenes/summary_panel.tscn" id="5_summary"]
+[ext_resource type="PackedScene" path="res://scenes/event_panel.tscn" id="6_event"]
 
 [node name="Main" type="Node2D"]
 script = ExtResource("1_main")
@@ -11,3 +14,12 @@ script = ExtResource("1_main")
 script = ExtResource("2_map")
 
 [node name="Hud" parent="." instance=ExtResource("3_hud")]
+
+[node name="Overlay" type="CanvasLayer" parent="."]
+layer = 2
+
+[node name="StartPanel" parent="Overlay" instance=ExtResource("4_start")]
+
+[node name="EventPanel" parent="Overlay" instance=ExtResource("6_event")]
+
+[node name="SummaryPanel" parent="Overlay" instance=ExtResource("5_summary")]

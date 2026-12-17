@@ -12,6 +12,7 @@ var hud: CanvasLayer
 
 func before_each():
 	main = add_child_autofree(MainScene.instantiate())
+	main.start_game()  # past the start screen (feature 007 crisis, R1)
 	main.clock.paused = true
 	hud = main.get_node("Hud")
 

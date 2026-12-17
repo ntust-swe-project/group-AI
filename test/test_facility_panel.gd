@@ -13,6 +13,7 @@ var hud: CanvasLayer
 
 func before_each():
 	main = add_child_autofree(MainScene.instantiate())
+	main.start_game()  # past the start screen (feature 007, R1)
 	main.clock.paused = true
 	hud = main.get_node("Hud")
 
@@ -204,3 +205,105 @@ func test_new_colonists_never_start_inside_a_facility():
 func test_a_new_game_has_no_facilities():
 	assert_eq(main.construction.blueprints().size(), 0)
 	assert_eq(main.construction.facilities().size(), 0)
+
+
+# --- A10 of docs/specs/features/009-negative-events.md: a broken facility on
+# the map and in the panel (R8) ---
+
+const FAB := FacilityCatalog.Kind.FABRICATOR
+
+
+## A fabricator, finished and broken down.
+func _broken_fabricator() -> Facility:
+	var spot := Vector2i.ZERO
+	for cell in main.grid.walkable_cells():
+		if main.construction.can_place(FAB, cell) and main.wanderers.values().all(
+				func(w: Wanderer) -> bool: return Vector2(w.cell).distance_to(Vector2(cell)) >= 4.0):
+			spot = cell
+			break
+	var fab: Facility = main.construction.place(FAB, spot)
+	_finish(fab)
+	assert_true(main.production.break_down(fab.id))
+	return fab
+
+
+func _repair_button() -> Button:
+	return hud.get_node("%FacilityRepair")
+
+
+## Stands in for a repairer finishing the work (feature 011; tested in test_repair).
+func _fixed(fab: Facility) -> void:
+	fab.broken = false
+
+
+func test_a_broken_facility_is_drawn_in_its_own_colour():
+	var fab := _broken_fabricator()
+	await wait_process_frames(2)
+	assert_eq(main.station_map.fill_color_of(fab.id), main.station_map.BROKEN_COLOR)
+	_fixed(fab)
+	await wait_process_frames(2)
+	assert_eq(main.station_map.fill_color_of(fab.id), main.station_map.FACILITY_COLOR)
+
+
+func test_breaking_and_repairing_redraw_the_map():
+	var fab := _broken_fabricator()
+	_fixed(fab)
+	await wait_process_frames(3)  # settle
+	var draws := [0]
+	main.station_map.get_child(0).draw.connect(func() -> void: draws[0] += 1)
+	main.production.break_down(fab.id)
+	await wait_process_frames(2)
+	assert_gt(draws[0], 0, "breaking redraws")
+	draws[0] = 0
+	_fixed(fab)
+	await wait_process_frames(2)
+	assert_gt(draws[0], 0, "repairing redraws")
+
+
+func test_the_panel_shows_a_broken_facility_with_repair_and_demolish_only():
+	var fab := _broken_fabricator()
+	hud.show_facility(fab.id)
+	assert_eq(hud.get_node("%FacilityState").text, "故障")
+	assert_true(_repair_button().visible)
+	assert_eq(_repair_button().text, "修理（材料 10）")
+	assert_false(_repair_button().disabled)
+	assert_true(hud.get_node("%FacilityDemolish").visible)
+	assert_false(hud.get_node("%FacilityPause").visible, "no pause while broken")
+	assert_false(hud.get_node("%PriorityRow").visible, "no priority while broken")
+
+
+func test_repair_is_grey_without_ten_materials_and_follows_the_stock():
+	var fab := _broken_fabricator()
+	main.stockpile.take(Stockpile.Kind.MATERIALS, main.stockpile.amount(Stockpile.Kind.MATERIALS) - 9)
+	hud.show_facility(fab.id)
+	assert_true(_repair_button().disabled)
+	_repair_button().pressed.emit()
+	assert_true(fab.broken, "a grey button does nothing even if pressed")
+	main.stockpile.add(Stockpile.Kind.MATERIALS, 1)
+	await wait_process_frames(2)
+	assert_false(_repair_button().disabled, "ten is enough")
+	main.stockpile.take(Stockpile.Kind.MATERIALS, 1)
+	await wait_process_frames(2)
+	assert_true(_repair_button().disabled, "and grey again below ten")
+
+
+func test_pressing_repair_orders_it_and_the_resource_bar_shows_the_cost():
+	var fab := _broken_fabricator()
+	var materials: int = main.stockpile.amount(Stockpile.Kind.MATERIALS)
+	hud.show_facility(fab.id)
+	_repair_button().pressed.emit()
+	assert_true(fab.broken, "broken until a repairer is done (011 R1)")
+	assert_true(fab.repair_ordered)
+	assert_eq(main.stockpile.amount(Stockpile.Kind.MATERIALS), materials - 10)
+	assert_string_contains(hud.get_node("%MaterialsLabel").text, "材料 %d" % (materials - 10))
+
+
+func test_the_panel_lays_out_again_when_a_shown_facility_breaks():
+	var fab := _broken_fabricator()
+	_fixed(fab)
+	hud.show_facility(fab.id)
+	assert_false(_repair_button().visible)
+	main.production.break_down(fab.id)
+	await wait_process_frames(2)
+	assert_eq(hud.get_node("%FacilityState").text, "故障")
+	assert_true(_repair_button().visible)

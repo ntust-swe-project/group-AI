@@ -170,3 +170,16 @@ func test_skip_day_does_nothing_after_the_run_is_over():
 	clock.skip_day()
 	assert_eq(clock.day, 30)
 	assert_true(clock.is_finished())
+
+
+# feature 007: how far into the day, for meteor waves
+func test_fraction_of_day_runs_from_zero_and_restarts_each_day():
+	assert_eq(clock.fraction_of_day(), 0.0)
+	clock.advance(DAY * 0.25)
+	assert_almost_eq(clock.fraction_of_day(), 0.25, 0.0001)
+	clock.advance(DAY * 0.75)
+	assert_eq(clock.day, 2)
+	assert_almost_eq(clock.fraction_of_day(), 0.0, 0.0001)
+	clock.advance(DAY * 0.5)
+	clock.skip_day()
+	assert_eq(clock.fraction_of_day(), 0.0)

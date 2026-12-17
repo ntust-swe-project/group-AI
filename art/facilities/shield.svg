@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 128 128">
+	<!-- Shield, 2x2: a dark base with a glowing dome and a shield badge. -->
+	<rect x="4.5" y="4.5" width="119" height="119" rx="14" fill="#24405e" stroke="#2d4563" stroke-width="4"/>
+	<circle cx="64" cy="64" r="50" fill="#163a54"/>
+	<circle cx="64" cy="64" r="44" fill="#3fc7d9" fill-opacity="0.35" stroke="#7fe3ef" stroke-width="3"/>
+	<path d="M64 30L90 40V62C90 80 79 92 64 98C49 92 38 80 38 62V40Z" fill="#e6f8fb" stroke="#163a54" stroke-width="3"/>
+	<path d="M64 42L80 48V63C80 74 73 82 64 86Z" fill="#3fc7d9"/>
+</svg>

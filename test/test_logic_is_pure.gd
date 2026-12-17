@@ -62,3 +62,57 @@ func test_feature_006_classes_are_not_nodes():
 	var grid := StationGrid.new(Vector2i(3, 3))
 	var board := AssignmentBoard.new(grid)
 	_assert_pure(FacilityUse.new(Construction.new(grid, board), grid, board))
+
+
+func test_feature_007_classes_are_not_nodes():
+	# A7 of docs/specs/features/007-crisis-ending.md
+	var grid := StationGrid.new(Vector2i(3, 3))
+	var station := Station.new()
+	_assert_pure(station)
+	_assert_pure(Crisis.new(station, Construction.new(grid, AssignmentBoard.new(grid)), grid))
+	_assert_pure(FailureCondition.new())
+	_assert_pure(Summary.new())
+
+
+func test_feature_008_classes_are_not_nodes():
+	# A7 of docs/specs/features/008-events.md
+	var colony := Colony.new()
+	var stock := Stockpile.new()
+	_assert_pure(Event.new(Event.Category.RESOURCE, "t", "t"))
+	_assert_pure(EventCatalog.new())
+	_assert_pure(EventDirector.new(func(r): return EventCatalog.all(colony, stock, r)))
+
+
+func test_feature_011_repair_is_not_a_node():
+	# A6 of docs/specs/features/011-repair.md
+	var grid := StationGrid.new(Vector2i(6, 6))
+	grid.add_room_rect(Rect2i(1, 1, 4, 4))
+	var board := AssignmentBoard.new(grid)
+	board.register(1, Wanderer.new(grid, Vector2i(4, 4)))
+	var stock := Stockpile.new()
+	var construction := Construction.new(grid, board, stock)
+	var production := Production.new(construction, board, grid, stock)
+	var fab := construction.place(FacilityCatalog.Kind.FABRICATOR, Vector2i(1, 1))
+	fab.built = true
+	production.break_down(fab.id)
+	production.repair(fab.id)
+	production.assign_repairers()
+	_assert_pure(production)
+	_assert_pure(fab)
+	_assert_pure(board.walkers()[1].tasks.current)
+	assert_true(board.walkers()[1].tasks.current.repairing)
+
+
+func test_feature_009_events_are_not_nodes():
+	# A7 of docs/specs/features/009-negative-events.md
+	var rng := RandomNumberGenerator.new()
+	_assert_pure(EventCatalog.leak(Colony.new(), Stockpile.new(), rng))
+	_assert_pure(EventCatalog.sickness(Colony.new(), Stockpile.new(), rng))
+	_assert_pure(EventCatalog.solar_storm(Colony.new(), Stockpile.new(), Station.new()))
+	var grid := StationGrid.new(Vector2i(6, 6))
+	grid.add_room_rect(Rect2i(1, 1, 4, 4))
+	var board := AssignmentBoard.new(grid)
+	var stock := Stockpile.new()
+	var construction := Construction.new(grid, board, stock)
+	construction.place(FacilityCatalog.Kind.FABRICATOR, Vector2i(1, 1)).built = true
+	_assert_pure(EventCatalog.breakdown(construction, Production.new(construction, board, grid, stock), rng))

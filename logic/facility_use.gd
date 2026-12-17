@@ -40,7 +40,10 @@ static func sleep_per_second() -> float:
 
 
 ## R3: the finished facility serving `need` that a colonist at `from` goes to:
-## the nearest by path that no one is using, or the nearest if all are in use.
+## the nearest by path that no one occupies, or the nearest if all are
+## occupied. Occupied (fixed 2026-12-17) means someone uses it or someone else
+## is headed for it: walking there, waiting by it or off doing other work
+## first, so tired colonists asking at once spread over the free ones.
 ## Returns {"facility_id", "cell"} with the cell to stand on, or {} when there
 ## is none or none can be reached (R2).
 func target_for(need: StringName, from: Vector2i) -> Dictionary:
@@ -54,12 +57,17 @@ func target_for(need: StringName, from: Vector2i) -> Dictionary:
 			continue
 		if nearest.is_empty() or spot.steps < nearest.steps:
 			nearest = spot
-		if user_of(facility.id) == NO_ONE and (nearest_free.is_empty() or spot.steps < nearest_free.steps):
+		if _is_free(facility.id) and (nearest_free.is_empty() or spot.steps < nearest_free.steps):
 			nearest_free = spot
 	var chosen := nearest_free if not nearest_free.is_empty() else nearest
 	if chosen.is_empty():
 		return {}
 	return {"facility_id": chosen.facility_id, "cell": chosen.cell}
+
+
+## R3: no one uses it and no one else is headed for it.
+func _is_free(facility_id: int) -> bool:
+	return user_of(facility_id) == NO_ONE and line_length(facility_id) == 0
 
 
 ## The colonist using the facility now, or NO_ONE (R4).

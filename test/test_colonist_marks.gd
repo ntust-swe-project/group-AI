@@ -185,6 +185,7 @@ var main: Node
 
 func _start_main() -> void:
 	main = add_child_autofree(MainScene.instantiate())
+	main.start_game()  # past the start screen (feature 007 crisis, R1)
 
 
 func _views() -> Array:

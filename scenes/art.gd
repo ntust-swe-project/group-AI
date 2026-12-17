@@ -12,6 +12,7 @@ const _FACILITIES := {
 	FacilityCatalog.Kind.HYDROPONICS_BAY: preload("res://art/facilities/hydroponics_bay.svg"),
 	FacilityCatalog.Kind.WATER_RECYCLER: preload("res://art/facilities/water_recycler.svg"),
 	FacilityCatalog.Kind.FABRICATOR: preload("res://art/facilities/fabricator.svg"),
+	FacilityCatalog.Kind.SHIELD: preload("res://art/facilities/shield.svg"),
 }
 
 ## Keyed by the need a supply point refills (SupplyPoints.NEEDS).

@@ -5,11 +5,17 @@ extends CanvasLayer
 ## need bars, resource icons and one UI style for every panel and menu.
 
 signal add_colonist_requested
+signal next_day_requested  # main brings the day's waves first (feature 007, R12)
+signal invincible_toggle_requested  # debug (feature 007, R14)
+signal add_materials_requested  # debug (feature 007, R14)
+signal trigger_event_requested  # debug (feature 008, R9)
 signal cancel_task_requested(task_id: int)
 signal facility_priority_requested(facility_id: int, priority: int)
 signal facility_cancel_requested(facility_id: int)
 signal facility_demolish_requested(facility_id: int)
 signal facility_pause_requested(facility_id: int, paused: bool)
+signal facility_repair_requested(facility_id: int)  # feature 009, R8
+signal facility_repair_cancel_requested(facility_id: int)  # feature 011, R4
 
 const TASK_FONT_SIZE := 14
 
@@ -31,20 +37,26 @@ var stockpile: Stockpile  # for the resource bar (feature 005, R2)
 var production: Production  # for the production section of the facility panel (feature 005, R6)
 var facility_use: FacilityUse  # who uses a stall or pod, who waits (feature 006, R9)
 var colony: Colony  # for the user's name (feature 006, R9)
+var station: Station  # for the integrity label (feature 007, R11)
 
 var _shown_colonist: Colonist  # the colonist in the info panel, if any
 var _shown_tasks: TaskQueue  # their tasks
 var _shown_signature := []  # what the task rows show now; rebuilt only when it changes
 var _shown_facility := -1  # id of the blueprint or facility in the info panel, or -1
 var _shown_built := false  # whether it was built when the section was last laid out
+var _shown_broken := false  # whether it was broken then (feature 009, R8)
+var _shown_ordered := false  # whether a repair was ordered then (feature 011, R5)
 
 
 func _ready() -> void:
 	%PauseButton.pressed.connect(_on_pause_pressed)
 	%SlowerButton.pressed.connect(_on_slower_pressed)
 	%FasterButton.pressed.connect(_on_faster_pressed)
-	%NextDayButton.pressed.connect(_on_next_day_pressed)
+	%NextDayButton.pressed.connect(next_day_requested.emit)
 	%AddColonistButton.pressed.connect(add_colonist_requested.emit)
+	%InvincibleButton.pressed.connect(invincible_toggle_requested.emit)
+	%AddMaterialsButton.pressed.connect(add_materials_requested.emit)
+	%TriggerEventButton.pressed.connect(trigger_event_requested.emit)
 	for level in range(Assignment.MIN_PRIORITY, Assignment.MAX_PRIORITY + 1):
 		%FacilityPriority.add_item(str(level), level)
 	%FacilityPriority.item_selected.connect(_on_facility_priority_selected)
@@ -57,6 +69,9 @@ func _ready() -> void:
 		get_node("%" + unique_name).theme = ui_theme
 	%InfoBodyBars.label = %InfoBody
 	%InfoMindBars.label = %InfoMind
+	%FacilityRepair.text = "修理（材料 %d）" % Production.REPAIR_COST
+	%FacilityRepair.pressed.connect(func(): facility_repair_requested.emit(_shown_facility))
+	%FacilityCancelRepair.pressed.connect(func(): facility_repair_cancel_requested.emit(_shown_facility))
 
 
 func _process(_delta: float) -> void:
@@ -75,14 +90,25 @@ func refresh() -> void:
 		%WaterLabel.text = "水 %d" % stockpile.amount(Stockpile.Kind.WATER)
 		%MaterialsLabel.text = "材料 %d" % stockpile.amount(Stockpile.Kind.MATERIALS)
 		%DevelopmentLabel.text = "發展 %d" % construction.development_level()
+	if station:
+		%IntegrityLabel.text = "完整度 %d" % station.integrity
 	if clock == null:
 		return
 	var day_text := "第 %d 天 / %d" % [clock.day, DayClock.FINAL_DAY]
 	if clock.is_finished():
 		day_text += "（結束）"
 	%DayLabel.text = day_text
+	%ClockLabel.text = "" if clock.is_finished() else clock_text(clock.fraction_of_day())
 	%SpeedLabel.text = "%.1f×" % clock.speed
 	%PauseButton.text = "繼續" if clock.paused else "暫停"
+
+
+## Station clock (feature 008, R11): a day is 24 hours from 00:00, cut down
+## to the minute. The tiny nudge keeps 0.45 from reading 10:47 through float
+## error; the clamp keeps the last instant of a day at 23:59.
+static func clock_text(fraction: float) -> String:
+	var minutes := mini(floori(fraction * 24 * 60 + 0.000001), 24 * 60 - 1)
+	return "%02d:%02d" % [minutes / 60, minutes % 60]
 
 
 ## Info panel: the name (feature 001, R9), the needs in two sections and an
@@ -135,8 +161,13 @@ func _update_facility() -> void:
 	if facility == null:
 		hide_info()  # cancelled or demolished
 		return
-	if facility.built != _shown_built:
+	if facility.built != _shown_built or facility.broken != _shown_broken \
+			or facility.repair_ordered != _shown_ordered:
 		_lay_out_facility(facility)
+	elif facility.broken and facility.repair_ordered:
+		%FacilityState.text = _repair_text(facility)
+	elif facility.broken:
+		%FacilityRepair.disabled = production == null or not production.can_repair(facility.id)  # the stock changes
 	elif not facility.built:
 		%FacilityState.text = _progress_text(facility)
 	elif _produces(facility):
@@ -148,21 +179,35 @@ func _update_facility() -> void:
 
 func _lay_out_facility(facility: Facility) -> void:
 	_shown_built = facility.built
+	_shown_broken = facility.broken
+	_shown_ordered = facility.repair_ordered
 	%InfoTitle.text = "設施" if facility.built else "藍圖"
-	var producing := _produces(facility)
+	var broken := facility.built and facility.broken
+	var repairing := broken and facility.repair_ordered  # 011 R5: progress, priority, 取消修理
+	var producing := _produces(facility) and not broken  # 009 R8: no pause or priority while broken
 	if not facility.built:
 		%FacilityState.text = _progress_text(facility)
+	elif repairing:
+		%FacilityState.text = _repair_text(facility)
+	elif broken:
+		%FacilityState.text = "故障"
 	elif producing:
 		%FacilityState.text = _production_text(facility)
 	elif _is_used(facility):
 		%FacilityState.text = _use_text(facility)
 	else:
 		%FacilityState.text = "已完工"
-	%PriorityRow.visible = not facility.built or producing
+	%PriorityRow.visible = not facility.built or producing or repairing
 	%FacilityCancel.visible = not facility.built
 	%FacilityDemolish.visible = facility.built
 	%FacilityPause.visible = producing
-	if producing:
+	%FacilityRepair.visible = broken and not repairing
+	%FacilityCancelRepair.visible = repairing
+	if broken and not repairing:
+		%FacilityRepair.disabled = production == null or not production.can_repair(facility.id)
+	if repairing:
+		%FacilityPriority.select(%FacilityPriority.get_item_index(facility.repair_priority))
+	elif producing:
 		%FacilityPriority.select(%FacilityPriority.get_item_index(facility.production_priority))
 		%FacilityPause.text = _pause_text(facility)
 	elif not facility.built:
@@ -210,6 +255,12 @@ func _on_pause_production_pressed() -> void:
 	var facility := construction.find(_shown_facility) if construction else null
 	if facility:
 		facility_pause_requested.emit(_shown_facility, not facility.paused)
+
+
+## Feature 011, R5: how far the repair has come.
+func _repair_text(facility: Facility) -> String:
+	var progress := production.repair_progress_of(facility.id) if production else 0.0
+	return "修理中 %d%%" % floori(progress * 100.0)
 
 
 func _progress_text(facility: Facility) -> String:
@@ -342,6 +393,12 @@ func _add_task_row(task: Assignment) -> void:
 	label.add_theme_font_size_override("font_size", TASK_FONT_SIZE)
 	label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	row.add_child(label)
+	if task.repairing:
+		# Repair jobs are managed on the facility, like build jobs (feature 011, R5).
+		var broken := construction.find(task.facility_id) if construction else null
+		var broken_name := FacilityCatalog.display_name(broken.kind) if broken else "設施"
+		label.text = "  修理 %s · 優先度 %d" % [broken_name, task.priority]
+		return
 	if task.producing:
 		# Production jobs are managed on the facility too (feature 005, R6).
 		var maker := construction.find(task.facility_id) if construction else null
@@ -376,6 +433,6 @@ func _on_faster_pressed() -> void:
 	refresh()
 
 
-func _on_next_day_pressed() -> void:
-	clock.skip_day()
-	refresh()
+## Debug (feature 007, R14): whether the 無敵 button shows on or off.
+func show_invincible(on: bool) -> void:
+	%InvincibleButton.text = "無敵：開" if on else "無敵：關"
