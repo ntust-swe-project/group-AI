@@ -70,7 +70,7 @@ vision-refs: ["3.1", "3.4", "4.3", "7", "8"]
 
 | # | AI 提出什麼 | 標記 | 決定 | 理由 |
 | --- | --- | --- | --- | --- |
-| I1 | 事件效果擴大到完整度與「報廢設施」 | INV | 納入（R7） | 008 R5 只准動庫存、需求、殖民者集合；設備故障與太陽風暴不動這兩樣就沒有損失可言 |
+| I1 | 事件效果擴大到完整度與設施故障 | INV | 納入（R7） | 008 R5 只准動庫存、需求、殖民者集合；設備故障與太陽風暴不動這兩樣就沒有損失可言 |
 | I2 | 事件畫面標出類別 | INV | 不納入 | 負面與資源類同一個畫面，玩家一眼分不出這次是機會還是麻煩 |
 | I3 | 地圖上標出故障的設施 | INV | 改為只標已故障的（R8、Q7），先用顏色 | 事件與結果文字不點名，不標的話玩家找不到是哪座 |
 
@@ -78,7 +78,7 @@ vision-refs: ["3.1", "3.4", "4.3", "7", "8"]
 
 ### 方案
 
-- **`EventCatalog`**：新增 `breakdown(colony, stockpile, construction, production, rng)`、`solar_storm(colony, stockpile, station)`、`leak(colony, stockpile, rng)`、`sickness(colony, stockpile, rng)`，各自回傳 `Event`（`Category.NEGATIVE`）或 null（條件不成立）。`all()` 多收 `station`、`construction`、`production`，把非 null 的併進清單。隨機對象（設施、資源種類、病人）在**產生事件時**就抽好、綁進 `Callable` —— 008 的 `all()` 已預留 `rng` 參數。派人的選項用 008 的 `add_target_choice`，預覽、會失能警告照用。
+- **`EventCatalog`**：新增 `breakdown(construction, production, rng)`、`solar_storm(colony, stockpile, station)`、`leak(colony, stockpile, rng)`、`sickness(colony, stockpile, rng)`，各自回傳 `Event`（`Category.NEGATIVE`）或 null（條件不成立）。`all()` 多收 `station`、`construction`、`production`，把非 null 的併進清單。隨機對象（設施、資源種類、病人）在**產生事件時**就抽好、綁進 `Callable` —— 008 的 `all()` 已預留 `rng` 參數。派人的選項用 008 的 `add_target_choice`，預覽、會失能警告照用。
 - **故障**（R8）：`Facility.broken`。`Production.break_down(id)` 設旗標並放掉生產者；派工、產出、`_release_stale` 都跳過故障的；`Production.repair(id) -> bool` 扣材料 10、清旗標。`Construction.development_level()` 不算故障的。拆除照 005 的 `Production.demolish`。
 - **完整度**用 `Station.damage()`；`main` 下一幀的 `_check_ending()` 自然判 F1，不改結局流程。
 - **畫面**：`station_map` 的設施顏色由一個函式決定，故障的用故障色；`hud` 的設施面板故障時顯示「故障」、隱藏生產的暫停與優先度、多一個「修理（材料 10）」鈕（付不起時停用），發 `facility_repair_requested`，`main` 接到 `production.repair`。
@@ -89,6 +89,7 @@ vision-refs: ["3.1", "3.4", "4.3", "7", "8"]
 | 檔案 | 新增／修改 | 做什麼 |
 | --- | --- | --- |
 | `logic/event_catalog.gd`、`facility.gd`、`production.gd`、`construction.gd` | 修改 | 四個負面事件；`all()` 收新參數；故障、修理、發展水準 |
+| `docs/specs/SYSTEM.md` | 修改 | §2 發展水準不含故障的 |
 | `scenes/main.gd`、`station_map.gd`、`hud.gd`／`.tscn` | 修改 | 傳新參數；故障色；資訊面板的故障與修理 |
 | `test/test_negative_events.gd` 新增；`test_event_director.gd`、`test_event_panel.gd`、`test_logic_is_pure.gd`、`test_facility_panel.gd` 修改 | 新增／修改 | A1–A7、A9、A10 |
 
@@ -107,7 +108,7 @@ vision-refs: ["3.1", "3.4", "4.3", "7", "8"]
 
 - [x] **T1** — 儲藏艙外洩、殖民者生病（只動庫存與需求，008 框架原樣）；`all()` 併入 ／ 驗收：A1、A2、A5、A6、A7
 - [x] **T2** — 設備故障（初版：報廢）、太陽風暴（`Station.damage`）；`main` 傳參 ／ 驗收：A2、A4、A7
-- [ ] **T3** — 故障狀態與修理的邏輯；設備故障改成只有「確認」、一出就故障、文字不點名 ／ 驗收：A2、A3、A9、A7
+- [x] **T3** — 故障狀態與修理的邏輯；設備故障改成只有「確認」、一出就故障、文字不點名 ／ 驗收：A2、A3、A9、A7
 - [ ] **T4** — 地圖故障色、資訊面板的故障與修理鈕；手動驗收 ／ 驗收：A10、A8
 
 ## Gate A — 實作前核准
@@ -143,3 +144,4 @@ PR：#__　Owner 自審日期：____　退回次數：__
 | 2026-12-17 | 初版 | 立項：008 延後的負面類；組員 A 選四個事件、共用名額、必有「不處理」 |
 | 2026-12-17 | Q1–Q6 照建議寫進 R3–R6；I1 納入、I2 不納入（刪類別標示）、I3 納入成 R8、A9 | 組員 A 回覆 |
 | 2026-12-17 | 設備故障拿掉兩個搶修選項、只剩「確認」（R2 例外、R3、A2）；沒修好由報廢改為**故障**（R8 改寫）；事件不點名、不標記，只標已故障的；加修理（材料 10）、A9 改寫、加 A10、Q7、Q8；派人修延後到 011；T3 改寫、加 T4；status 回 draft | 組員 A 看了 T3 初版（事件開著時標記，可能被事件畫面蓋住）後改需求 |
+| 2026-12-17 | T3 打勾；Plan 的 `breakdown` 參數、I1 文字對齊實作；要動的檔案加 `SYSTEM.md` | T3 審查指出 Plan 與實作不一致；不改需求 |
