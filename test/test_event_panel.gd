@@ -53,7 +53,9 @@ func test_the_debug_button_shows_an_event_with_its_choices():
 	main.start_game()
 	_press("TriggerEventButton")
 	assert_true(panel.visible)
-	assert_true(panel.get_node("%Title").text in ["有人請求加入", "漂流補給艙"])
+	var titles := EventCatalog.all(main.colony, main.stockpile, RandomNumberGenerator.new(), main.station,
+		main.construction, main.production).map(func(e: Event) -> String: return e.title)
+	assert_true(panel.get_node("%Title").text in titles)
 	assert_between(panel.get_node("%Choices").get_child_count(), 2, 3)
 	assert_eq(panel.mouse_filter, Control.MOUSE_FILTER_STOP, "nothing underneath can be clicked")
 
@@ -293,3 +295,60 @@ func test_no_event_before_the_start_or_after_the_end():
 	assert_not_null(main.summary)
 	_press("TriggerEventButton")
 	assert_false(panel.visible)
+
+
+# --- 009: negative events in the main scene (A1, A3, A4 of
+# docs/specs/features/009-negative-events.md) ---
+
+## A fabricator placed and finished at once.
+func _built_fabricator() -> Facility:
+	var fab: Facility = main.construction.place(FacilityCatalog.Kind.FABRICATOR,
+			StationGrid.DEFAULT_HALL_SIZE / 2 + Vector2i(4, 4))
+	fab.built = true
+	for cell in fab.cells():
+		main.grid.set_blocked(cell, true)
+	return fab
+
+
+func test_the_day_pick_can_bring_a_breakdown_and_a_storm():
+	main.start_game()
+	_built_fabricator()
+	var titles := {}
+	for i in 300:
+		titles[main.events.pick().title] = true
+	assert_true(titles.has("設備故障"))
+	assert_true(titles.has("太陽風暴"))
+
+
+func test_a_storm_that_breaks_the_station_ends_the_run_after_continue():
+	main.start_game()
+	main.station.damage(95)
+	_show(EventCatalog.solar_storm(main.colony, main.stockpile, main.station))
+	_choice("不處理").pressed.emit()
+	assert_eq(main.station.integrity, 0)
+	assert_eq(hud.get_node("%IntegrityLabel").text, "完整度 0")
+	gut.simulate(main, 5, 0.1)
+	assert_null(main.summary, "not before 繼續")
+	panel.get_node("%ContinueButton").pressed.emit()
+	gut.simulate(main, 1, 0.1)
+	assert_not_null(main.summary)
+	assert_eq(main.get_node("Overlay/SummaryPanel").get_node("%Headline").text, "失敗：太空站毀損")
+
+
+func test_a_broken_facility_stays_on_the_map_and_nobody_works_it():
+	main.start_game()
+	var fab := _built_fabricator()
+	_show(EventCatalog.breakdown(main.construction, main.production, RandomNumberGenerator.new()))
+	assert_eq(panel.get_node("%Choices").get_child_count(), 1, "only 確認")
+	await wait_process_frames(2)
+	assert_eq(main.station_map.fill_color_of(fab.id), main.station_map.FACILITY_COLOR,
+			"not marked while the event is open (009 Q7)")
+	_choice("確認").pressed.emit()
+	assert_true(fab.broken)
+	await wait_process_frames(2)
+	assert_eq(main.station_map.fill_color_of(fab.id), main.station_map.BROKEN_COLOR)
+	panel.get_node("%ContinueButton").pressed.emit()
+	gut.simulate(main, 20, 0.5)
+	assert_same(main.construction.find(fab.id), fab)
+	assert_true(main.station_map.drawn_facilities().any(func(d: Dictionary) -> bool: return d.id == fab.id))
+	assert_eq(main.production.producer_of(fab.id), -1)

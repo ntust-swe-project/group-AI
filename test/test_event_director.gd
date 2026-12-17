@@ -4,20 +4,35 @@ extends GutTest
 
 var colony: Colony
 var stock: Stockpile
+var station: Station
+var construction: Construction
+var production: Production
 var director: EventDirector
 
 
+## A built fabricator, so every event can happen (009 A1).
 func before_each():
 	colony = Colony.new()
 	stock = Stockpile.new()
+	station = Station.new()
+	var grid := StationGrid.new(Vector2i(8, 8))
+	grid.add_room_rect(Rect2i(1, 1, 6, 6))
+	var board := AssignmentBoard.new(grid)
+	construction = Construction.new(grid, board, stock)
+	production = Production.new(construction, board, grid, stock, colony)
+	construction.place(FacilityCatalog.Kind.FABRICATOR, Vector2i(2, 2)).built = true
 	director = _director_with_seed(5)
+
+
+func _all(r: RandomNumberGenerator) -> Array[Event]:
+	return EventCatalog.all(colony, stock, r, station, construction, production)
 
 
 func _director_with_seed(seed_value: int) -> EventDirector:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = seed_value
 	return EventDirector.new(func(r: RandomNumberGenerator) -> Array[Event]:
-		return EventCatalog.all(colony, stock, r), rng)
+		return _all(r), rng)
 
 
 func test_no_event_on_day_one():
@@ -75,14 +90,17 @@ func test_skipping_before_any_frame_of_the_day_still_drops_it():
 	assert_null(director.advance(4, 0.999))
 
 
-func test_a_pick_is_one_of_the_two_events_with_even_odds():
-	var recruits := 0
-	for i in 600:
+# 009 A1: resource and negative events share the one slot, with even odds.
+func test_a_pick_is_one_of_the_events_that_can_happen_with_even_odds():
+	var titles := _all(RandomNumberGenerator.new()).map(func(e: Event) -> String: return e.title)
+	assert_eq(titles.size(), 6, "two resource and four negative events")
+	var counts := {}
+	for i in 6000:
 		var event := director.pick()
-		assert_true(event.title in ["有人請求加入", "漂流補給艙"])
-		if event.title == "有人請求加入":
-			recruits += 1
-	assert_almost_eq(recruits / 600.0, 0.5, 0.06)
+		assert_true(event.title in titles, event.title)
+		counts[event.title] = counts.get(event.title, 0) + 1
+	for title in titles:
+		assert_almost_eq(counts.get(title, 0) / 6000.0, 1.0 / titles.size(), 0.03, title)
 
 
 func test_resolve_uses_the_director_dice():

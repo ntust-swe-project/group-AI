@@ -19,9 +19,10 @@ var care := ColonistCare.new(board, points, colony, stockpile, facility_use)
 var production := Production.new(construction, board, grid, stockpile, colony)
 var station := Station.new()  # integrity (feature 007, R2)
 var crisis := Crisis.new(station, construction, grid, _random_rng())  # meteor waves (R3-R6)
-## One event a day from day 2 (feature 008, R2).
+## One event a day from day 2 (feature 008, R2), resource or negative (009 R1).
 var events := EventDirector.new(
-		func(rng: RandomNumberGenerator) -> Array[Event]: return EventCatalog.all(colony, stockpile, rng),
+		func(rng: RandomNumberGenerator) -> Array[Event]:
+			return EventCatalog.all(colony, stockpile, rng, station, construction, production),
 		_random_rng())
 ## The run's ending, or null while it goes on (R7-R9). Nothing moves once set.
 var summary: Summary
@@ -76,6 +77,7 @@ func _ready() -> void:
 	hud.facility_pause_requested.connect(production.set_paused)
 	hud.facility_cancel_requested.connect(_on_facility_cancel_requested)
 	hud.facility_demolish_requested.connect(_on_facility_demolish_requested)
+	hud.facility_repair_requested.connect(_on_facility_repair_requested)
 	hud.refresh()
 	station_map.position = ((get_viewport_rect().size - station_map.pixel_size()) / 2.0).round()
 	for colonist in colony.colonists:
@@ -330,6 +332,14 @@ func _on_facility_cancel_requested(facility_id: int) -> void:
 func _on_facility_demolish_requested(facility_id: int) -> void:
 	production.demolish(facility_id)  # also lets go of its producer (feature 005, R6)
 	hud.hide_info()
+
+
+## Feature 009, R8: repairs a broken facility for materials; the panel and
+## the resource bar show it at once.
+func _on_facility_repair_requested(facility_id: int) -> void:
+	if production.repair(facility_id):
+		hud.show_facility(facility_id)
+		hud.refresh()
 
 
 ## A built facility keeps its production priority, a blueprint its build

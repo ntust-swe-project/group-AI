@@ -13,6 +13,7 @@ signal facility_priority_requested(facility_id: int, priority: int)
 signal facility_cancel_requested(facility_id: int)
 signal facility_demolish_requested(facility_id: int)
 signal facility_pause_requested(facility_id: int, paused: bool)
+signal facility_repair_requested(facility_id: int)  # feature 009, R8
 
 const TASK_FONT_SIZE := 14
 
@@ -39,6 +40,7 @@ var _shown_tasks: TaskQueue  # their tasks
 var _shown_signature := []  # what the task rows show now; rebuilt only when it changes
 var _shown_facility := -1  # id of the blueprint or facility in the info panel, or -1
 var _shown_built := false  # whether it was built when the section was last laid out
+var _shown_broken := false  # whether it was broken then (feature 009, R8)
 
 
 func _ready() -> void:
@@ -56,6 +58,8 @@ func _ready() -> void:
 	%FacilityCancel.pressed.connect(func(): facility_cancel_requested.emit(_shown_facility))
 	%FacilityDemolish.pressed.connect(func(): facility_demolish_requested.emit(_shown_facility))
 	%FacilityPause.pressed.connect(_on_pause_production_pressed)
+	%FacilityRepair.text = "修理（材料 %d）" % Production.REPAIR_COST
+	%FacilityRepair.pressed.connect(func(): facility_repair_requested.emit(_shown_facility))
 
 
 func _process(_delta: float) -> void:
@@ -144,8 +148,10 @@ func _update_facility() -> void:
 	if facility == null:
 		hide_info()  # cancelled or demolished
 		return
-	if facility.built != _shown_built:
+	if facility.built != _shown_built or facility.broken != _shown_broken:
 		_lay_out_facility(facility)
+	elif facility.broken:
+		%FacilityRepair.disabled = production == null or not production.can_repair(facility.id)  # the stock changes
 	elif not facility.built:
 		%FacilityState.text = _progress_text(facility)
 	elif _produces(facility):
@@ -157,10 +163,14 @@ func _update_facility() -> void:
 
 func _lay_out_facility(facility: Facility) -> void:
 	_shown_built = facility.built
+	_shown_broken = facility.broken
 	%InfoTitle.text = "設施" if facility.built else "藍圖"
-	var producing := _produces(facility)
+	var broken := facility.built and facility.broken
+	var producing := _produces(facility) and not broken  # 009 R8: no pause or priority while broken
 	if not facility.built:
 		%FacilityState.text = _progress_text(facility)
+	elif broken:
+		%FacilityState.text = "故障"
 	elif producing:
 		%FacilityState.text = _production_text(facility)
 	elif _is_used(facility):
@@ -171,6 +181,9 @@ func _lay_out_facility(facility: Facility) -> void:
 	%FacilityCancel.visible = not facility.built
 	%FacilityDemolish.visible = facility.built
 	%FacilityPause.visible = producing
+	%FacilityRepair.visible = broken
+	if broken:
+		%FacilityRepair.disabled = production == null or not production.can_repair(facility.id)
 	if producing:
 		%FacilityPriority.select(%FacilityPriority.get_item_index(facility.production_priority))
 		%FacilityPause.text = _pause_text(facility)
