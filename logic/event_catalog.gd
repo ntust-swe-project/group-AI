@@ -15,6 +15,19 @@ const POD_REMOTE_COST := 5  # materials (Q6)
 const POD_STAMINA_COST := 30.0  # Q6
 const POD_STRESS_COST := 20.0  # Q6
 const POD_LOOT := {Stockpile.Kind.MATERIALS: 10, Stockpile.Kind.FOOD: 3, Stockpile.Kind.WATER: 3}  # Q6
+# Feature 009, Q1, Q2: a production facility breaks down.
+const BREAKDOWN_FIX_CHANCE := 70
+const BREAKDOWN_FIX_COST := 5  # materials
+const BREAKDOWN_SEND_CHANCE := 60
+const BREAKDOWN_STAMINA_COST := 30.0
+const BREAKDOWN_STRESS_COST := 20.0
+# Feature 009, Q3, Q6: a solar storm; shields do not take it.
+const STORM_SHELTER_CHANCE := 80
+const STORM_SHELTER_STRESS := 15.0
+const STORM_BRACE_CHANCE := 70
+const STORM_BRACE_COST := 10  # materials
+const STORM_FAILED_DAMAGE := 5
+const STORM_LEFT_DAMAGE := 10
 # Feature 009, Q4: a leak loses half of what is held (rounded up).
 const LEAK_SEND_CHANCE := 60
 const LEAK_STAMINA_COST := 20.0
@@ -29,10 +42,17 @@ const SICK_STAMINA_LOSS := 50.0
 const SICK_MOOD_LOSS := 30.0
 
 
-## R2 (009 R1): every event that can happen now, one of each kind.
-static func all(colony: Colony, stockpile: Stockpile, rng: RandomNumberGenerator) -> Array[Event]:
+## R2 (009 R1): every event that can happen now, one of each kind. Without
+## the station or production there is no solar storm or breakdown.
+static func all(colony: Colony, stockpile: Stockpile, rng: RandomNumberGenerator, station: Station = null,
+		construction: Construction = null, production: Production = null) -> Array[Event]:
 	var events: Array[Event] = [recruit(colony), supply_pod(colony, stockpile)]
-	for event in [leak(colony, stockpile, rng), sickness(colony, stockpile, rng)]:
+	var negative: Array[Event] = [leak(colony, stockpile, rng), sickness(colony, stockpile, rng)]
+	if construction and production:
+		negative.append(breakdown(colony, stockpile, construction, production, rng))
+	if station:
+		negative.append(solar_storm(colony, stockpile, station))
+	for event in negative:
 		if event:
 			events.append(event)
 	return events
@@ -173,3 +193,60 @@ static func _strain(sent: Colonist, stamina_cost: float, stress_cost: float) -> 
 	var values := _strained(sent, stamina_cost, stress_cost)
 	sent.physiology.stamina = values[&"stamina"]
 	sent.psychology.stress = values[&"stress"]
+
+
+## Feature 009, R3: a built production facility, picked at random, breaks
+## down. Unless it is fixed, it is scrapped as if demolished (005 R8): its
+## producer lets go and nothing is refunded. Null when none is built.
+static func breakdown(colony: Colony, stockpile: Stockpile, construction: Construction, production: Production,
+		rng: RandomNumberGenerator) -> Event:
+	var built := construction.facilities().filter(
+		func(f: Facility) -> bool: return FacilityCatalog.product_of(f.kind) != -1)
+	if built.is_empty():
+		return null
+	var broken: Facility = built[rng.randi_range(0, built.size() - 1)]
+	var what := FacilityCatalog.display_name(broken.kind)
+	var event := Event.new(Event.Category.NEGATIVE, "設備故障",
+			"%s冒出黑煙停了下來。不趕快修的話就得報廢。" % what)
+	var scrap := func() -> void: production.demolish(broken.id)
+	event.add_choice("花材料搶修（材料 %d）" % BREAKDOWN_FIX_COST, [
+		{"chance": BREAKDOWN_FIX_CHANCE, "text": "修好了，%s恢復運轉。" % what},
+		{"chance": 100 - BREAKDOWN_FIX_CHANCE, "text": "沒修好，%s報廢了。" % what, "apply": scrap},
+	] as Array[Dictionary],
+		func() -> void: stockpile.take(Stockpile.Kind.MATERIALS, BREAKDOWN_FIX_COST),
+		func() -> bool: return stockpile.amount(Stockpile.Kind.MATERIALS) >= BREAKDOWN_FIX_COST)
+	event.add_target_choice("派人搶修（體力 −%d、壓力 +%d）" % [BREAKDOWN_STAMINA_COST, BREAKDOWN_STRESS_COST], [
+		{"chance": BREAKDOWN_SEND_CHANCE, "text": "{name}修好了%s。" % what},
+		{"chance": 100 - BREAKDOWN_SEND_CHANCE, "text": "{name}修不好，%s報廢了。" % what,
+			"apply": func(_sent: Colonist) -> void: scrap.call()},
+	] as Array[Dictionary], func() -> Array[Colonist]: return _able(colony),
+		func(sent: Colonist) -> void: _strain(sent, BREAKDOWN_STAMINA_COST, BREAKDOWN_STRESS_COST),
+		func(sent: Colonist) -> Dictionary: return _strained(sent, BREAKDOWN_STAMINA_COST, BREAKDOWN_STRESS_COST))
+	event.add_choice("不處理", [{"chance": 100, "text": "%s報廢了。" % what, "apply": scrap}] as Array[Dictionary])
+	return event
+
+
+## Feature 009, R4: a solar storm. Sheltering raises the Stress of everyone
+## able to work; bracing costs materials; either may still let the storm
+## through. Damage goes through Station.damage (007 R2); shields do not help.
+static func solar_storm(colony: Colony, stockpile: Stockpile, station: Station) -> Event:
+	var event := Event.new(Event.Category.NEGATIVE, "太陽風暴",
+			"偵測到一波太陽風暴正朝太空站襲來。")
+	var hit := func(damage: int) -> Callable: return func() -> void: station.damage(damage)
+	var failed_text := "風暴還是打穿了防線，太空站完整度 −%d。" % STORM_FAILED_DAMAGE
+	event.add_choice("全員避難（每人壓力 +%d）" % STORM_SHELTER_STRESS, [
+		{"chance": STORM_SHELTER_CHANCE, "text": "大家躲進艙內，風暴過去了，站體沒有受損。"},
+		{"chance": 100 - STORM_SHELTER_CHANCE, "text": failed_text, "apply": hit.call(STORM_FAILED_DAMAGE)},
+	] as Array[Dictionary],
+		func() -> void:
+			for colonist in _able(colony):
+				colonist.psychology.stress = minf(colonist.psychology.stress + STORM_SHELTER_STRESS, Psychology.MAX))
+	event.add_choice("加固外殼（材料 %d）" % STORM_BRACE_COST, [
+		{"chance": STORM_BRACE_CHANCE, "text": "加固的外殼撐住了，站體沒有受損。"},
+		{"chance": 100 - STORM_BRACE_CHANCE, "text": failed_text, "apply": hit.call(STORM_FAILED_DAMAGE)},
+	] as Array[Dictionary],
+		func() -> void: stockpile.take(Stockpile.Kind.MATERIALS, STORM_BRACE_COST),
+		func() -> bool: return stockpile.amount(Stockpile.Kind.MATERIALS) >= STORM_BRACE_COST)
+	event.add_choice("不處理", [{"chance": 100, "text": "風暴直接掃過太空站，完整度 −%d。" % STORM_LEFT_DAMAGE,
+		"apply": hit.call(STORM_LEFT_DAMAGE)}] as Array[Dictionary])
+	return event

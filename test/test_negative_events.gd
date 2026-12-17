@@ -1,8 +1,9 @@
 extends GutTest
 
-# A1, A2, A5, A6 of docs/specs/features/009-negative-events.md: the negative
-# events that touch only the stock and the colonists' needs (T1): the storage
-# leak (R5) and a sick colonist (R6), and when they can happen (R1).
+# A1-A6 of docs/specs/features/009-negative-events.md: the storage leak (R5)
+# and a sick colonist (R6), which touch only the stock and needs (T1); the
+# breakdown (R3) and the solar storm (R4), which scrap a facility or lower
+# integrity (T2, R7); and when each can happen (R1).
 
 const FOOD := Stockpile.Kind.FOOD
 const WATER := Stockpile.Kind.WATER
@@ -11,6 +12,12 @@ const MATERIALS := Stockpile.Kind.MATERIALS
 var rng: RandomNumberGenerator
 var colony: Colony
 var stock: Stockpile
+var station: Station
+var grid: StationGrid
+var board: AssignmentBoard
+var construction: Construction
+var production: Production
+var walkers := {}  # colonist id -> Wanderer
 
 
 func before_each():
@@ -18,6 +25,31 @@ func before_each():
 	rng.seed = 23
 	colony = Colony.new()  # three colonists
 	stock = Stockpile.new()  # 6 food, 8 water, 30 materials
+	station = Station.new()
+	# One open room, cells 1..16 x 1..6, with the colonists in it.
+	grid = StationGrid.new(Vector2i(18, 8))
+	grid.add_room_rect(Rect2i(1, 1, 16, 6))
+	board = AssignmentBoard.new(grid)
+	construction = Construction.new(grid, board, stock)
+	production = Production.new(construction, board, grid, stock, colony)
+	walkers = {}
+	for i in colony.colonists.size():
+		var walker := Wanderer.new(grid, Vector2i(1 + i, 6))
+		walkers[colony.colonists[i].id] = walker
+		board.register(colony.colonists[i].id, walker)
+
+
+## Places `kind` and finishes it at once, as test_production does.
+func _built(kind: FacilityCatalog.Kind, origin: Vector2i) -> Facility:
+	var facility := construction.place(kind, origin)
+	facility.built = true
+	for cell in facility.cells():
+		grid.set_blocked(cell, true)
+	return facility
+
+
+func _all() -> Array[Event]:
+	return EventCatalog.all(colony, stock, rng, station, construction, production)
 
 
 func _choice_index(event: Event, prefix: String) -> int:
@@ -55,11 +87,22 @@ func _leak_of(kind: Stockpile.Kind) -> Event:
 
 # --- A1: when they can happen (R1, R5, R6) ---
 
-func test_both_negative_events_join_the_resource_events():
-	var titles := _titles(EventCatalog.all(colony, stock, rng))
-	assert_eq(titles, ["有人請求加入", "漂流補給艙", "儲藏艙外洩", "殖民者生病"])
-	for event in EventCatalog.all(colony, stock, rng).slice(2):
+func test_all_four_negative_events_join_the_resource_events():
+	_built(FacilityCatalog.Kind.FABRICATOR, Vector2i(4, 2))
+	var titles := _titles(_all())
+	assert_eq(titles, ["有人請求加入", "漂流補給艙", "儲藏艙外洩", "殖民者生病", "設備故障", "太陽風暴"])
+	for event in _all().slice(2):
 		assert_eq(event.category, Event.Category.NEGATIVE)
+
+
+func test_no_breakdown_without_a_built_production_facility():
+	stock.add(MATERIALS, 100)
+	construction.place(FacilityCatalog.Kind.FABRICATOR, Vector2i(4, 2))  # a blueprint
+	_built(FacilityCatalog.Kind.SLEEP_POD, Vector2i(8, 2))
+	_built(FacilityCatalog.Kind.HYGIENE_STALL, Vector2i(10, 2))
+	_built(FacilityCatalog.Kind.SHIELD, Vector2i(12, 2))
+	assert_null(EventCatalog.breakdown(colony, stock, construction, production, rng))
+	assert_false("設備故障" in _titles(_all()))
 
 
 func test_no_leak_when_there_is_no_food_or_water():
@@ -79,7 +122,8 @@ func test_no_sickness_when_nobody_can_work():
 # --- A2: every negative event has a free 不處理 that always loses (R2) ---
 
 func test_each_has_exactly_one_free_leave_it_choice():
-	for event in [EventCatalog.leak(colony, stock, rng), EventCatalog.sickness(colony, stock, rng)]:
+	_built(FacilityCatalog.Kind.FABRICATOR, Vector2i(4, 2))
+	for event in _all().slice(2):
 		var free: Array = event.choices.filter(func(c: Dictionary) -> bool: return c.label == "不處理")
 		assert_eq(free.size(), 1, event.title)
 		assert_false((free[0].pay as Callable).is_valid(), "不處理 costs nothing")
@@ -336,3 +380,227 @@ func test_getting_worse_down_to_empty_breaks_them_down():
 	event.resolve(_choice_index(event, "不處理"), rng)
 	care.advance(0.0)
 	assert_true(sick.incapacitated, "003 R8: an empty body need breaks the colonist down")
+
+
+# --- A3: a breakdown (R3, R7) ---
+
+## The breakdown of the one production facility built.
+func _breakdown() -> Event:
+	return EventCatalog.breakdown(colony, stock, construction, production, rng)
+
+
+func test_a_breakdown_names_a_built_production_facility():
+	_built(FacilityCatalog.Kind.SLEEP_POD, Vector2i(8, 2))
+	_built(FacilityCatalog.Kind.WATER_RECYCLER, Vector2i(4, 2))
+	for i in 30:
+		assert_string_starts_with(_breakdown().text, "水回收機")
+
+
+func test_the_facility_named_is_the_one_scrapped_and_any_can_be_picked():
+	var bay := _built(FacilityCatalog.Kind.HYDROPONICS_BAY, Vector2i(4, 2))
+	var fab := _built(FacilityCatalog.Kind.FABRICATOR, Vector2i(8, 2))
+	var scrapped := {}
+	for i in 40:
+		var event := _breakdown()
+		var named := bay if event.text.begins_with("水耕艙") else fab
+		event.resolve(_choice_index(event, "不處理"), rng)
+		assert_null(construction.find(named.id), "the one named is gone")
+		assert_eq(construction.facilities().size(), 1, "and only that one")
+		scrapped[named.kind] = true
+		stock.add(MATERIALS, FacilityCatalog.cost_of(named.kind))
+		var placed := _built(named.kind, named.origin)
+		if named == bay:
+			bay = placed
+		else:
+			fab = placed
+	assert_eq(scrapped.size(), 2, "either can break down")
+
+
+func test_the_breakdown_choices_and_their_costs():
+	_built(FacilityCatalog.Kind.FABRICATOR, Vector2i(4, 2))
+	var labels := _breakdown().choices.map(func(c: Dictionary) -> String: return c.label)
+	assert_eq(labels, ["花材料搶修（材料 5）", "派人搶修（體力 −30、壓力 +20）", "不處理"])
+
+
+func test_a_fixed_facility_stays_and_keeps_producing():
+	var bay := _built(FacilityCatalog.Kind.HYDROPONICS_BAY, Vector2i(4, 2))
+	var event := _breakdown()
+	var fix := _choice_index(event, "花材料搶修")
+	_pin(event, fix, true)
+	var result := event.resolve(fix, rng)
+	assert_eq(result.text, "修好了，水耕艙恢復運轉。")
+	assert_eq(stock.amount(MATERIALS), 15, "30 - 10 to place - 5 to fix")
+	assert_same(construction.find(bay.id), bay)
+	var food := stock.amount(FOOD)
+	for i in 400:
+		for walker in walkers.values():
+			walker.advance(0.5)
+		production.assign_producers()
+		production.advance(0.5)
+	assert_gt(stock.amount(FOOD), food)
+
+
+func test_a_scrapped_facility_is_gone_with_nothing_refunded():
+	var fab := _built(FacilityCatalog.Kind.FABRICATOR, Vector2i(4, 2))
+	_built(FacilityCatalog.Kind.SLEEP_POD, Vector2i(8, 2))
+	var level := construction.development_level()
+	production.assign_producers()
+	var producer := production.producer_of(fab.id)
+	assert_ne(producer, -1, "someone works it before it breaks")
+	var event := _breakdown()
+	var fix := _choice_index(event, "花材料搶修")
+	_pin(event, fix, false)
+	var result := event.resolve(fix, rng)
+	assert_eq(result.text, "沒修好，製造站報廢了。")
+	assert_null(construction.find(fab.id))
+	assert_eq(construction.development_level(), level - FacilityCatalog.cost_of(FacilityCatalog.Kind.FABRICATOR))
+	assert_eq(stock.amount(MATERIALS), 5, "30 - 10 - 10 to place, - 5 to fix, nothing back")
+	var task: Assignment = walkers[producer].tasks.current
+	assert_true(task == null or not task.producing, "the producer let go")
+	for cell in fab.cells():
+		assert_false(grid.is_blocked(cell), "its cells are free again")
+
+
+func test_leaving_a_breakdown_always_scraps_it_for_free():
+	var fab := _built(FacilityCatalog.Kind.FABRICATOR, Vector2i(4, 2))
+	var event := _breakdown()
+	var result := event.resolve(_choice_index(event, "不處理"), rng)
+	assert_eq(result.text, "製造站報廢了。")
+	assert_null(construction.find(fab.id))
+	assert_eq(stock.amount(MATERIALS), 20)
+
+
+func test_sending_someone_to_fix_costs_them_win_or_lose():
+	var fab := _built(FacilityCatalog.Kind.FABRICATOR, Vector2i(4, 2))
+	var event := _breakdown()
+	var send := _choice_index(event, "派人搶修")
+	var sent := colony.colonists[2]
+	assert_eq(event.preview(send, sent).after, {&"stamina": Physiology.FULL - 30.0, &"stress": 20.0})
+	_pin(event, send, false)
+	var result := event.resolve(send, rng, sent)
+	assert_eq(result.text, sent.name + "修不好，製造站報廢了。")
+	assert_null(construction.find(fab.id))
+	assert_eq(sent.physiology.stamina, Physiology.FULL - 30.0)
+	assert_eq(sent.psychology.stress, 20.0)
+	assert_eq(colony.colonists[0].physiology.stamina, Physiology.FULL, "only the one picked pays")
+
+
+func test_only_those_able_to_work_can_be_sent_to_fix():
+	_built(FacilityCatalog.Kind.FABRICATOR, Vector2i(4, 2))
+	colony.colonists[1].incapacitated = true
+	var event := _breakdown()
+	var send := _choice_index(event, "派人搶修")
+	assert_eq(event.targets_of(send), [colony.colonists[0], colony.colonists[2]] as Array[Colonist])
+
+
+func test_fixing_needs_five_materials():
+	_built(FacilityCatalog.Kind.FABRICATOR, Vector2i(4, 2))
+	stock.take(MATERIALS, 16)  # 4 left
+	var event := _breakdown()
+	assert_false(event.can_pick(_choice_index(event, "花材料搶修")))
+	assert_true(event.can_pick(_choice_index(event, "不處理")))
+
+
+func test_breakdown_fixes_come_as_often_as_their_chance():
+	var fixed := {"花材料搶修": 0, "派人搶修": 0}
+	for i in 1000:
+		for prefix in fixed:
+			stock.add(MATERIALS, 15)
+			var facility := _built(FacilityCatalog.Kind.FABRICATOR, Vector2i(4, 2))
+			var event := _breakdown()
+			var index := _choice_index(event, prefix)
+			event.resolve(index, rng, colony.colonists[0] if event.needs_target(index) else null)
+			if construction.find(facility.id):
+				fixed[prefix] += 1
+				production.demolish(facility.id)
+			colony.colonists[0].physiology.stamina = Physiology.FULL
+			colony.colonists[0].psychology.stress = Psychology.MIN
+	assert_almost_eq(fixed["花材料搶修"] / 1000.0, 0.7, 0.05)
+	assert_almost_eq(fixed["派人搶修"] / 1000.0, 0.6, 0.05)
+
+
+# --- A4: a solar storm (R4) ---
+
+func _storm() -> Event:
+	return EventCatalog.solar_storm(colony, stock, station)
+
+
+func test_the_storm_choices_and_their_costs():
+	var labels := _storm().choices.map(func(c: Dictionary) -> String: return c.label)
+	assert_eq(labels, ["全員避難（每人壓力 +15）", "加固外殼（材料 10）", "不處理"])
+
+
+func test_sheltering_stresses_only_those_able_to_work_win_or_lose():
+	colony.colonists[1].incapacitated = true
+	colony.colonists[2].psychology.stress = 95.0
+	var event := _storm()
+	var shelter := _choice_index(event, "全員避難")
+	_pin(event, shelter, false)
+	var result := event.resolve(shelter, rng)
+	assert_eq(colony.colonists[0].psychology.stress, 15.0)
+	assert_eq(colony.colonists[1].psychology.stress, Psychology.MIN, "not someone who cannot work")
+	assert_eq(colony.colonists[2].psychology.stress, Psychology.MAX, "never above full")
+	assert_eq(station.integrity, Station.FULL_INTEGRITY - 5)
+	assert_eq(result.text, "風暴還是打穿了防線，太空站完整度 −5。")
+
+
+func test_a_shelter_that_holds_costs_no_integrity():
+	var event := _storm()
+	var shelter := _choice_index(event, "全員避難")
+	_pin(event, shelter, true)
+	event.resolve(shelter, rng)
+	assert_eq(station.integrity, Station.FULL_INTEGRITY)
+	assert_eq(colony.colonists[0].psychology.stress, 15.0)
+
+
+func test_bracing_costs_ten_materials_win_or_lose():
+	var event := _storm()
+	var brace := _choice_index(event, "加固外殼")
+	_pin(event, brace, true)
+	event.resolve(brace, rng)
+	assert_eq(stock.amount(MATERIALS), 20)
+	assert_eq(station.integrity, Station.FULL_INTEGRITY)
+	_pin(event, brace, false)
+	event.resolve(brace, rng)
+	assert_eq(stock.amount(MATERIALS), 10)
+	assert_eq(station.integrity, Station.FULL_INTEGRITY - 5)
+	assert_eq(colony.colonists[0].psychology.stress, Psychology.MIN, "bracing stresses nobody")
+
+
+func test_bracing_needs_ten_materials():
+	stock.take(MATERIALS, 21)
+	var event := _storm()
+	var brace := _choice_index(event, "加固外殼")
+	assert_false(event.can_pick(brace))
+	assert_false(event.resolve(brace, rng).ok)
+	assert_eq(stock.amount(MATERIALS), 9)
+
+
+func test_leaving_the_storm_always_costs_ten_integrity():
+	var event := _storm()
+	var result := event.resolve(_choice_index(event, "不處理"), rng)
+	assert_eq(station.integrity, Station.FULL_INTEGRITY - 10)
+	assert_eq(result.text, "風暴直接掃過太空站，完整度 −10。")
+
+
+func test_the_storm_never_takes_integrity_below_zero():
+	station.damage(97)
+	var event := _storm()
+	event.resolve(_choice_index(event, "不處理"), rng)
+	assert_eq(station.integrity, 0)
+	assert_true(station.is_destroyed())
+
+
+func test_storm_choices_hold_as_often_as_their_chance():
+	var held := {"全員避難": 0, "加固外殼": 0}
+	for i in 1000:
+		for prefix in held:
+			stock.add(MATERIALS, 10)
+			var before := station.integrity
+			var event := _storm()
+			event.resolve(_choice_index(event, prefix), rng)
+			if station.integrity == before:
+				held[prefix] += 1
+			station = Station.new()
+	assert_almost_eq(held["全員避難"] / 1000.0, 0.8, 0.05)
+	assert_almost_eq(held["加固外殼"] / 1000.0, 0.7, 0.05)

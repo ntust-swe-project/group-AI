@@ -19,9 +19,10 @@ var care := ColonistCare.new(board, points, colony, stockpile, facility_use)
 var production := Production.new(construction, board, grid, stockpile, colony)
 var station := Station.new()  # integrity (feature 007, R2)
 var crisis := Crisis.new(station, construction, grid, _random_rng())  # meteor waves (R3-R6)
-## One event a day from day 2 (feature 008, R2).
+## One event a day from day 2 (feature 008, R2), resource or negative (009 R1).
 var events := EventDirector.new(
-		func(rng: RandomNumberGenerator) -> Array[Event]: return EventCatalog.all(colony, stockpile, rng),
+		func(rng: RandomNumberGenerator) -> Array[Event]:
+			return EventCatalog.all(colony, stockpile, rng, station, construction, production),
 		_random_rng())
 ## The run's ending, or null while it goes on (R7-R9). Nothing moves once set.
 var summary: Summary
