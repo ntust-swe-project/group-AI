@@ -78,6 +78,7 @@ func _ready() -> void:
 	hud.facility_cancel_requested.connect(_on_facility_cancel_requested)
 	hud.facility_demolish_requested.connect(_on_facility_demolish_requested)
 	hud.facility_repair_requested.connect(_on_facility_repair_requested)
+	hud.facility_repair_cancel_requested.connect(_on_facility_repair_cancel_requested)
 	hud.refresh()
 	station_map.position = ((get_viewport_rect().size - station_map.pixel_size()) / 2.0).round()
 	for colonist in colony.colonists:
@@ -102,6 +103,8 @@ func _process(delta: float) -> void:
 	# Production counts game time too; then idle colonists pick up its jobs (005 R5).
 	production.advance(game_seconds)
 	production.assign_producers()
+	# Repairs too: a repairer is handed out like a builder (feature 011, R2).
+	production.assign_repairers()
 	# Meteor waves come as the day goes by, unannounced (feature 007, R3).
 	_mark_waves(crisis.advance(clock.day, clock.fraction_of_day()))
 	for id in wanderers:
@@ -334,19 +337,29 @@ func _on_facility_demolish_requested(facility_id: int) -> void:
 	hud.hide_info()
 
 
-## Feature 009, R8: repairs a broken facility for materials; the panel and
-## the resource bar show it at once.
+## Feature 011, R1 (009 R8): pays for a repair order; the panel and the
+## resource bar show it at once.
 func _on_facility_repair_requested(facility_id: int) -> void:
 	if production.repair(facility_id):
 		hud.show_facility(facility_id)
 		hud.refresh()
 
 
-## A built facility keeps its production priority, a blueprint its build
+## Feature 011, R4: calls the repair off and gives the materials back.
+func _on_facility_repair_cancel_requested(facility_id: int) -> void:
+	if production.cancel_repair(facility_id):
+		hud.show_facility(facility_id)
+		hud.refresh()
+
+
+## A facility under repair has a repair priority (feature 011, R2); otherwise
+## a built facility keeps its production priority, a blueprint its build
 ## priority (feature 005, R6).
 func _on_facility_priority_requested(facility_id: int, priority: int) -> void:
 	var facility := construction.find(facility_id)
-	if facility and facility.built:
+	if facility and facility.broken and facility.repair_ordered:
+		production.set_repair_priority(facility_id, priority)
+	elif facility and facility.built:
 		production.set_priority(facility_id, priority)
 	else:
 		construction.set_priority(facility_id, priority)

@@ -165,6 +165,13 @@ focus_mode = 0
 layout_mode = 2
 text = "修理"
 
+[node name="FacilityCancelRepair" type="Button" parent="InfoPanel/InfoBox/FacilityBox"]
+unique_name_in_owner = true
+visible = false
+focus_mode = 0
+layout_mode = 2
+text = "取消修理"
+
 [node name="FacilityCancel" type="Button" parent="InfoPanel/InfoBox/FacilityBox"]
 unique_name_in_owner = true
 focus_mode = 0
