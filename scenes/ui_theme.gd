@@ -1,7 +1,7 @@
 class_name UiTheme
 extends RefCounted
 
-## The one UI style (feature 007, R9): opaque panels with a thin edge and round
+## The one UI style (feature 012, R9): opaque panels with a thin edge and round
 ## corners, flat buttons and palette text colours. The HUD sets it on each of
 ## its top controls; it is not a project-wide theme.
 

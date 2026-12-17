@@ -1,7 +1,7 @@
 extends CanvasLayer
 
 ## Day counter and time controls (feature 001, R1, R8), and the info panel for
-## the selected colonist: name, needs and tasks (features 001-003). Feature 007:
+## the selected colonist: name, needs and tasks (features 001-003). Feature 012:
 ## need bars, resource icons and one UI style for every panel and menu.
 
 signal add_colonist_requested
@@ -28,7 +28,7 @@ const MIND_NEEDS := [[&"stress", "壓力"], [&"mood", "心情"]]
 const SUPPLY_NAMES := {&"hunger": "食物補給站", &"thirst": "水補給站"}
 ## What a production facility makes, by Stockpile.Kind (feature 005, R6).
 const PRODUCT_NAMES := {Stockpile.Kind.FOOD: "食物", Stockpile.Kind.WATER: "水", Stockpile.Kind.MATERIALS: "材料"}
-## The top controls that share the UI style (feature 007, R9), by unique name.
+## The top controls that share the UI style (feature 012, R9), by unique name.
 const STYLED := [&"TimeBarPanel", &"InfoPanel", &"DebugBarPanel", &"BuildMenu", &"AssignMenu", &"ContextMenu"]
 
 var clock: DayClock
@@ -281,7 +281,7 @@ func info_tasks_text() -> String:
 
 ## The colonist's needs and incapacitated mark (feature 003) belong to the
 ## colonist view only; a blueprint or facility (feature 004) hides them, and
-## the need bars beside them (feature 007).
+## the need bars beside them (feature 012).
 func _show_needs_sections(shown: bool) -> void:
 	for section in [%InfoBodyTitle, %InfoBodyRow, %InfoBody, %InfoMindTitle, %InfoMindRow, %InfoMind]:
 		section.visible = shown
@@ -304,7 +304,7 @@ func _needs_text(source: Object, needs: Array) -> String:
 	return "\n".join(lines)
 
 
-## One bar per line of _needs_text(), red when in the warning range (007 R8).
+## One bar per line of _needs_text(), red when in the warning range (012 R8).
 func _needs_rows(source: Object, needs: Array) -> Array:
 	var rows := []
 	for need in needs:
@@ -316,7 +316,7 @@ func _needs_rows(source: Object, needs: Array) -> Array:
 ## Rounded, except that a line the game acts on is shown only once really
 ## crossed: 0 and 100 are where a colonist breaks down (R8), and under 30 a need
 ## counts as low (R4, R6), so 29.6 shows 29, not 30. Likewise stress warns
-## above 70 (007 R8), so 70.4 shows 71: the number never reads 70 beside a warning.
+## above 70 (012 R8), so 70.4 shows 71: the number never reads 70 beside a warning.
 func _shown_value(value: float, need: StringName = &"") -> int:
 	var shown := roundi(value)
 	if shown == 0 and value > 0.0:

@@ -1,6 +1,6 @@
 extends GutTest
 
-# A1 and A6 of docs/specs/features/007-basic-art.md. Written by the agent (Q3).
+# A1 and A6 of docs/specs/features/012-basic-art.md. Written by the agent (Q3).
 
 const SCENES_DIR := "res://scenes"
 const PALETTE_FILE := "palette.gd"

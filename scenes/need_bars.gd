@@ -1,7 +1,7 @@
 class_name NeedBars
 extends Control
 
-## One short bar per need, beside the "名稱 數字" lines of a Label (feature 007,
+## One short bar per need, beside the "名稱 數字" lines of a Label (feature 012,
 ## R8). A need in its warning range gets a red bar and a red "!" right of it,
 ## so it does not depend on colour alone; the Label's text never changes.
 

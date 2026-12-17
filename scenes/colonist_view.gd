@@ -1,7 +1,7 @@
 extends Node2D
 
 ## A colonist on the map, seen from above: shirt, head and hair, with the name
-## under it (feature 007, R5). A badge above the head shows what they are doing
+## under it (feature 012, R5). A badge above the head shows what they are doing
 ## (R6) and a ring round the feet shows they are selected (R7). The whole figure
 ## turns grey and lies down once the colonist is incapacitated (feature 003, R10).
 

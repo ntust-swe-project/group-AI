@@ -2,7 +2,7 @@ extends Control
 
 ## Build menu in the bottom-right corner (feature 004, R1): 建造 opens the
 ## categories above it; a category lists its facilities to the left. Choosing
-## one folds the menu and asks main to start placing it. Feature 007, R3: each
+## one folds the menu and asks main to start placing it. Feature 012, R3: each
 ## facility button shows the facility's image beside its name.
 
 signal kind_chosen(kind: FacilityCatalog.Kind)

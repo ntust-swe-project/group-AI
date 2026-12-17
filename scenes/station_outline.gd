@@ -1,7 +1,7 @@
 class_name StationOutline
 extends RefCounted
 
-## The station's outer edge as closed curves (feature 007): the cell edges
+## The station's outer edge as closed curves (feature 012): the cell edges
 ## where the station (wall or floor) meets space are traced into loops, and
 ## each corner is rounded off with a short arc, so the outside of the wall
 ## keeps its steps but has no sharp corners. Only the side facing space is

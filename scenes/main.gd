@@ -260,7 +260,7 @@ func _show_colonist(colonist: Colonist) -> void:
 
 
 ## The colonist shown in the info panel, or -1 for none. Only their view has
-## the selection ring (feature 007, R7).
+## the selection ring (feature 012, R7).
 func _select(id: int) -> void:
 	_selected_id = id
 	for view_id in _views:
@@ -381,7 +381,7 @@ func placing_kind() -> int:
 
 func _start_placing(kind: FacilityCatalog.Kind) -> void:
 	_close_menus()
-	_select(-1)  # the info panel closes, so nobody stays selected (007 R7)
+	_select(-1)  # the info panel closes, so nobody stays selected (012 R7)
 	hud.hide_info()
 	station_map.highlight(null)
 	_placing = kind

@@ -1,6 +1,6 @@
 extends GutTest
 
-# A3, A4 and R7 of docs/specs/features/007-basic-art.md. Written by the agent (Q3).
+# A3, A4 and R7 of docs/specs/features/012-basic-art.md. Written by the agent (Q3).
 
 const ColonistView := preload("res://scenes/colonist_view.gd")
 const MainScene := preload("res://scenes/main.tscn")
@@ -185,7 +185,7 @@ var main: Node
 
 func _start_main() -> void:
 	main = add_child_autofree(MainScene.instantiate())
-	main.start_game()  # past the start screen (feature 007 crisis, R1)
+	main.start_game()  # past the start screen (feature 007, R1)
 
 
 func _views() -> Array:

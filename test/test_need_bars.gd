@@ -1,6 +1,6 @@
 extends GutTest
 
-# A5 and R9 of docs/specs/features/007-basic-art.md. Written by the agent (Q3).
+# A5 and R9 of docs/specs/features/012-basic-art.md. Written by the agent (Q3).
 
 const MainScene := preload("res://scenes/main.tscn")
 ## The top HUD controls that must share one style (R9), by unique name.
@@ -12,7 +12,7 @@ var hud: CanvasLayer
 
 func before_each():
 	main = add_child_autofree(MainScene.instantiate())
-	main.start_game()  # past the start screen (feature 007 crisis, R1)
+	main.start_game()  # past the start screen (feature 007, R1)
 	main.clock.paused = true
 	hud = main.get_node("Hud")
 

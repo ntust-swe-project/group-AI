@@ -1,7 +1,7 @@
 class_name Art
 extends RefCounted
 
-## The hand-drawn SVG images (feature 007, R3, R11). One cell is
+## The hand-drawn SVG images (feature 012, R3, R11). One cell is
 ## PIXELS_PER_CELL pixels in an image; the map draws them at its own cell size.
 
 const PIXELS_PER_CELL := 64

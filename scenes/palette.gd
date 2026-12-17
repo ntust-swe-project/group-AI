@@ -1,7 +1,7 @@
 class_name Palette
 extends RefCounted
 
-## Every colour the scenes use, one meaning per colour (feature 007, R1).
+## Every colour the scenes use, one meaning per colour (feature 012, R1).
 ## Only constants and static functions; scene scripts take colours from here.
 
 ## Outer space, around and outside the station.

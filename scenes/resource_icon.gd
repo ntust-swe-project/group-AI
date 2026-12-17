@@ -1,7 +1,7 @@
 class_name ResourceIcon
 extends Control
 
-## A small flat icon for the resource bar (feature 007, R9, Q5), drawn with
+## A small flat icon for the resource bar (feature 012, R9, Q5), drawn with
 ## shapes so the art folder keeps only the facility and supply images.
 
 enum Kind { FOOD, WATER, MATERIALS, DEVELOPMENT }

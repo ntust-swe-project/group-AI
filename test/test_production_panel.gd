@@ -70,7 +70,7 @@ func _open_production_list() -> void:
 
 
 func _label() -> String:
-	# Feature 007 Q5: the bar is four icon + label groups; joined, it reads as before.
+	# Feature 012 Q5: the bar is four icon + label groups; joined, it reads as before.
 	var parts: Array[String] = []
 	for label in ["%FoodLabel", "%WaterLabel", "%MaterialsLabel", "%DevelopmentLabel"]:
 		parts.append(hud.get_node(label).text)

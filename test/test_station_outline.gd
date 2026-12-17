@@ -1,6 +1,6 @@
 extends GutTest
 
-# The outer wall of feature 007 (organiser request 2026-12-17): the station's
+# The outer wall of feature 012 (organiser request 2026-12-17): the station's
 # edge against space is traced from the grid and its corners are rounded,
 # without ever covering a floor cell. Written by the agent.
 

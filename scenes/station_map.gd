@@ -1,7 +1,7 @@
 extends Node2D
 
 ## Draws the station: space around it, floor and wall cells, the facilities
-## and supply points as images (feature 007, R2-R4), and the task marks.
+## and supply points as images (feature 012, R2-R4), and the task marks.
 
 ## Pixels per grid cell on screen. Placeholder until it is seen on screen (Q4).
 const CELL_SIZE := 32.0
@@ -36,7 +36,7 @@ const FACILITY_COLOR := Palette.IMAGE_AS_IS
 const BROKEN_COLOR := Palette.BROKEN_TINT
 const BROKEN_EDGE_COLOR := Palette.MAP_WARNING
 const BROKEN_EDGE_WIDTH := 2.0
-## Meteor marks (feature 007 crisis, R6): a 4x4-cell square from each landing
+## Meteor marks (feature 007, R6): a 4x4-cell square from each landing
 ## cell, red where the wave hit the station, blue where a shield took it,
 ## shown for IMPACT_SECONDS of real time.
 const IMPACT_CELLS := 4

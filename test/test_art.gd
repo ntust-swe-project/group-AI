@@ -1,6 +1,6 @@
 extends GutTest
 
-# A2 and R11 of docs/specs/features/007-basic-art.md. Written by the agent (Q3).
+# A2 and R11 of docs/specs/features/012-basic-art.md. Written by the agent (Q3).
 
 const StationMap := preload("res://scenes/station_map.gd")
 const ART_DIR := "res://art"
