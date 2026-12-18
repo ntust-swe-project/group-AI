@@ -170,8 +170,49 @@ func test_the_overlay_panels_use_the_ui_style():
 		assert_true(box is StyleBoxFlat and box.bg_color == Palette.BUTTON, "%s buttons are styled" % panel_name)
 		var label: Label = labels[0]
 		assert_eq(label.get_theme_color("font_color"), Palette.TEXT, "%s text uses the palette" % panel_name)
-	var event_box: StyleBox = main.get_node("Overlay/EventPanel/Panel").get_theme_stylebox("panel")
-	assert_true(event_box is StyleBoxFlat and event_box.bg_color == Palette.PANEL, "the event panel is opaque")
+
+
+func test_each_overlay_panel_holds_its_content_in_an_opaque_base_panel():
+	# R9, found in S3: the start and summary screens had text straight on the backdrop.
+	for panel_name in ["StartPanel", "EventPanel", "SummaryPanel"]:
+		var panel: Control = main.get_node("Overlay/" + panel_name)
+		var base := panel.get_node_or_null("Panel") as PanelContainer
+		assert_not_null(base, "%s has a base panel" % panel_name)
+		if base == null:
+			continue
+		var box := base.get_theme_stylebox("panel") as StyleBoxFlat
+		assert_not_null(box, "%s base panel is flat" % panel_name)
+		if box:
+			assert_eq(box.bg_color, Palette.PANEL, "%s base panel is opaque" % panel_name)
+			assert_eq(box.corner_radius_top_left, UiTheme.PANEL_RADIUS, "%s has round corners" % panel_name)
+		for type in ["Label", "Button"]:
+			for node in panel.find_children("*", type, true, false):
+				assert_true(base.is_ancestor_of(node), "%s: %s is on the base panel" % [panel_name, node.name])
+
+
+func test_a_name_the_trip_would_break_is_readable_in_every_button_state():
+	# A6, found in S3: the red was 3.59:1 on the hovered button.
+	var sent: Colonist = main.colony.colonists[0]
+	sent.physiology.stamina = 25.0  # the trip costs more
+	var panel: Control = main.get_node("Overlay/EventPanel")
+	panel.show_event(EventCatalog.supply_pod(main.colony, main.stockpile))
+	panel.get_node("%Choices").get_child(0).pressed.emit()
+	var button: Button = null
+	for target in panel.get_node("%Targets").get_children():
+		if target.text.begins_with(sent.name):
+			button = target
+	assert_not_null(button)
+	if button == null:
+		return
+	assert_string_contains(button.text, "會失能")
+	var font_of := {"normal": "font_color", "hover": "font_hover_color", "pressed": "font_pressed_color"}
+	for state in font_of:
+		var text := button.get_theme_color(font_of[state])
+		var ground: Color = (button.get_theme_stylebox(state) as StyleBoxFlat).bg_color
+		assert_ne(text, Palette.TEXT, "%s: the name is red" % state)
+		assert_true(Palette.contrast(text, ground) >= 4.5,
+			"%s: contrast %.2f, below 4.5" % [state, Palette.contrast(text, ground)])
+		assert_has(Palette.TEXT_PAIRS, [text, ground], "%s: the pair is in the palette's list" % state)
 
 
 func test_the_resource_bar_has_four_icons():

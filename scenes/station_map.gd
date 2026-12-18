@@ -23,6 +23,9 @@ const STAR_DENSITY := 1.0 / 3000.0
 const STAR_SEED := 7007
 const MARK_COLOR := Palette.MARK
 const MARK_FONT_SIZE := 12
+## Light outline of a priority number, so it reads over a supply point too.
+const MARK_HALO_COLOR := Palette.FLOOR
+const MARK_HALO_SIZE := 6
 ## What each supply point stands for, for text such as the info panel (feature
 ## 003, A10). The map draws Art.supply() instead.
 const SUPPLY_LABELS := {&"hunger": "食", &"thirst": "水"}  # the toilet and rest area are gone (006 R1)
@@ -342,7 +345,10 @@ func _draw_markers() -> void:
 			var corners := [rect.position, Vector2(rect.end.x, rect.position.y), rect.end, Vector2(rect.position.x, rect.end.y)]
 			for i in 4:
 				_markers.draw_dashed_line(corners[i], corners[(i + 1) % 4], MARK_COLOR, 2.0, 4.0)
-		_markers.draw_string(font, rect.position + Vector2(3, MARK_FONT_SIZE), str(mark.priority),
+		var corner := rect.position + Vector2(3, MARK_FONT_SIZE)
+		_markers.draw_string_outline(font, corner, str(mark.priority),
+			HORIZONTAL_ALIGNMENT_LEFT, -1, MARK_FONT_SIZE, MARK_HALO_SIZE, MARK_HALO_COLOR)
+		_markers.draw_string(font, corner, str(mark.priority),
 			HORIZONTAL_ALIGNMENT_LEFT, -1, MARK_FONT_SIZE, MARK_COLOR)
 
 

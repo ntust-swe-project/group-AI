@@ -36,6 +36,9 @@ const OK := Color("#6cc58a")
 ## Danger: the incapacitated status, a need in its warning range (bar and "!"),
 ## on a dark panel.
 const WARNING := Color("#ff7b72")
+## The same danger on a button under the mouse, whose lighter background needs
+## a lighter red.
+const WARNING_HOVER := Color("#ffa099")
 ## Fine on the light floor: a placement that fits.
 const MAP_OK := Color("#23803a")
 ## Danger on the light floor: a placement that does not fit, and the disc of an
@@ -99,9 +102,14 @@ const ICON_DEVELOPMENT := Color("#8fe0b8")
 const NAME := Color("#1e2a3a")
 
 ## Every text the game draws, as [foreground, background]; each needs 4.5:1 (R10).
+## Text on the map has a FLOOR outline, so FLOOR is what it sits on even over a
+## facility or supply point.
 const TEXT_PAIRS := [
 	[TEXT, PANEL],
 	[WARNING, PANEL],
+	[WARNING, BUTTON],
+	[WARNING_HOVER, BUTTON_HOVER],
+	[WARNING, BUTTON_PRESSED],
 	[TEXT, BUTTON],
 	[TEXT, BUTTON_HOVER],
 	[TEXT, BUTTON_PRESSED],

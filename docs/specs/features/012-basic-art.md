@@ -8,7 +8,6 @@ vision-refs: ["3.1", "3.3", "6"]
 # 012 — 基本美術
 
 ## Spec
-
 ### 這個 feature 要解決什麼
 
 到 006 為止畫面只有 wireframe：五種設施都是同色藍方塊，只能靠 9 px 的字分辨；殖民者是同色圓點，看不出誰在工作、睡覺或失能；需求只有數字，看不出誰快出事；時間列與資訊面板直接疊在地圖上。期中範圍刻意不做美術（`SYSTEM.md` §1），期末組內決定加入**基本美術**，風格採**扁平向量**（組員 B 2026-12-15，示意圖 A）。原編 007，main 的 007 已是危機與結局，改為 012（2026-12-18）；範圍一併涵蓋 007 危機、009、011 新增的畫面。
@@ -49,8 +48,7 @@ vision-refs: ["3.1", "3.3", "6"]
 
 ### 不做什麼
 
-- 逐格動畫、走路動作、轉向；shader、粒子、光影；音效與音樂；字型檔；改地圖大小、格子、佈局；鏡頭縮放與移動；設施運作中的變化（例如水耕艙作物長大）
-- 改 `logic/`、遊戲數值、`project.godot` 共用欄位；把 `hud.gd` 拆小（期末重構另開，不和美術混在同一個 PR）
+- 逐格動畫、走路動作、轉向；shader、粒子、光影；音效與音樂；字型檔；改地圖大小、格子、佈局；鏡頭縮放與移動；設施運作中的變化（例如水耕艙作物長大）；改 `logic/`、遊戲數值、`project.godot` 共用欄位；把 `hud.gd` 拆小（期末重構另開，不和美術混在同一個 PR）
 
 ### 開放問題
 
@@ -86,18 +84,18 @@ vision-refs: ["3.1", "3.3", "6"]
 - **配色**（霧藍：淺地板、深色字與標記，2026-12-17 組員 B 選定）：`scenes/palette.gd`（`class_name Palette extends RefCounted`，只有 `const` 與 static func）：各用途的顏色、`SHIRTS`（6 色）、`static func shirt_for(colonist_id: int) -> Color`（`SHIRTS[(colonist_id - 1) % 6]`，id 由 1 起）、`static func contrast(a: Color, b: Color) -> float`（WCAG 相對亮度，用 `Color.srgb_to_linear()`）、`TEXT_PAIRS`、`ICON_PAIRS`（A6 要檢查的色對）；地圖用 `MAP_OK`、`MAP_WARNING`，介面仍用 `OK`、`WARNING`。
 - **圖**：`art/facilities/{hygiene_stall,sleep_pod,hydroponics_bay,water_recycler,fabricator,shield}.svg`（1 格 = 64 px，畫布 = `size_of()` × 64）、`art/supply/{food,water}.svg`，`.import` 一起 commit。狀態標記與資源圖示用程式畫（`colonist_view`、`scenes/resource_icon.gd`），不加 SVG；建造選單用 `Art.facility()`。`scenes/art.gd`（`class_name Art`）：`facility(kind: FacilityCatalog.Kind) -> Texture2D`、`supply(need: StringName) -> Texture2D`，皆為 static、用 `preload` 對照表。
 - **地圖**：`station_map` 用 `draw_texture_rect()` 畫設施與補給站；藍圖 `modulate.a = Palette.BLUEPRINT_ALPHA` 再加虛線框；站外鋪太空底色與固定亂數種子的星點。外牆：`scenes/station_outline.gd`（`StationOutline`）沿站體邊緣描出迴圈（`trace`，洞反向、斜角相碰各成一圈，`is_hole`）、轉角修圓（`round_corners`），`draw_colored_polygon` 填牆色、洞填太空色，再描同色反鋸齒線。故障設施 `Palette.BROKEN_TINT` 染色加 `MAP_WARNING` 框。`supply_labels()` 保留（測試在用），地圖不再畫字。
-- **殖民者**：`colonist_view` 改畫頭與身體；`body_color()` 回 `Palette.shirt_for(id)`，失能回 `Palette.DOWN`。新增 `var walker: Wanderer`、`var selected := false`、`enum Mark { NONE, WORKING, SLEEPING, DOWN }`、`static func mark_for(colonist: Colonist, walker: Wanderer) -> Mark`：失能 → `DOWN`；`is_at_task()` 且未 `on_hold` 時，`is_sleep()` → `SLEEPING`，`facility_id != NO_FACILITY`（建造與生產）→ `WORKING`；其餘 `NONE`。`main` 在 `_show_colonist` 設 `walker`，點選時設 `selected`。沒採用：殖民者用 SVG 再 `modulate` 換色（頭和身體會一起被染色）。實作時注意：失能優先於睡覺；id 死後不回收，第 7 人與第 1 人同色是預期；拆除、取消藍圖後地圖要重畫（沿用 `_drawn`）。
+- **殖民者**：`colonist_view` 改畫頭與身體；`body_color()` 回 `Palette.shirt_for(id)`，失能回 `Palette.DOWN`。人名與工作格的優先順序數字都加一圈地板色描邊，壓在設施或補給站的深色圖上仍讀得到（R10）。新增 `var walker: Wanderer`、`var selected := false`、`enum Mark { NONE, WORKING, SLEEPING, DOWN }`、`static func mark_for(colonist: Colonist, walker: Wanderer) -> Mark`：失能 → `DOWN`；`is_at_task()` 且未 `on_hold` 時，`is_sleep()` → `SLEEPING`，`facility_id != NO_FACILITY`（建造與生產）→ `WORKING`；其餘 `NONE`。`main` 在 `_show_colonist` 設 `walker`，點選時設 `selected`。沒採用：殖民者用 SVG 再 `modulate` 換色（頭和身體會一起被染色）。實作時注意：失能優先於睡覺；id 死後不回收，第 7 人與第 1 人同色是預期；拆除、取消藍圖後地圖要重畫（沿用 `_drawn`）。
 - **面板**：`scenes/need_bars.gd`（`class_name NeedBars extends Control`）：`const STRESS_WARN := 70.0`、`static func is_warning(need: StringName, value: float) -> bool`、`set_rows(rows: Array)`（每列 `{value, warning}`）。`hud.tscn` 把 `InfoBody`、`InfoMind` 各放進 HBox，右邊接 `NeedBars`；警示列由 `NeedBars` 畫紅色橫條與「!」，`_needs_text` 不變；`_shown_value` 對壓力比照 `LOW` 的規則（70.4 顯示 71，不顯示 70）。
-- **樣式**：`scenes/ui_theme.gd`（`static func build() -> Theme`：`StyleBoxFlat` 不透明底板、圓角 8、字色取自 `Palette`），`hud._ready()` 設給時間列、資訊面板、除錯列與三個選單，開始、事件、結算面板在各自 `_ready()` 設給根節點（T5，字級照舊）；不設 `project.godot` 的全域 theme。資源列拆成四組「圖示＋Label」（Q5）；建造選單按鈕加 `icon`，文字不變。
+- **樣式**：`scenes/ui_theme.gd`（`static func build() -> Theme`：`StyleBoxFlat` 不透明底板、圓角 8、字色取自 `Palette`），`hud._ready()` 設給時間列、資訊面板、除錯列與三個選單，開始、事件、結算面板在各自 `_ready()` 設給根節點（T5，字級照舊），內容都放在 `PanelContainer` 底板裡；事件面板「會失能」的紅字在滑鼠移上去時改用較亮的 `WARNING_HOVER`；不設 `project.godot` 的全域 theme。資源列拆成四組「圖示＋Label」（Q5）；建造選單按鈕加 `icon`，文字不變。
 
 ### 要動的檔案
 
 | 檔案 | 新增／修改 | 做什麼 |
 | --- | --- | --- |
 | `scenes/palette.gd`、`art.gd`、`need_bars.gd`、`ui_theme.gd`、`resource_icon.gd`、`station_outline.gd`；`art/**/*.svg` | 新增 | 配色、圖、橫條、樣式、外牆 |
-| `scenes/station_map.gd`、`colonist_view.gd`、`main.gd`、`hud.gd`、`hud.tscn`、`build_menu.gd`；`event_panel`、`start_panel`、`summary_panel` 的 `.gd`／`.tscn` | 修改 | 改畫圖、取色、狀態、面板；三個面板只換底色 |
+| `scenes/station_map.gd`、`colonist_view.gd`、`main.gd`、`hud.gd`、`hud.tscn`、`build_menu.gd`；`event_panel`、`start_panel`、`summary_panel` 的 `.gd`／`.tscn` | 修改 | 改畫圖、取色、狀態、面板；三個面板換底色，開始與結算加底板，文字與按鈕不變 |
 | `test/test_palette.gd`、`test_art.gd`、`test_colonist_marks.gd`、`test_need_bars.gd`、`test_station_outline.gd` | 新增 | A1–A6 與外牆（agent 寫，Q3） |
-| `test/test_main_scene.gd`（Q2）、`test_production_panel.gd` 的 `_label()`（Q5）、組員 A 的 4 條（Q6） | 修改 | 只改這幾處 |
+| `test/test_main_scene.gd`（Q2）、`test_production_panel.gd` 的 `_label()`（Q5）、組員 A 的 4 條（Q6）；`docs/specs/SYSTEM.md`（Q4） | 修改 | 只改這幾處 |
 
 動到 `project.godot` 共用欄位嗎：否
 
@@ -114,7 +112,7 @@ vision-refs: ["3.1", "3.3", "6"]
 - [x] **T2** — 七張 SVG 與 `Art`；地圖背景、地板、牆，設施與補給站改畫圖，藍圖半透明 ／ 驗收：A2、A8
 - [x] **T3** — 殖民者人形、衣服顏色、狀態標記、選取高亮；改 Q2 那條測試 ／ 驗收：A3、A4、A9
 - [x] **T4** — 需求橫條與警示、介面樣式、資源列與建造選單圖示；改 Q5 的 `_label()` ／ 驗收：A5、A10
-- [x] **T5** — 開始、事件、結算面板套用 `UiTheme`；`test_need_bars.gd` 加一條：三個面板都用同一套樣式、事件面板底板不透明 ／ 驗收：A10
+- [x] **T5** — 開始、事件、結算面板套用 `UiTheme`；`test_need_bars.gd` 加一條：三個面板都用同一套樣式、底板都不透明 ／ 驗收：A10
 
 ## Gate A — 實作前核准
 
@@ -129,7 +127,7 @@ Owner：組員 B　日期：2026-12-15　結果：核准（2026-12-18 重簽）
 - [x] 開放問題清零，或標「延後到 NNN」
 
 看了什麼、注意到什麼（一到三句，不要只打勾）：
-讀了 007-basic-art.md 全文和 SYSTEM.md 修改的部分。既有測試只改兩處：Q2 的殖民者顏色和 Q5 的資源列讀法。兩處都是需求改了才改，斷言的值不變；logic/ 不動，由 A7 用 git diff 檢查。壓力門檻定 70，Plan 讓 70.4 顯示成 71，避免畫面寫「70」卻亮警示。2026-12-15 重簽：R8、A5 改為警示畫在橫條欄（文字不動），既有測試仍只改 Q2、Q5 兩處。2026-12-18 重簽：改號 012（007 已被危機使用），讀了全文與合併 main 後新增的部分。範圍多了防護罩圖、故障設施、隕石標記與三個面板；既有測試多改 Q6 的 4 條，都只是改讀 `%MaterialsLabel`，數值不變。配色已換，A8–A10 要在合併後的版本重驗。
+讀了 007-basic-art.md 全文和 SYSTEM.md 修改的部分。既有測試只改兩處：Q2 的殖民者顏色和 Q5 的資源列讀法。兩處都是需求改了才改，斷言的值不變；logic/ 不動，由 A7 用 git diff 檢查。壓力門檻定 70，Plan 讓 70.4 顯示成 71，避免畫面寫「70」卻亮警示。2026-12-15 重簽：R8、A5 改為警示畫在橫條欄（文字不動），既有測試仍只改 Q2、Q5 兩處。2026-12-18 重簽：改號 012（007 已被危機使用），讀了全文與合併 main 後新增的部分。範圍多了防護罩圖、故障設施、隕石標記與三個面板；既有測試多改 Q6 的 4 條，都只是改讀 `%MaterialsLabel`，數值不變。配色已換，A8–A10 要在合併後的版本重驗。2026-12-18 S3 後重簽：Verifier 判 A6 不過，原因是色對清單漏了實際畫得到的組合。看了修正的 diff：人名與工作數字加地板色描邊、「會失能」紅字在滑鼠移上去時調亮、開始與結算面板補上底板。需求與驗收條件不變，`logic/` 與既有測試沒有再動。已知「放不下」的紅框壓在牆上只有 1.79:1；R10 的圖示不含放置框線，維持現狀。
 
 ## Gate B — merge 前
 
@@ -139,6 +137,7 @@ PR：#__　Owner 自審日期：____　退回次數：__
 
 | 驗收條件 | 過 | 怎麼驗的 |
 | --- | --- | --- |
+| A1–A7 | 過 | S3：新 session 的 Verifier 只拿 feature 檔與 diff 逐條驗（2026-12-18）。第一次（`38d273b`，750/750）A6 不過：漏列而不合格的有人名壓在設施上（約 1.2–2.1:1）、數字壓在補給站上、滑鼠移到「會失能」紅字（3.59:1）。修正後換另一個 Verifier 重驗，全過（754/754）。另記：隕石落點框與失能徽章壓到牆時低於 3:1（1.79–2.15:1），A6 只要求對地板色，不影響判定 |
 | A8–A10 | 待重驗 | 配色與 A8 已改，要在合併後的版本重做。舊紀錄：組員 B 於 Godot 手動驗收（2026-12-17，`3166e66`）：建造選單五種設施皆有圖示；衛生艙、睡眠艙、水耕艙由藍圖蓋到完工；鐵鎚、z、失能「!」與選取黃圈同時可見；「吃 29」橫條轉紅加「!」、文字不變；時間列四個資源圖示。截圖 10 張存組員 B 本機 |
 
 ## Changelog
@@ -148,3 +147,4 @@ PR：#__　Owner 自審日期：____　退回次數：__
 | 2026-12-15 | 初版；Q1–Q5 已答；I1–I10 全部納入；補上 Plan | 期末加入基本美術，組員 B 選定扁平向量並核准；Q5 是寫 Plan 時才發現的第二處測試修改；組員 A 同意 `SYSTEM.md` 修改 |
 | 2026-12-15 | R8、A5 改為警示只畫在橫條欄（紅色橫條＋「!」），文字不變；Plan 改為狀態標記與資源圖示用程式畫、T1 換配色 | T4 前發現 `test_info_panel.gd` 有 3 條逐行比對「喝 29」等文字的斷言，「!」加進文字就會失敗，且 `Label` 不能單行變紅；組員 B 選 A，不改任何測試。T2 的測試限定 `art/` 剛好 7 張圖，所以圖示改用程式畫 |
 | 2026-12-18 | 改號 012；配色改霧藍、外牆改整圈圓角（R2）；範圍加防護罩圖、故障設施、隕石標記與三個面板底色（R3、R9、R10、A2、A7、A8、A10）；新增 Q6；I11 納入並加 T5；A8–A10 待重驗；`status` 回 `draft`，組員 B 同日重簽 | 007 已被危機使用；組員 B 看 T4 截圖後要求調亮並選定霧藍與圓角外牆；合併 main 後要涵蓋組員 A 新增的畫面。SVG 內部填色不另檢查是審查 agent 提出、外框已撐住輪廓 |
+| 2026-12-18 | S3 後修正：人名與工作數字加地板色描邊；「會失能」紅字滑鼠移上去時用較亮的紅；開始、結算面板補上底板（R9 原本就要求，T5 漏做）；`TEXT_PAIRS` 補三組；要動的檔案補列 `SYSTEM.md`。需求與驗收條件不變；`status` 回 `draft`，組員 B 同日重簽 | Verifier 判 A6 不過：A6 只檢查清單裡的色對，清單漏了實際畫得到的組合 |

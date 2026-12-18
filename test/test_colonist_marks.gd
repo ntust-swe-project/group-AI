@@ -239,6 +239,28 @@ func test_views_get_their_walker():
 		assert_same(view.walker, main.wanderers[view.colonist.id])
 
 
+# --- R10: text on the map ---
+
+func test_names_have_a_floor_coloured_outline():
+	# Found in S3: a name under a colonist beside a facility lies on its dark
+	# image. The outline keeps [NAME, FLOOR] true wherever the name lands.
+	_start_main()
+	assert_has(Palette.TEXT_PAIRS, [Palette.NAME, Palette.FLOOR])
+	for view in _views():
+		var label: Label = view.get_node("NameLabel")
+		assert_eq(label.get_theme_color("font_color"), Palette.NAME)
+		assert_eq(label.get_theme_color("font_outline_color"), Palette.FLOOR)
+		assert_gt(label.get_theme_constant("outline_size"), 0, "the outline is drawn")
+
+
+func test_priority_numbers_have_a_floor_coloured_outline():
+	# Same for a task number on a supply point's dark image. This checks the
+	# setting only; that it is drawn is checked on a screenshot.
+	_start_main()
+	assert_has(Palette.TEXT_PAIRS, [main.station_map.MARK_COLOR, main.station_map.MARK_HALO_COLOR])
+	assert_gt(main.station_map.MARK_HALO_SIZE, 0)
+
+
 # --- R7: the selection ring ---
 
 func test_nobody_is_selected_at_start():

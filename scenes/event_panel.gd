@@ -14,6 +14,7 @@ signal continue_pressed
 const CHOICE_FONT_SIZE := 18
 const WARNING := "⚠ 會失能"
 const WARNING_COLOR := Palette.WARNING
+const WARNING_HOVER_COLOR := Palette.WARNING_HOVER
 const BACKDROP_ALPHA := 0.6
 
 var _event: Event
@@ -97,8 +98,9 @@ func _show_targets(index: int) -> void:
 		var button := _button(label)
 		if _event.preview(index, target).breaks:
 			button.text = "%s　%s" % [label, WARNING]
-			for color in [&"font_color", &"font_hover_color", &"font_pressed_color", &"font_focus_color"]:
+			for color in [&"font_color", &"font_pressed_color", &"font_focus_color"]:
 				button.add_theme_color_override(color, WARNING_COLOR)
+			button.add_theme_color_override(&"font_hover_color", WARNING_HOVER_COLOR)
 		button.pressed.connect(choice_picked.emit.bind(index, target))
 		button.mouse_entered.connect(_on_target_hovered.bind(index, target))
 		button.mouse_exited.connect(_on_target_left)

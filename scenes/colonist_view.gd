@@ -15,6 +15,7 @@ const HEAD_RADIUS := 8.0
 const OUTLINE_WIDTH := 1.5  # dark ring round the head (Palette.OUTLINE)
 const RING_RADIUS := 16.0
 const RING_WIDTH := 2.5
+const NAME_HALO_SIZE := 6  # light outline, so a name reads over a facility too
 const BADGE_CENTER := Vector2(13.0, -15.0)
 const BADGE_RADIUS := 9.0
 
@@ -39,6 +40,8 @@ var _drawn_mark := Mark.NONE
 func _ready() -> void:
 	add_to_group("colonist_views")
 	$NameLabel.add_theme_color_override("font_color", Palette.NAME)
+	$NameLabel.add_theme_color_override("font_outline_color", Palette.FLOOR)
+	$NameLabel.add_theme_constant_override("outline_size", NAME_HALO_SIZE)
 	if colonist:
 		$NameLabel.text = colonist.name
 
