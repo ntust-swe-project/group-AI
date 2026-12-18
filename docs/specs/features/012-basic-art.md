@@ -1,7 +1,7 @@
 ---
 feature: 012-basic-art
 owner: 組員 B
-status: approved         # draft | approved | done
+status: done             # draft | approved | done
 vision-refs: ["3.1", "3.3", "6"]
 ---
 
@@ -131,7 +131,7 @@ Owner：組員 B　日期：2026-12-15　結果：核准（2026-12-18 重簽）
 
 ## Gate B — merge 前
 
-PR：#__　Owner 自審日期：____　退回次數：__
+PR：#33　Owner 自審日期：2026-12-18　退回次數：0
 
 ## 驗收結果
 
