@@ -3,7 +3,8 @@ extends RefCounted
 
 ## The one UI style (feature 012, R9): opaque panels with a thin edge and round
 ## corners, flat buttons and palette text colours. The HUD sets it on each of
-## its top controls; it is not a project-wide theme.
+## its top controls, and the start, event and summary screens on themselves;
+## it is not a project-wide theme.
 
 const PANEL_RADIUS := 8
 const BUTTON_RADIUS := 6

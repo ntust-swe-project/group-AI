@@ -1,6 +1,6 @@
 extends GutTest
 
-# A5 and R9 of docs/specs/features/012-basic-art.md. Written by the agent (Q3).
+# A5, R9 and T5 of docs/specs/features/012-basic-art.md. Written by the agent (Q3).
 
 const MainScene := preload("res://scenes/main.tscn")
 ## The top HUD controls that must share one style (R9), by unique name.
@@ -152,6 +152,26 @@ func test_panels_and_buttons_are_opaque():
 	for state in ["normal", "hover", "pressed", "disabled"]:
 		var box: StyleBox = build.get_theme_stylebox(state)
 		assert_true(box is StyleBoxFlat and box.bg_color.a == 1.0, "button %s is opaque" % state)
+
+
+func test_the_overlay_panels_use_the_ui_style():
+	# T5 (I11): the start, event and summary screens, not only the HUD.
+	for panel_name in ["StartPanel", "EventPanel", "SummaryPanel"]:
+		var panel: Control = main.get_node("Overlay/" + panel_name)
+		assert_not_null(panel.theme, "%s has the UI style" % panel_name)
+		var buttons := panel.find_children("*", "Button", true, false)
+		var labels := panel.find_children("*", "Label", true, false)
+		assert_gt(buttons.size(), 0, "%s has a button" % panel_name)
+		assert_gt(labels.size(), 0, "%s has a label" % panel_name)
+		if buttons.is_empty() or labels.is_empty():
+			continue
+		var button: Button = buttons[0]
+		var box: StyleBox = button.get_theme_stylebox("normal")
+		assert_true(box is StyleBoxFlat and box.bg_color == Palette.BUTTON, "%s buttons are styled" % panel_name)
+		var label: Label = labels[0]
+		assert_eq(label.get_theme_color("font_color"), Palette.TEXT, "%s text uses the palette" % panel_name)
+	var event_box: StyleBox = main.get_node("Overlay/EventPanel/Panel").get_theme_stylebox("panel")
+	assert_true(event_box is StyleBoxFlat and event_box.bg_color == Palette.PANEL, "the event panel is opaque")
 
 
 func test_the_resource_bar_has_four_icons():

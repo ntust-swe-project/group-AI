@@ -20,6 +20,7 @@ var _event: Event
 
 
 func _ready() -> void:
+	theme = UiTheme.build()  # the HUD's style (feature 012, R9)
 	$Backdrop.color = Palette.faded(Palette.SCRIM, BACKDROP_ALPHA)
 	%ContinueButton.pressed.connect(_on_continue_pressed)
 	%BackButton.pressed.connect(_show_choices)
