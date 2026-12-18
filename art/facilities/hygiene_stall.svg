@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64">
+	<!-- Hygiene stall, 1x1: grey-blue stall with a toilet seen from above. -->
+	<rect x="4.5" y="4.5" width="55" height="55" rx="10" fill="#7b8aa3" stroke="#2d4563" stroke-width="4"/>
+	<rect x="18" y="11" width="28" height="12" rx="3" fill="#dfe7f2"/>
+	<ellipse cx="32" cy="38" rx="15" ry="17" fill="#f5f8fc"/>
+	<ellipse cx="32" cy="39" rx="8" ry="10" fill="#4f9fd0"/>
+</svg>

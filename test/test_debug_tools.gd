@@ -90,7 +90,7 @@ func test_add_materials_adds_one_hundred():
 	var before := _materials()
 	_press("AddMaterialsButton")
 	assert_eq(_materials(), before + 100)
-	assert_string_contains(hud.get_node("%ResourceLabel").text, "材料 %d" % (before + 100))
+	assert_string_contains(hud.get_node("%MaterialsLabel").text, "材料 %d" % (before + 100))
 
 
 # --- before the start and after the end ---

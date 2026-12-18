@@ -295,7 +295,7 @@ func test_pressing_repair_orders_it_and_the_resource_bar_shows_the_cost():
 	assert_true(fab.broken, "broken until a repairer is done (011 R1)")
 	assert_true(fab.repair_ordered)
 	assert_eq(main.stockpile.amount(Stockpile.Kind.MATERIALS), materials - 10)
-	assert_string_contains(hud.get_node("%ResourceLabel").text, "材料 %d" % (materials - 10))
+	assert_string_contains(hud.get_node("%MaterialsLabel").text, "材料 %d" % (materials - 10))
 
 
 func test_the_panel_lays_out_again_when_a_shown_facility_breaks():

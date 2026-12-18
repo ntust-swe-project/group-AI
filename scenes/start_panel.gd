@@ -6,8 +6,12 @@ extends Control
 
 signal start_requested
 
+const BACKDROP_ALPHA := 0.92
+
 
 func _ready() -> void:
+	theme = UiTheme.build()  # the HUD's style (feature 012, R9)
+	$Backdrop.color = Palette.faded(Palette.SCRIM, BACKDROP_ALPHA)
 	%StartButton.pressed.connect(_on_start_pressed)
 
 

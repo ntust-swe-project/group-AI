@@ -4,46 +4,52 @@
 [ext_resource type="PackedScene" path="res://scenes/assign_menu.tscn" id="2_menu"]
 [ext_resource type="PackedScene" path="res://scenes/context_menu.tscn" id="3_context"]
 [ext_resource type="PackedScene" path="res://scenes/build_menu.tscn" id="4_build"]
+[ext_resource type="Script" path="res://scenes/resource_icon.gd" id="5_icon"]
+[ext_resource type="Script" path="res://scenes/need_bars.gd" id="6_bars"]
 
 [node name="Hud" type="CanvasLayer"]
 script = ExtResource("1_hud")
 
-[node name="TimeBar" type="HBoxContainer" parent="."]
+[node name="TimeBarPanel" type="PanelContainer" parent="."]
+unique_name_in_owner = true
 offset_left = 24.0
 offset_top = 16.0
-offset_right = 1124.0
-offset_bottom = 56.0
+offset_right = 24.0
+offset_bottom = 16.0
+
+[node name="TimeBar" type="HBoxContainer" parent="TimeBarPanel"]
+layout_mode = 2
 theme_override_constants/separation = 12
 
-[node name="DayLabel" type="Label" parent="TimeBar"]
+[node name="DayLabel" type="Label" parent="TimeBarPanel/TimeBar"]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(200, 0)
 layout_mode = 2
 theme_override_font_sizes/font_size = 24
 text = "第 1 天 / 30"
 
-[node name="ClockLabel" type="Label" parent="TimeBar"]
+[node name="ClockLabel" type="Label" parent="TimeBarPanel/TimeBar"]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(80, 0)
 layout_mode = 2
 theme_override_font_sizes/font_size = 24
 text = "00:00"
 
-[node name="PauseButton" type="Button" parent="TimeBar"]
+[node name="PauseButton" type="Button" parent="TimeBarPanel/TimeBar"]
 unique_name_in_owner = true
 focus_mode = 0
 custom_minimum_size = Vector2(80, 0)
 layout_mode = 2
 text = "暫停"
 
-[node name="SlowerButton" type="Button" parent="TimeBar"]
+[node name="SlowerButton" type="Button" parent="TimeBarPanel/TimeBar"]
 unique_name_in_owner = true
 focus_mode = 0
 custom_minimum_size = Vector2(48, 0)
 layout_mode = 2
 text = "−"
 
-[node name="SpeedLabel" type="Label" parent="TimeBar"]
+[node name="SpeedLabel" type="Label" parent="TimeBarPanel/TimeBar"]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(56, 0)
 layout_mode = 2
@@ -51,20 +57,83 @@ theme_override_font_sizes/font_size = 20
 text = "1.0×"
 horizontal_alignment = 1
 
-[node name="FasterButton" type="Button" parent="TimeBar"]
+[node name="FasterButton" type="Button" parent="TimeBarPanel/TimeBar"]
 unique_name_in_owner = true
 focus_mode = 0
 custom_minimum_size = Vector2(48, 0)
 layout_mode = 2
 text = "+"
 
-[node name="ResourceLabel" type="Label" parent="TimeBar"]
+[node name="ResourceBar" type="HBoxContainer" parent="TimeBarPanel/TimeBar"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_constants/separation = 16
+
+[node name="FoodGroup" type="HBoxContainer" parent="TimeBarPanel/TimeBar/ResourceBar"]
+layout_mode = 2
+theme_override_constants/separation = 6
+
+[node name="FoodIcon" type="Control" parent="TimeBarPanel/TimeBar/ResourceBar/FoodGroup"]
+unique_name_in_owner = true
+layout_mode = 2
+script = ExtResource("5_icon")
+kind = 0
+
+[node name="FoodLabel" type="Label" parent="TimeBarPanel/TimeBar/ResourceBar/FoodGroup"]
 unique_name_in_owner = true
 layout_mode = 2
 theme_override_font_sizes/font_size = 20
-text = "食物 0　水 0　材料 0　發展 0"
+text = "食物 0"
 
-[node name="IntegrityLabel" type="Label" parent="TimeBar"]
+[node name="WaterGroup" type="HBoxContainer" parent="TimeBarPanel/TimeBar/ResourceBar"]
+layout_mode = 2
+theme_override_constants/separation = 6
+
+[node name="WaterIcon" type="Control" parent="TimeBarPanel/TimeBar/ResourceBar/WaterGroup"]
+unique_name_in_owner = true
+layout_mode = 2
+script = ExtResource("5_icon")
+kind = 1
+
+[node name="WaterLabel" type="Label" parent="TimeBarPanel/TimeBar/ResourceBar/WaterGroup"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_font_sizes/font_size = 20
+text = "水 0"
+
+[node name="MaterialsGroup" type="HBoxContainer" parent="TimeBarPanel/TimeBar/ResourceBar"]
+layout_mode = 2
+theme_override_constants/separation = 6
+
+[node name="MaterialsIcon" type="Control" parent="TimeBarPanel/TimeBar/ResourceBar/MaterialsGroup"]
+unique_name_in_owner = true
+layout_mode = 2
+script = ExtResource("5_icon")
+kind = 2
+
+[node name="MaterialsLabel" type="Label" parent="TimeBarPanel/TimeBar/ResourceBar/MaterialsGroup"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_font_sizes/font_size = 20
+text = "材料 0"
+
+[node name="DevelopmentGroup" type="HBoxContainer" parent="TimeBarPanel/TimeBar/ResourceBar"]
+layout_mode = 2
+theme_override_constants/separation = 6
+
+[node name="DevelopmentIcon" type="Control" parent="TimeBarPanel/TimeBar/ResourceBar/DevelopmentGroup"]
+unique_name_in_owner = true
+layout_mode = 2
+script = ExtResource("5_icon")
+kind = 3
+
+[node name="DevelopmentLabel" type="Label" parent="TimeBarPanel/TimeBar/ResourceBar/DevelopmentGroup"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_font_sizes/font_size = 20
+text = "發展 0"
+
+[node name="IntegrityLabel" type="Label" parent="TimeBarPanel/TimeBar"]
 unique_name_in_owner = true
 layout_mode = 2
 theme_override_font_sizes/font_size = 20
@@ -73,10 +142,14 @@ text = "完整度 100"
 [node name="InfoPanel" type="PanelContainer" parent="."]
 unique_name_in_owner = true
 visible = false
-offset_left = 1640.0
+anchors_preset = 1
+anchor_left = 1.0
+anchor_right = 1.0
+offset_left = -280.0
 offset_top = 16.0
-offset_right = 1896.0
+offset_right = -24.0
 offset_bottom = 96.0
+grow_horizontal = 0
 
 [node name="InfoBox" type="VBoxContainer" parent="InfoPanel"]
 layout_mode = 2
@@ -96,7 +169,6 @@ theme_override_font_sizes/font_size = 24
 unique_name_in_owner = true
 visible = false
 layout_mode = 2
-theme_override_colors/font_color = Color(1, 0.45, 0.4, 1)
 theme_override_font_sizes/font_size = 16
 text = "失能"
 
@@ -106,10 +178,21 @@ layout_mode = 2
 theme_override_font_sizes/font_size = 14
 text = "生理"
 
-[node name="InfoBody" type="Label" parent="InfoPanel/InfoBox"]
+[node name="InfoBodyRow" type="HBoxContainer" parent="InfoPanel/InfoBox"]
 unique_name_in_owner = true
 layout_mode = 2
+theme_override_constants/separation = 10
+
+[node name="InfoBody" type="Label" parent="InfoPanel/InfoBox/InfoBodyRow"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(64, 0)
+layout_mode = 2
 theme_override_font_sizes/font_size = 14
+
+[node name="InfoBodyBars" type="Control" parent="InfoPanel/InfoBox/InfoBodyRow"]
+unique_name_in_owner = true
+layout_mode = 2
+script = ExtResource("6_bars")
 
 [node name="InfoMindTitle" type="Label" parent="InfoPanel/InfoBox"]
 unique_name_in_owner = true
@@ -117,10 +200,21 @@ layout_mode = 2
 theme_override_font_sizes/font_size = 14
 text = "心理"
 
-[node name="InfoMind" type="Label" parent="InfoPanel/InfoBox"]
+[node name="InfoMindRow" type="HBoxContainer" parent="InfoPanel/InfoBox"]
 unique_name_in_owner = true
 layout_mode = 2
+theme_override_constants/separation = 10
+
+[node name="InfoMind" type="Label" parent="InfoPanel/InfoBox/InfoMindRow"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(64, 0)
+layout_mode = 2
 theme_override_font_sizes/font_size = 14
+
+[node name="InfoMindBars" type="Control" parent="InfoPanel/InfoBox/InfoMindRow"]
+unique_name_in_owner = true
+layout_mode = 2
+script = ExtResource("6_bars")
 
 [node name="InfoTasks" type="VBoxContainer" parent="InfoPanel/InfoBox"]
 unique_name_in_owner = true
@@ -184,43 +278,51 @@ focus_mode = 0
 layout_mode = 2
 text = "拆除"
 
-[node name="DebugBar" type="HBoxContainer" parent="."]
+[node name="DebugBarPanel" type="PanelContainer" parent="."]
+unique_name_in_owner = true
+anchors_preset = 2
+anchor_top = 1.0
+anchor_bottom = 1.0
 offset_left = 24.0
-offset_top = 1024.0
-offset_right = 864.0
-offset_bottom = 1064.0
+offset_top = -16.0
+offset_right = 24.0
+offset_bottom = -16.0
+grow_vertical = 0
+
+[node name="DebugBar" type="HBoxContainer" parent="DebugBarPanel"]
+layout_mode = 2
 theme_override_constants/separation = 12
 
-[node name="DebugLabel" type="Label" parent="DebugBar"]
+[node name="DebugLabel" type="Label" parent="DebugBarPanel/DebugBar"]
 layout_mode = 2
 theme_override_font_sizes/font_size = 14
 text = "除錯"
 
-[node name="NextDayButton" type="Button" parent="DebugBar"]
+[node name="NextDayButton" type="Button" parent="DebugBarPanel/DebugBar"]
 unique_name_in_owner = true
 focus_mode = 0
 layout_mode = 2
 text = "下一天"
 
-[node name="AddColonistButton" type="Button" parent="DebugBar"]
+[node name="AddColonistButton" type="Button" parent="DebugBarPanel/DebugBar"]
 unique_name_in_owner = true
 focus_mode = 0
 layout_mode = 2
 text = "加殖民者"
 
-[node name="InvincibleButton" type="Button" parent="DebugBar"]
+[node name="InvincibleButton" type="Button" parent="DebugBarPanel/DebugBar"]
 unique_name_in_owner = true
 focus_mode = 0
 layout_mode = 2
 text = "無敵：關"
 
-[node name="AddMaterialsButton" type="Button" parent="DebugBar"]
+[node name="AddMaterialsButton" type="Button" parent="DebugBarPanel/DebugBar"]
 unique_name_in_owner = true
 focus_mode = 0
 layout_mode = 2
 text = "材料 +100"
 
-[node name="TriggerEventButton" type="Button" parent="DebugBar"]
+[node name="TriggerEventButton" type="Button" parent="DebugBarPanel/DebugBar"]
 unique_name_in_owner = true
 focus_mode = 0
 layout_mode = 2

@@ -93,7 +93,7 @@ func test_cancel_repair_gives_ten_back_and_shows_broken_again():
 	_node("FacilityCancelRepair").pressed.emit()
 	assert_false(fab.repair_ordered)
 	assert_eq(main.stockpile.amount(MATERIALS), materials)
-	assert_string_contains(_node("ResourceLabel").text, "材料 %d" % materials)
+	assert_string_contains(_node("MaterialsLabel").text, "材料 %d" % materials)
 	assert_eq(_node("FacilityState").text, "故障")
 	assert_true(_node("FacilityRepair").visible)
 	assert_false((_node("FacilityRepair") as Button).disabled)

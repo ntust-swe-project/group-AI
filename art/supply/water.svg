@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64">
+	<!-- Water supply point: a round pad with a glass of water. -->
+	<circle cx="32" cy="32" r="27" fill="#123047" stroke="#08708f" stroke-width="4"/>
+	<path d="M19 14H45L41 50H23Z" fill="#dff3ff"/>
+	<path d="M21 26H43L40.5 47H23.5Z" fill="#3aa0e0"/>
+</svg>

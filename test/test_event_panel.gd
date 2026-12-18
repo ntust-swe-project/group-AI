@@ -125,7 +125,7 @@ func test_the_pod_haul_shows_on_the_hud():
 	_show(_sure_pod())
 	_choice("派人").pressed.emit()
 	_target(main.colony.colonists[0].name).pressed.emit()
-	assert_string_contains(hud.get_node("%ResourceLabel").text, "材料 40")
+	assert_string_contains(hud.get_node("%MaterialsLabel").text, "材料 40")
 
 
 # --- A10: picking who goes for the pod (R7, R12) ---

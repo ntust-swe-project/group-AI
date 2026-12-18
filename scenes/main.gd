@@ -219,15 +219,15 @@ func _unhandled_input(event: InputEvent) -> void:
 	var colonist := colonist_at(map_point)
 	var facility := construction.at(_cell_at(map_point))
 	if colonist:
-		_selected_id = colonist.id
+		_select(colonist.id)
 		hud.show_colonist(colonist, wanderers[colonist.id].tasks)
 		station_map.highlight(wanderers[colonist.id].tasks)
 	elif facility:
-		_selected_id = -1
+		_select(-1)
 		hud.show_facility(facility.id)
 		station_map.highlight(null)
 	else:
-		_selected_id = -1
+		_select(-1)
 		hud.hide_info()
 		station_map.highlight(null)
 	get_viewport().set_input_as_handled()
@@ -253,9 +253,18 @@ func _show_colonist(colonist: Colonist) -> void:
 	care.register(colonist, walker)
 	var view := ColonistView.instantiate()
 	view.colonist = colonist
+	view.walker = walker
 	view.position = station_map.cell_to_pixel(walker.position())
 	station_map.add_child(view)
 	_views[colonist.id] = view
+
+
+## The colonist shown in the info panel, or -1 for none. Only their view has
+## the selection ring (feature 012, R7).
+func _select(id: int) -> void:
+	_selected_id = id
+	for view_id in _views:
+		_views[view_id].selected = view_id == id
 
 
 ## A colonist died (feature 003, R9): take their dot off the map, close the
@@ -270,7 +279,7 @@ func _forget_colonist(id: int) -> void:
 	station_map.remove_child(view)  # out of the tree now, not at the end of the frame
 	view.queue_free()
 	if id == _selected_id:
-		_selected_id = -1
+		_select(-1)
 		hud.hide_info()
 		station_map.highlight(null)
 
@@ -372,6 +381,7 @@ func placing_kind() -> int:
 
 func _start_placing(kind: FacilityCatalog.Kind) -> void:
 	_close_menus()
+	_select(-1)  # the info panel closes, so nobody stays selected (012 R7)
 	hud.hide_info()
 	station_map.highlight(null)
 	_placing = kind

@@ -6,8 +6,12 @@ extends Control
 
 signal play_again_requested
 
+const BACKDROP_ALPHA := 0.85
+
 
 func _ready() -> void:
+	theme = UiTheme.build()  # the HUD's style (feature 012, R9)
+	$Backdrop.color = Palette.faded(Palette.SCRIM, BACKDROP_ALPHA)
 	%PlayAgainButton.pressed.connect(play_again_requested.emit)
 
 
