@@ -68,12 +68,12 @@ func test_skipping_day_three_brings_its_waves_and_marks_them_red():
 	assert_eq(main.station.integrity, 100, "no waves on days 1 and 2")
 	_next_day()
 	assert_eq(main.clock.day, 4)
-	assert_eq(main.station.integrity, 100 - 3 * 2)
+	assert_eq(main.station.integrity, 100 - Crisis.WAVES_PER_DAY * 2)
 	var marks: Array = main.station_map.impacts()
-	assert_eq(marks.size(), 3)
+	assert_eq(marks.size(), Crisis.WAVES_PER_DAY)
 	for mark in marks:
 		assert_false(mark.blocked)
-		assert_true(mark.rect.size.x <= 4 and mark.rect.size.y <= 4)
+		assert_true(mark.rect.size.x <= 3 and mark.rect.size.y <= 3)
 
 
 func test_a_built_shield_takes_a_wave_and_its_mark_is_blue():
@@ -89,7 +89,7 @@ func test_a_built_shield_takes_a_wave_and_its_mark_is_blue():
 	_next_day()
 	_next_day()
 	_next_day()
-	assert_eq(main.station.integrity, 100 - 2 * 2, "the first wave of day 3 was taken")
+	assert_eq(main.station.integrity, 100 - (Crisis.WAVES_PER_DAY - 1) * 2, "the first wave of day 3 was taken")
 	assert_null(main.construction.find(shield.id), "the shield is used up")
 	var blocked: Array = main.station_map.impacts().filter(func(m): return m.blocked)
 	assert_eq(blocked.size(), 1)
@@ -201,7 +201,7 @@ func test_surviving_day_thirty_is_a_win():
 	gut.simulate(main, 1, 0.1)
 	assert_true(main.summary.won)
 	assert_eq(summary_panel.get_node("%Headline").text, "勝利：撐過 30 天")
-	assert_eq(main.station.integrity, 100 - 3 * 10 * 2, "day 30's waves came before the win was judged")
+	assert_eq(main.station.integrity, 100 - Crisis.WAVES_PER_DAY * 10 * 2, "day 30's waves came before the win was judged")
 
 
 func test_play_again_asks_for_a_new_run():

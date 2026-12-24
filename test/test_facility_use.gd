@@ -236,7 +236,7 @@ func test_waiting_in_line_is_work():
 
 func test_a_user_called_away_lets_the_next_one_in():
 	var stall := _two_at_one_stall()
-	var order := board.create(ann.id, Vector2i(11, 4), 4)
+	var order := board.create(ann.id, Vector2i(11, 4), 5)  # above supply's 4 (023 R5)
 	assert_same(walkers[ann.id].tasks.current, order)
 	_advance(0.0)
 	assert_eq(use.user_of(stall.id), bob.id)

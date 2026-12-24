@@ -3,6 +3,7 @@ extends GutTest
 # A1, A5 and A6 of docs/specs/features/005-resources.md: what facilities cost
 # (R7), and the development level (R9).
 
+const Stock005 := preload("res://test/stock_005.gd")
 const STALL := FacilityCatalog.Kind.HYGIENE_STALL
 const POD := FacilityCatalog.Kind.SLEEP_POD
 const BAY := FacilityCatalog.Kind.HYDROPONICS_BAY
@@ -22,7 +23,7 @@ func before_each():
 	grid = StationGrid.new(Vector2i(14, 6))
 	grid.add_room_rect(Rect2i(1, 1, 12, 4))
 	board = AssignmentBoard.new(grid)
-	stock = Stockpile.new()
+	stock = Stock005.pin(Stockpile.new())  # 6 food, 8 water, 30 materials (005 Q1)
 	construction = Construction.new(grid, board, stock)
 	walkers = {}
 	_add(1, Vector2i(1, 4))  # the builder

@@ -7,6 +7,7 @@ extends GutTest
 # mended gives its integrity back (R8). The toolbar side of A5 is in
 # test_facility_tool.
 
+const Stock005 := preload("res://test/stock_005.gd")
 const BAY := FacilityCatalog.Kind.HYDROPONICS_BAY
 const STALL := FacilityCatalog.Kind.HYGIENE_STALL
 const POD := FacilityCatalog.Kind.SLEEP_POD
@@ -30,7 +31,7 @@ var walkers := {}  # colonist id -> Wanderer
 # adds them.
 func before_each():
 	colony = Colony.new()  # three colonists
-	stock = Stockpile.new()  # 30 materials
+	stock = Stock005.pin(Stockpile.new())  # 6 food, 8 water, 30 materials (005 Q1)
 	station = Station.new()
 	grid = StationGrid.new(Vector2i(18, 8))
 	grid.add_room_rect(Rect2i(1, 1, 16, 6))

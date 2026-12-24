@@ -37,7 +37,7 @@ func test_invincible_waves_still_come_and_are_marked_but_cost_nothing():
 	_skip_through_day_three()
 	assert_eq(main.clock.day, 4)
 	assert_eq(main.station.integrity, 100)
-	assert_eq(main.station_map.impacts().size(), 3)
+	assert_eq(main.station_map.impacts().size(), Crisis.WAVES_PER_DAY)
 
 
 func test_invincible_still_uses_up_a_shield():
@@ -69,7 +69,7 @@ func test_turning_invincible_off_lets_waves_cost_again():
 	_press("InvincibleButton")
 	assert_eq(hud.get_node("%InvincibleButton").text, "無敵：關")
 	_skip_through_day_three()
-	assert_eq(main.station.integrity, 100 - 3 * 2)
+	assert_eq(main.station.integrity, 100 - Crisis.WAVES_PER_DAY * 2)
 
 
 func test_invincible_lets_skipping_reach_a_win():

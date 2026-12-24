@@ -4,6 +4,7 @@ extends GutTest
 # facility (R1) is a job dispatched like building (R2) that a repairer works
 # off beside the facility (R3).
 
+const Stock005 := preload("res://test/stock_005.gd")
 const MATERIALS := Stockpile.Kind.MATERIALS
 const FOOD := Stockpile.Kind.FOOD
 const BAY := FacilityCatalog.Kind.HYDROPONICS_BAY
@@ -19,7 +20,7 @@ var walkers := {}  # colonist id -> Wanderer
 
 func before_each():
 	colony = Colony.new()  # three colonists
-	stock = Stockpile.new()  # 30 materials
+	stock = Stock005.pin(Stockpile.new())  # 6 food, 8 water, 30 materials (005 Q1)
 	# One open room, cells 1..16 x 1..6; the colonists stand at (1..3, 6).
 	grid = StationGrid.new(Vector2i(18, 8))
 	grid.add_room_rect(Rect2i(1, 1, 16, 6))

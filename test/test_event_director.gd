@@ -91,16 +91,31 @@ func test_skipping_before_any_frame_of_the_day_still_drops_it():
 
 
 # 009 A1: resource and negative events share the one slot, with even odds.
-func test_a_pick_is_one_of_the_events_that_can_happen_with_even_odds():
-	var titles := _all(RandomNumberGenerator.new()).map(func(e: Event) -> String: return e.title)
+func test_a_pick_is_half_positive_half_negative_then_even_within_a_side():
+	var all := _all(RandomNumberGenerator.new())
+	var titles := all.map(func(e: Event) -> String: return e.title)
 	assert_eq(titles.size(), 6, "two resource and four negative events")
 	var counts := {}
+	var negatives := 0
 	for i in 6000:
 		var event := director.pick()
 		assert_true(event.title in titles, event.title)
 		counts[event.title] = counts.get(event.title, 0) + 1
-	for title in titles:
-		assert_almost_eq(counts.get(title, 0) / 6000.0, 1.0 / titles.size(), 0.03, title)
+		if event.category == Event.Category.NEGATIVE:
+			negatives += 1
+	assert_almost_eq(negatives / 6000.0, 0.5, 0.03, "023: half of the events are negative")
+	for event in all:
+		var share := 0.5 / (4 if event.category == Event.Category.NEGATIVE else 2)
+		assert_almost_eq(counts.get(event.title, 0) / 6000.0, share, 0.03, event.title)
+
+
+func test_with_only_one_side_possible_it_is_picked_from_that_side():
+	var only_negative := EventDirector.new(func(r: RandomNumberGenerator) -> Array[Event]:
+		return _all(r).filter(func(e: Event) -> bool: return e.category == Event.Category.NEGATIVE))
+	for i in 50:
+		assert_eq(only_negative.pick().category, Event.Category.NEGATIVE)
+	var nothing := EventDirector.new(func(_r: RandomNumberGenerator) -> Array[Event]: return [] as Array[Event])
+	assert_null(nothing.pick())
 
 
 func test_resolve_uses_the_director_dice():

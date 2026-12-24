@@ -203,11 +203,11 @@ func test_the_producer_does_not_stand_on_another_facility():
 
 # --- A3: output ---
 
-func test_thirty_seconds_of_work_make_one_unit():
+func test_ten_seconds_of_work_make_one_unit():
 	_add(1, Vector2i(7, 3))
 	var bay := _built(BAY, Vector2i(8, 3))
 	production.assign_producers()
-	assert_almost_eq(UNIT, 30.0, 0.001)
+	assert_almost_eq(UNIT, 10.0, 0.001)  # 023 R1 (was 30 s, 005 Q3)
 	var food := stock.amount(Stockpile.Kind.FOOD)
 	_run(UNIT - 1.0)
 	assert_eq(stock.amount(Stockpile.Kind.FOOD), food)
@@ -235,7 +235,7 @@ func test_each_product_goes_to_its_own_stock():
 	var before := {}
 	for kind in Stockpile.Kind.values():
 		before[kind] = stock.amount(kind)
-	_run(UNIT + 20.0)
+	_run(UNIT + 10.0)
 	for kind in Stockpile.Kind.values():
 		assert_eq(stock.amount(kind), before[kind] + 1, "kind %d" % kind)
 
@@ -276,10 +276,10 @@ func test_progress_is_kept_when_the_producer_leaves_and_comes_back():
 	assert_eq(production.producer_of(bay.id), 1)
 	# Nothing was lost while away: units made plus progress are still `kept`.
 	var done := float(stock.amount(Stockpile.Kind.FOOD) - food_before) + production.progress_of(bay.id)
-	assert_almost_eq(done, kept, 0.02)
+	assert_almost_eq(done, kept, 0.6 / UNIT)  # the arriving 0.5 s tick may already work
 	_run(10.0)  # exactly 10 more seconds of work
 	var total := float(stock.amount(Stockpile.Kind.FOOD) - food_before) + production.progress_of(bay.id)
-	assert_almost_eq(total, kept + 10.0 / UNIT, 0.02)
+	assert_almost_eq(total, kept + 10.0 / UNIT, 0.6 / UNIT)
 
 
 # --- A4: priority, preemption, pause ---

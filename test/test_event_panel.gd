@@ -4,6 +4,7 @@ extends GutTest
 # stands still while an event is on screen (R3, R4), a newcomer joins the map
 # (R6), the order with meteors (R8) and the debug button (R9).
 
+const Stock005 := preload("res://test/stock_005.gd")
 const MainScene := preload("res://scenes/main.tscn")
 const DAY := DayClock.SECONDS_PER_DAY
 
@@ -14,6 +15,7 @@ var panel: Control
 
 func before_each():
 	main = add_child_autofree(MainScene.instantiate())
+	Stock005.pin(main.stockpile)  # 6 food, 8 water, 30 materials (005 Q1)
 	hud = main.get_node("Hud")
 	panel = main.get_node("Overlay/EventPanel")
 

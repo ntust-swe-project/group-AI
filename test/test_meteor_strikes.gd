@@ -55,11 +55,11 @@ func test_no_big_meteor_until_the_first_wave_lands_then_one_that_same_frame():
 
 func test_each_big_meteor_flies_from_above_the_screen_onto_its_square():
 	_skip_days_one_and_two()
-	main._on_next_day_requested()  # day 3's three waves, one meteor each
+	main._on_next_day_requested()  # day 3's waves, one meteor each
 	var marks: Array = map.impacts()
 	var strikes := _strikes()
 	assert_eq(strikes.size(), marks.size())
-	assert_eq(strikes.size(), 3)
+	assert_eq(strikes.size(), Crisis.WAVES_PER_DAY)
 	for i in strikes.size():
 		assert_eq(strikes[i].target, _landing_of(marks[i].rect), "ends on its landing cell")
 		var start_on_screen: Vector2 = map.get_global_transform() * strikes[i].start

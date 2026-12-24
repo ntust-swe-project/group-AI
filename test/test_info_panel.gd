@@ -228,7 +228,7 @@ func test_supply_work_is_listed_by_name():
 	_click(main.station_map.cell_to_pixel(main.wanderers[c.id].position()))
 	gut.simulate(main, 1, 0.0)
 	var text := _tasks_text()
-	assert_string_contains(text, "前往水補給站 · 優先度 3")
+	assert_string_contains(text, "前往水補給站 · 優先度 4")
 	var water: Vector2i = main.points.cell_for(&"thirst")
 	assert_false(text.contains("(%d, %d)" % [water.x, water.y]), "no cell for supply work")
 	await get_tree().process_frame  # let the old task rows free before GUT counts orphans
