@@ -86,7 +86,7 @@ vision-refs: []
 
 ### Tasks
 
-- [ ] **T1** — `debug_tools_on`、`set_debug_tools`、`_ready` 接上；`test_debug_switch.gd`；001、007、008 changelog ／ 驗收：A1、A2
+- [x] **T1** — `debug_tools_on`、`set_debug_tools`、`_ready` 接上；`test_debug_switch.gd`；001、007、008 changelog ／ 驗收：A1、A2
 
 ## Gate A — 實作前核准
 
