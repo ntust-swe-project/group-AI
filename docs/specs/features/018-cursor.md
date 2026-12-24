@@ -1,7 +1,7 @@
 ---
 feature: 018-cursor
 owner: 組員 A
-status: approved         # draft | approved | done
+status: done         # draft | approved | done
 vision-refs: ["4.4"]
 ---
 
@@ -113,6 +113,7 @@ PR：#__　Owner 自審日期：____　退回次數：__
 | --- | --- | --- |
 | A1–A3 | ✅ | GUT 853/853；S3 Verifier 在乾淨 worktree 跑兩次全過，並以實機視窗確認游標設定沒有錯誤、熱點像素落在白色尖端；其指出退出時游標貼圖沒釋放而印出錯誤，已修正 |
 | A4 | ✅ | S3 Verifier 逐位元組比對 8 張圖與 Kenney 原檔 |
+| A5 | ✅ | 組員 A 手動驗收（2026-12-24） |
 
 ## Changelog
 
