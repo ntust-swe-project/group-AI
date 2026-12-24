@@ -57,7 +57,7 @@ func test_the_start_screen_keeps_its_words_above_the_dome():
 		assert_true(main.get_viewport_rect().encloses(rect), "%s is on screen: %s" % [label.name, rect])
 		assert_lte(rect.end.y, HEADING_BOTTOM_LIMIT, "%s is above the dome" % label.name)
 		assert_eq(label.horizontal_alignment, HORIZONTAL_ALIGNMENT_CENTER)
-		assert_almost_eq(rect.get_center().x, main.get_viewport_rect().get_center().x, 20.0, "in the middle")
+		assert_almost_eq(rect.get_center().x, main.get_viewport_rect().get_center().x, 1.0, "in the middle")
 
 
 func test_the_start_screen_words_stand_out_from_the_picture():

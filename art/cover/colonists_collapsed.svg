@@ -226,7 +226,7 @@
 <circle cx="1258" cy="979" r="1.2" fill="#c9d6f0" opacity="0.71"/>
 <path d="M1210 130L1212.0 138.0L1220 140L1212.0 142.0L1210 150L1208.0 142.0L1200 140L1208.0 138.0Z" fill="#e8f4fa" opacity="0.6"/>
 <path d="M120 291L121.8 298.2L129 300L121.8 301.8L120 309L118.2 301.8L111 300L118.2 298.2Z" fill="#e8f4fa" opacity="0.6"/>
-<circle cx="220" cy="230" r="112" fill="#a8bad0"/><circle cx="264" cy="206" r="104" fill="#0c1020"/>
+<path d="M207.5 118.7A112 112 0 1 0 306.8 300.8A104 104 0 0 1 207.5 118.7Z" fill="#a8bad0"/>
 <g transform="translate(-350 0)">
 <path d="M570 850A390 390 0 0 1 1350 850Z" fill="url(#dim)"/><g stroke="#ffffff" stroke-width="3" opacity="0.2" fill="none"><path d="M830 850A130 390 0 0 1 1090 850"/><path d="M700 850A260 390 0 0 1 1220 850"/><path d="M698 560H1222"/><path d="M604 690H1316"/></g><path d="M571 836H1349V850H570Z" fill="#a8bad0"/>
 <circle cx="960" cy="596" r="240" fill="url(#alarm)"/>
