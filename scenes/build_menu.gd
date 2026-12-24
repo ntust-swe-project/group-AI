@@ -24,6 +24,10 @@ var _kind_buttons := {}  # FacilityCatalog.Kind -> Button, for the list now show
 
 func _ready() -> void:
 	texture_filter = TEXTURE_FILTER_LINEAR_WITH_MIPMAPS  # the 64 px-per-cell images are shown much smaller
+	# Feature 019, R3: 建造 stays held down while the menu is open, in the
+	# chosen-tool look. Pressing it still just calls toggle().
+	%BuildButton.toggle_mode = true
+	%BuildButton.theme_type_variation = UiTheme.TOOL_BUTTON
 	%BuildButton.pressed.connect(toggle)
 	for category in FacilityCatalog.CATEGORIES:
 		var button := _make_button(category)
@@ -37,6 +41,7 @@ func toggle() -> void:
 		close()
 	else:
 		%CategoryList.visible = true
+		_show_open()
 		opened.emit()
 
 
@@ -48,6 +53,7 @@ func _process(_delta: float) -> void:
 func close() -> void:
 	%CategoryList.visible = false
 	%KindList.visible = false
+	_show_open()
 
 
 func open_category(category: String) -> void:
@@ -94,3 +100,8 @@ func _make_button(text: String) -> Button:
 	button.custom_minimum_size = BUTTON_SIZE
 	button.focus_mode = Control.FOCUS_NONE
 	return button
+
+
+## 019 R3: 建造 looks held down exactly while the menu is open.
+func _show_open() -> void:
+	%BuildButton.set_pressed_no_signal(%CategoryList.visible)

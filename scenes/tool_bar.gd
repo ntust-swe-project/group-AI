@@ -1,7 +1,7 @@
 extends PanelContainer
 
-## The toolbar at the bottom centre (feature 013, R1): 拆除, 取消藍圖, 修理,
-## 取消修理 and 優先度 with its 1-5 picker. The HUD puts 建造 in front of
+## The toolbar at the bottom centre (feature 013, R1): 拆除, 取消, 修理 and
+## 優先度 with its 1-5 picker (019 R7: one 取消 for blueprints and repairs). The HUD puts 建造 in front of
 ## them (R8). At most one tool is chosen;
 ## pressing it again lets go of it. What a tool does is FacilityTool's.
 
@@ -12,9 +12,8 @@ const Tool := FacilityTool.Tool
 ## Button text, left to right.
 const LABELS := {
 	Tool.DEMOLISH: "拆除",
-	Tool.CANCEL: "取消藍圖",
+	Tool.CANCEL: "取消",
 	Tool.REPAIR: "修理",
-	Tool.CANCEL_REPAIR: "取消修理",
 	Tool.PRIORITY: "優先度",
 }
 
@@ -33,6 +32,7 @@ func _ready() -> void:
 		var button := Button.new()
 		button.text = LABELS[tool]
 		button.toggle_mode = true
+		button.theme_type_variation = UiTheme.TOOL_BUTTON  # 019 R3: the chosen one is lit
 		button.button_group = _group
 		button.focus_mode = Control.FOCUS_NONE
 		button.toggled.connect(func(_on: bool): tool_changed.emit(current()))

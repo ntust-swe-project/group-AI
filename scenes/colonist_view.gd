@@ -39,6 +39,7 @@ var _drawn_mark := Mark.NONE
 
 func _ready() -> void:
 	add_to_group("colonist_views")
+	$NameLabel.add_theme_font_override("font", UiTheme.font())  # feature 019, R4
 	$NameLabel.add_theme_color_override("font_color", Palette.NAME)
 	$NameLabel.add_theme_color_override("font_outline_color", Palette.FLOOR)
 	$NameLabel.add_theme_constant_override("outline_size", NAME_HALO_SIZE)
