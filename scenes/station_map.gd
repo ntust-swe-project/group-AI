@@ -366,7 +366,7 @@ func _mark(task: Assignment, is_current: bool) -> Dictionary:
 
 ## Solid frame for the task being done, dashed for queued ones, priority in the corner.
 func _draw_markers() -> void:
-	var font := ThemeDB.fallback_font
+	var font := UiTheme.font()  # feature 019, R4
 	_draw_facilities()
 	_draw_impacts()
 	_draw_ghost()

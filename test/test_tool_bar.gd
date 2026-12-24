@@ -80,7 +80,7 @@ func _built_stalls(count: int) -> Array[Facility]:
 # --- R1: choosing and leaving ---
 
 func test_the_toolbar_has_the_five_tools_and_priority_three():
-	for tool in [Tool.DEMOLISH, Tool.CANCEL, Tool.REPAIR, Tool.CANCEL_REPAIR, Tool.PRIORITY]:
+	for tool in [Tool.DEMOLISH, Tool.CANCEL, Tool.REPAIR, Tool.PRIORITY]:
 		assert_true(bar.button_of(tool).toggle_mode)
 	assert_eq(bar.priority(), 3)
 	assert_eq(main.current_tool(), FacilityTool.NONE)

@@ -11,18 +11,15 @@ const TOOLS := {
 	FacilityTool.Tool.DEMOLISH: preload("res://ui/cursors/tool_pickaxe.png"),
 	FacilityTool.Tool.CANCEL: preload("res://ui/cursors/cross_large.png"),
 	FacilityTool.Tool.REPAIR: preload("res://ui/cursors/tool_wrench.png"),
-	FacilityTool.Tool.CANCEL_REPAIR: preload("res://ui/cursors/cursor_disabled.png"),
 	FacilityTool.Tool.PRIORITY: preload("res://ui/cursors/mark_exclamation.png"),
 }
 const CENTRE := Vector2(32, 32)
 
 ## R4: arrows and the hand point with their tip, measured as the first white
 ## pixel inside the outline; tool pictures act on the cell under their middle.
-## cursor_disabled is an arrow with a sign, so it points with its tip too.
 static var HOTSPOTS := {
 	ARROW: Vector2(10, 10),
 	HAND: Vector2(18, 9),
-	TOOLS[FacilityTool.Tool.CANCEL_REPAIR]: Vector2(6, 7),
 }
 
 static var _current: Texture2D = null

@@ -92,24 +92,36 @@ const TOOL := Color("#b8c4d6")
 ## The "z" on a sleeping colonist's badge.
 const SLEEP_Z := Color("#cfc6ff")
 ## UI panel background.
-const PANEL := Color("#1a2230")
+const PANEL := Color("#0e1a2b")
 ## Dims the game behind a full-screen panel (events, start, summary); each
 ## panel picks how see-through.
 const SCRIM := Color("#0d0f17")
 ## No colour at all.
 const CLEAR := Color(0.0, 0.0, 0.0, 0.0)
-## UI panel border, and the empty track behind a need bar.
-const PANEL_EDGE := Color("#36435a")
+## UI panel border.
+const PANEL_EDGE := Color("#2f6680")
 ## UI text.
-const TEXT := Color("#eef2f8")
+const TEXT := Color("#e8f4fa")
 ## UI text on a disabled button: dimmer, still readable.
-const TEXT_DIM := Color("#8b96a8")
+const TEXT_DIM := Color("#8ea6b6")
 ## Button background.
-const BUTTON := Color("#2a3547")
+const BUTTON := Color("#16283d")
 ## Button background under the mouse.
-const BUTTON_HOVER := Color("#3a4964")
+const BUTTON_HOVER := Color("#1f3b57")
 ## Button background while pressed.
-const BUTTON_PRESSED := Color("#202a39")
+const BUTTON_PRESSED := Color("#0b1624")
+## Feature 019 (R1, R3, I1): the console's cyan accent, on the chosen tool,
+## the main buttons, the title line and a button under the mouse.
+const ACCENT := Color("#3fd0e8")
+## The accent a little lighter, under the mouse.
+const ACCENT_HOVER := Color("#7fe2f2")
+## Dark text on the accent.
+const ACCENT_TEXT := Color("#05202a")
+## The empty track behind a need bar (019: no longer the panel border, which
+## became too light for the green and red bars).
+const BAR_TRACK := Color("#26405a")
+## Edge of a button at rest.
+const BUTTON_EDGE := Color("#2a4f68")
 ## Resource bar icons (R9): food bowl, water drop, materials crate, development arrow.
 const ICON_FOOD := Color("#f0a35e")
 const ICON_WATER := Color("#6cc4ff")
@@ -131,6 +143,8 @@ const TEXT_PAIRS := [
 	[TEXT, BUTTON_HOVER],
 	[TEXT, BUTTON_PRESSED],
 	[TEXT_DIM, PANEL],
+	[ACCENT_TEXT, ACCENT],
+	[ACCENT_TEXT, ACCENT_HOVER],
 	[MARK, FLOOR],
 	[NAME, FLOOR],
 ]
@@ -157,12 +171,13 @@ const ICON_PAIRS := [
 	[SKIN_DOWN, OUTLINE],
 	[OK, PANEL],
 	[WARNING, PANEL],
-	[OK, PANEL_EDGE],
-	[WARNING, PANEL_EDGE],
+	[OK, BAR_TRACK],
+	[WARNING, BAR_TRACK],
 	[ICON_FOOD, PANEL],
 	[ICON_WATER, PANEL],
 	[ICON_MATERIALS, PANEL],
 	[ICON_DEVELOPMENT, PANEL],
+	[ACCENT, PANEL],
 ]
 
 

@@ -10,7 +10,7 @@
 | `hand_point.png` | 指到按鈕 |
 | `tool_hammer.png` | 放置設施 |
 | `tool_pickaxe.png` | 拆除 |
-| `cross_large.png` | 取消藍圖 |
+| `cross_large.png` | 取消（藍圖與修理，feature 019） |
 | `tool_wrench.png` | 修理 |
-| `cursor_disabled.png` | 取消修理 |
+| `cursor_disabled.png` | 未使用（原為取消修理，feature 019 把兩個取消合一） |
 | `mark_exclamation.png` | 優先度 |
