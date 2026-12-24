@@ -8,5 +8,6 @@
   "should_exit": true,
   "log_level": 1,
   "ignore_pause": true,
+  "pre_run_script": "res://test/hooks/pre_run.gd",
   "post_run_script": "res://test/hooks/post_run.gd"
 }

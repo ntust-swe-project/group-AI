@@ -7,6 +7,8 @@ const ColonistView := preload("res://scenes/colonist_view.tscn")
 const DEBUG_MATERIALS := 100  # what 材料 +100 adds (feature 007, R14)
 
 var clock := DayClock.new()
+## The player's settings (feature 016), read when the scene loads, so again on 再玩一次.
+var settings := GameSettings.load_from()
 var grid := StationGrid.make_hall()
 var colony := Colony.new()
 var wanderers := {}  # colonist id -> Wanderer
@@ -44,6 +46,7 @@ var _event: Event  # the event on screen until a choice is made (feature 008)
 @onready var build_menu: Control = $Hud/%BuildMenu
 @onready var tool_bar: Control = $Hud/%ToolBar
 @onready var start_panel: Control = $Overlay/StartPanel
+@onready var settings_panel: Control = $Overlay/SettingsPanel
 @onready var summary_panel: Control = $Overlay/SummaryPanel
 @onready var event_panel: Control = $Overlay/EventPanel
 
@@ -68,6 +71,10 @@ func _ready() -> void:
 	hud.invincible_toggle_requested.connect(_on_invincible_toggle_requested)
 	hud.add_materials_requested.connect(_on_add_materials_requested)
 	start_panel.start_requested.connect(start_game)
+	start_panel.settings_requested.connect(func(): settings_panel.open(settings))
+	start_panel.quit_requested.connect(quit)
+	summary_panel.quit_requested.connect(quit)
+	SettingsApply.apply_once(settings)
 	summary_panel.play_again_requested.connect(func(): get_tree().reload_current_scene())
 	event_panel.choice_picked.connect(_on_event_choice_picked)
 	hud.trigger_event_requested.connect(_on_trigger_event_requested)
@@ -150,7 +157,13 @@ func _on_trigger_event_requested() -> void:
 ## Starts day 1 (feature 007, R1).
 func start_game() -> void:
 	_started = true
+	clock.speed = settings.start_speed  # feature 016, R7
 	start_panel.hide()
+
+
+## 退出 on the start and summary screens (feature 016, R3).
+func quit() -> void:
+	get_tree().quit()
 
 
 func has_started() -> bool:

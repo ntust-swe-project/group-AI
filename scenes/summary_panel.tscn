@@ -75,3 +75,12 @@ layout_mode = 2
 size_flags_horizontal = 4
 theme_override_font_sizes/font_size = 24
 text = "再玩一次"
+
+[node name="QuitButton" type="Button" parent="Panel/Box"]
+unique_name_in_owner = true
+focus_mode = 0
+custom_minimum_size = Vector2(200, 48)
+layout_mode = 2
+size_flags_horizontal = 4
+theme_override_font_sizes/font_size = 24
+text = "退出"
