@@ -53,7 +53,7 @@ func test_every_cursor_is_64_px():
 
 
 func test_arrows_point_with_their_tip():
-	for image: Texture2D in [Cursors.ARROW, Cursors.HAND, Cursors.TOOLS[FacilityTool.Tool.CANCEL_REPAIR]]:
+	for image: Texture2D in [Cursors.ARROW, Cursors.HAND]:
 		var spot := Cursors.hotspot_of(image)
 		assert_lt(spot.x + spot.y, 30.0, "%s: near the top left" % image.resource_path)
 		var pixel: Color = image.get_image().get_pixelv(Vector2i(spot))
@@ -102,7 +102,7 @@ func test_each_tool_shows_its_picture_and_leaving_it_the_arrow():
 	main.start_game()
 	var expected := {
 		FacilityTool.Tool.DEMOLISH: "tool_pickaxe", FacilityTool.Tool.CANCEL: "cross_large",
-		FacilityTool.Tool.REPAIR: "tool_wrench", FacilityTool.Tool.CANCEL_REPAIR: "cursor_disabled",
+		FacilityTool.Tool.REPAIR: "tool_wrench",
 		FacilityTool.Tool.PRIORITY: "mark_exclamation",
 	}
 	for tool in expected:

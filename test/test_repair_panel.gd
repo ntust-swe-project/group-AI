@@ -1,7 +1,7 @@
 extends GutTest
 
 # A5 of docs/specs/features/011-repair.md (wiring): the facility panel while a
-# facility is broken, under repair and repaired; the repair priority; 取消修理;
+# facility is broken, under repair and repaired; the repair priority; 取消 (was 取消修理, feature 019);
 # the repair job in a colonist's list; main handing out repairers (R2, R4, R5).
 # Feature 013, R5: ordering, cancelling and the priority are the toolbar's;
 # the panel shows the state and 「優先度 N」 as text.
@@ -94,7 +94,7 @@ func test_cancel_repair_gives_ten_back_and_shows_broken_again():
 	var fab := _broken_fabricator()
 	var materials: int = main.stockpile.amount(MATERIALS)
 	_order(fab)
-	_apply(FacilityTool.Tool.CANCEL_REPAIR, fab)
+	_apply(FacilityTool.Tool.CANCEL, fab)
 	assert_false(fab.repair_ordered)
 	assert_eq(main.stockpile.amount(MATERIALS), materials)
 	assert_string_contains(_node("MaterialsLabel").text, "材料 %d" % materials)
