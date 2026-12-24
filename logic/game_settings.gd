@@ -41,6 +41,26 @@ func window_size() -> Vector2i:
 	return RESOLUTIONS[resolution]
 
 
+## The sizes on offer (I2): those whose window, `frame` (title bar and
+## borders) included, fits in `usable`. At least the smallest, so there is
+## always one to use.
+static func fitting(usable: Vector2i, frame: Vector2i) -> Array[int]:
+	var fits: Array[int] = []
+	for index in RESOLUTIONS.size():
+		var outer := RESOLUTIONS[index] + frame
+		if outer.x <= usable.x and outer.y <= usable.y:
+			fits.append(index)
+	if fits.is_empty():
+		fits.append(0)
+	return fits
+
+
+## The size to use (I2): the picked one if it fits, else the largest that
+## does. The picked one is kept, for a screen it fits on.
+func resolution_for(fits: Array[int]) -> int:
+	return resolution if resolution in fits else fits.max()
+
+
 ## Every speed on offer, slowest first (R7).
 static func speeds() -> Array[float]:
 	var all: Array[float] = []
