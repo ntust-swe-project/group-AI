@@ -34,6 +34,11 @@ func reserve_cells(cells: Array[Vector2i]) -> void:
 		_reserved[cell] = true
 
 
+## Kept clear for a supply point (003 R12); a meteor never cracks it (021 I4).
+func is_reserved(cell: Vector2i) -> bool:
+	return _reserved.has(cell)
+
+
 ## The cells a facility of `kind` would cover with its top-left at `origin`.
 static func cells_for(kind: FacilityCatalog.Kind, origin: Vector2i) -> Array[Vector2i]:
 	var size := FacilityCatalog.size_of(kind)
@@ -112,6 +117,17 @@ func demolish(facility_id: int) -> bool:
 	if facility == null or not facility.built:
 		return false
 	_all.erase(facility)
+	release_users(facility_id)
+	for cell in facility.cells():
+		_grid.set_blocked(cell, false)
+	_after_map_change(_board.walkers())
+	return true
+
+
+## Whoever uses, waits for or is headed to this stall or pod loses that task
+## (006 R8): on demolishing it, or when a meteor breaks it (feature 021, R2).
+## A sleeper wakes; the next need check looks for another one (006 R3).
+func release_users(facility_id: int) -> void:
 	for walker in _board.walkers().values():
 		var tasks: Array[Assignment] = walker.tasks.queued()
 		if walker.tasks.current:
@@ -119,10 +135,26 @@ func demolish(facility_id: int) -> bool:
 		for task in tasks:
 			if task.use_facility_id == facility_id:
 				walker.cancel(task.id)
-	for cell in facility.cells():
-		_grid.set_blocked(cell, false)
+
+
+## Feature 021, R3, R7: floor was cracked or mended. Anyone standing on a cell
+## that is no longer walkable moves to the nearest walkable floor; everyone
+## re-plans their route.
+func refresh_routes() -> void:
 	_after_map_change(_board.walkers())
-	return true
+
+
+## Feature 021, R4: a blueprint with a cracked cell is stalled: nobody builds
+## it until every crack under it is mended; the work done is kept.
+func is_stalled(blueprint: Facility) -> bool:
+	return not blueprint.built and blueprint.cells().any(_grid.is_cracked)
+
+
+## Feature 021, R4: the builders of every stalled blueprint put it down.
+func release_stalled_builders() -> void:
+	for blueprint in blueprints():
+		if is_stalled(blueprint):
+			_release_builders(blueprint.id)
 
 
 ## The blueprint or facility with that id, or null.
@@ -175,6 +207,8 @@ func advance(seconds: float) -> void:
 		return
 	var walkers := _board.walkers()
 	for blueprint in blueprints():
+		if is_stalled(blueprint):
+			continue  # feature 021, R4
 		var working := 0
 		for colonist_id in builders_of(blueprint.id):
 			if walkers[colonist_id].is_working():
@@ -202,9 +236,11 @@ func builders_of(facility_id: int) -> Array[int]:
 ## R5: fills each blueprint up to two builders, most urgent blueprint first
 ## (oldest first on a tie). A colonist only takes a job more urgent than what
 ## they do now, and the one with the shortest walk goes first (whoever joined
-## the colony first on a tie). Call every frame.
+## the colony first on a tie). Stalled blueprints (feature 021, R4) get no one.
+## Call every frame.
 func assign_builders() -> void:
-	var queue := blueprints()
+	release_stalled_builders()
+	var queue: Array[Facility] = blueprints().filter(func(f: Facility) -> bool: return not is_stalled(f))
 	queue.sort_custom(func(a: Facility, b: Facility) -> bool:
 		return a.priority > b.priority or (a.priority == b.priority and a.id < b.id))
 	for blueprint in queue:
@@ -271,7 +307,7 @@ func _finish(blueprint: Facility) -> void:
 
 func _after_map_change(walkers: Dictionary) -> void:
 	for walker in walkers.values():
-		if _grid.is_blocked(walker.cell):
+		if not _grid.is_walkable(walker.cell):
 			walker.move_to(_grid.nearest_walkable(walker.cell))
 		else:
 			walker.replan()

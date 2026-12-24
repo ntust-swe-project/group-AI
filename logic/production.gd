@@ -218,6 +218,23 @@ func break_down(facility_id: int) -> bool:
 	return true
 
 
+## Feature 021, R2: a meteor breaks any built facility but a shield, not only
+## a production one (021 does not break shields). Its producer puts the job
+## down, and whoever uses, waits for or is headed to a hygiene stall or sleep
+## pod loses that task (a sleeper wakes). It is repaired as in feature 011.
+## False (nothing changes) for an unknown, unbuilt, shield or already broken
+## id: a broken one keeps its repair order and progress.
+func break_by_meteor(facility_id: int) -> bool:
+	var facility := _construction.find(facility_id)
+	if facility == null or not facility.built or facility.broken \
+			or facility.kind == FacilityCatalog.Kind.SHIELD:
+		return false
+	facility.broken = true
+	_release(facility_id)
+	_construction.release_users(facility_id)
+	return true
+
+
 ## Feature 011, R1 (in place of 009's instant repair): pays REPAIR_COST
 ## materials for a repair order; the facility stays broken until a repairer
 ## has done the work (R3). Every order starts at REPAIR_PRIORITY (R2). False

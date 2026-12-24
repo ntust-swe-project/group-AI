@@ -10,6 +10,9 @@ extends RefCounted
 ##
 ## A floor cell can also be blocked by a built facility (feature 004, R7): it
 ## stays floor, so demolishing can unblock it, but nobody can walk through it.
+## Feature 021, R3: a meteor can crack a floor cell. Cracked floor is not
+## walkable either, until it is mended; the two are kept apart, so
+## demolishing a facility never mends a crack.
 ## Keep rooms at least one cell inside the grid: there is no wall beyond the
 ## edge, so floor on the edge would touch space directly.
 
@@ -32,6 +35,7 @@ var size: Vector2i
 
 var _cells: PackedByteArray
 var _blocked := {}  # floor cell -> true while a facility stands on it
+var _cracked := {}  # floor cell -> true while it is cracked (feature 021)
 var _astar := AStarGrid2D.new()
 
 
@@ -100,20 +104,36 @@ func set_blocked(cell: Vector2i, blocked: bool) -> void:
 		_blocked[cell] = true
 	else:
 		_blocked.erase(cell)
-	_astar.set_point_solid(cell, blocked)
+	_update_solid(cell)
 
 
 func is_blocked(cell: Vector2i) -> bool:
 	return _blocked.has(cell)
 
 
-## Floor that nothing blocks.
+## Feature 021, R1, R7: cracks or mends a floor cell. Does nothing to wall,
+## space or outside cells.
+func set_cracked(cell: Vector2i, cracked: bool) -> void:
+	if not is_floor(cell):
+		return
+	if cracked:
+		_cracked[cell] = true
+	else:
+		_cracked.erase(cell)
+	_update_solid(cell)
+
+
+func is_cracked(cell: Vector2i) -> bool:
+	return _cracked.has(cell)
+
+
+## Floor that nothing blocks and that is not cracked.
 func is_walkable(cell: Vector2i) -> bool:
-	return is_floor(cell) and not is_blocked(cell)
+	return is_floor(cell) and not is_blocked(cell) and not is_cracked(cell)
 
 
 ## The walkable cell closest to `from` by sideways steps over floor (blocked
-## floor may be crossed on the way). `from` itself if it is walkable, and
+## or cracked floor may be crossed on the way). `from` itself if it is walkable, and
 ## `from` as well if no walkable floor touches it.
 func nearest_walkable(from: Vector2i) -> Vector2i:
 	if is_walkable(from):
@@ -135,9 +155,9 @@ func nearest_walkable(from: Vector2i) -> Vector2i:
 	return from
 
 
-## Floor cells nothing blocks.
+## Floor cells nothing blocks and that are not cracked.
 func walkable_cells() -> Array[Vector2i]:
-	return floor_cells().filter(func(c: Vector2i) -> bool: return not is_blocked(c))
+	return floor_cells().filter(is_walkable)
 
 
 ## True if also blocking `cells` would leave some walkable floor cut off from
@@ -212,7 +232,13 @@ func _set_kind(cell: Vector2i, kind: Cell) -> void:
 	_cells[_index(cell)] = kind
 	if kind != Cell.FLOOR:
 		_blocked.erase(cell)
-	_astar.set_point_solid(cell, kind != Cell.FLOOR or is_blocked(cell))
+		_cracked.erase(cell)
+	_update_solid(cell)
+
+
+## A* may step on a cell only while it is walkable.
+func _update_solid(cell: Vector2i) -> void:
+	_astar.set_point_solid(cell, not is_walkable(cell))
 
 
 func _in_bounds(cell: Vector2i) -> bool:

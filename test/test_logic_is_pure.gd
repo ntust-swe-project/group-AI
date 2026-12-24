@@ -140,3 +140,12 @@ func test_feature_017_music_director_is_not_a_node():
 func test_feature_020_space_sky_is_not_a_node():
 	# A1 of docs/specs/features/020-backdrop.md
 	_assert_pure(SpaceSky.new(Vector2(1920, 1080)))
+
+
+func test_feature_021_floor_damage_is_not_a_node():
+	# A8 of docs/specs/features/021-floor-cracks.md
+	var grid := StationGrid.new(Vector2i(3, 3))
+	var board := AssignmentBoard.new(grid)
+	var construction := Construction.new(grid, board)
+	var production := Production.new(construction, board, grid, Stockpile.new())
+	_assert_pure(FloorDamage.new(grid, construction, production, Station.new()))
