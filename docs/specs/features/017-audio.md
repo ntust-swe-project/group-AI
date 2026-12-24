@@ -51,7 +51,7 @@ vision-refs: ["4.4"]
 | --- | --- | --- | --- |
 | Q1 | `danger.mp3`、`normal.mp3` 的來源網址或作者、授權名稱（寫進 CREDITS） | 組員 A | 已答：Pixabay Content License。`normal.mp3` = 〈Centering - Heavy Ambiance〉Tim_Kulig_Free_Music（pixabay.com/music/ambient-centering-heavy-ambiance-635227）；`danger.mp3` = 〈Countdown Trailer (60sec)〉AudioDollar（pixabay.com/music/action-countdown-trailer-60sec-651143）。不需標示作者；禁止「原樣單獨散布」，repo 是公開的，原檔放進 repo 是否算單獨散布見 I3 |
 | Q2 | 最後一波隕石後，危機音樂播多久才切回？（AI 建議 30 秒真實時間；一天 300 秒，一天 3 波） | 組員 A | 已答：30 秒（R2） |
-| Q3 | 用 Kenney 哪幾包？（AI 建議 Interface Sounds、Impact Sounds、Sci-fi Sounds，都是 CC0。請下載 zip 放到一個新的空資料夾，告訴我路徑；我挑好八個再給你聽） | 組員 A | 已答：Interface Sounds、Sci-fi Sounds，另加 Music Jingles（事件 STEEL12、失敗 NES13）；組員 A 試聽選定，清單見 `audio/CREDITS.md`。勝利暫用 maximize_008，待組員 A 再挑 |
+| Q3 | 用 Kenney 哪幾包？（AI 建議 Interface Sounds、Impact Sounds、Sci-fi Sounds，都是 CC0。請下載 zip 放到一個新的空資料夾，告訴我路徑；我挑好八個再給你聽） | 組員 A | 已答：Interface Sounds、Sci-fi Sounds，另加 Music Jingles（事件 STEEL12、失敗 NES13）；組員 A 試聽選定，清單見 `audio/CREDITS.md`。勝利用 Pixabay 的 brass fanfare（u_ss015dykrt，Pixabay Content License，同 Q1、I3） |
 
 ### AI 提出、待人類決定
 

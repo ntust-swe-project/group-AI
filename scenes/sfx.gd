@@ -11,7 +11,7 @@ const SOUNDS := {
 	&"impact": preload("res://audio/sfx/impact.ogg"),
 	&"event": preload("res://audio/sfx/event.ogg"),
 	&"fallen": preload("res://audio/sfx/fallen.ogg"),
-	&"victory": preload("res://audio/sfx/victory.ogg"),
+	&"victory": preload("res://audio/sfx/victory.mp3"),
 	&"defeat": preload("res://audio/sfx/defeat.ogg"),
 }
 const POLYPHONY := 4  # a few of one sound may overlap, e.g. quick clicks
