@@ -23,6 +23,10 @@ const METEOR_SMALL := Color("#a8b0bf")
 const SHUTTLE_HULL := Color("#b4c0d4")
 const SHUTTLE_WINDOW := Color("#3d6fa8")
 const SHUTTLE_ENGINE := Color("#ffc66b")
+## Feature 020, R5: the big meteor when a wave lands: white-hot head, orange
+## glow and trail, far brighter than the small ones.
+const METEOR_HEAD := Color("#fff4d6")
+const METEOR_TRAIL := Color("#ff8a3d")
 ## Station floor cells.
 const FLOOR := Color("#dde5ee")
 ## The darker seam round each floor tile, under the grid line.
