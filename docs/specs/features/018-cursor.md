@@ -1,7 +1,7 @@
 ---
 feature: 018-cursor
 owner: 組員 A
-status: done         # draft | approved | done
+status: approved       # draft | approved | done
 vision-refs: ["4.4"]
 ---
 
