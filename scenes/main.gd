@@ -12,6 +12,8 @@ var settings := GameSettings.load_from()
 ## Feature 017: the music, from the start screen on, and the sound effects.
 var music := MusicPlayer.new()
 var sfx := Sfx.new()
+## Feature 020: the moving space, drawn under the map.
+var backdrop := Backdrop.new()
 var grid := StationGrid.make_hall()
 var colony := Colony.new()
 var wanderers := {}  # colonist id -> Wanderer
@@ -83,6 +85,9 @@ func _ready() -> void:
 	add_child(music)
 	sfx.name = "Sfx"
 	add_child(sfx)
+	backdrop.name = "Backdrop"
+	add_child(backdrop)
+	move_child(backdrop, 0)  # first child: drawn before, so under, the map
 	summary_panel.play_again_requested.connect(func(): get_tree().reload_current_scene())
 	event_panel.choice_picked.connect(_on_event_choice_picked)
 	hud.trigger_event_requested.connect(_on_trigger_event_requested)

@@ -10,6 +10,23 @@ const SPACE := Color("#141c30")
 const STAR := Color("#c9d6f0")
 ## Faint stars in space.
 const STAR_DIM := Color("#6b7a96")
+## Feature 020, R2: the distant planet (lit side, shadowed side, its ring)
+## and the nebula's two clouds, drawn see-through with faded().
+const PLANET := Color("#56709e")
+const PLANET_SHADOW := Color("#34466b")
+const PLANET_RING := Color("#8d9fc4")
+const NEBULA_VIOLET := Color("#7a52b3")
+const NEBULA_TEAL := Color("#2f8f9d")
+## Feature 020, R3, R4: the small meteors (head and trail, dimmer than the
+## big ones) and the shuttle (hull, cockpit window, engine glow).
+const METEOR_SMALL := Color("#a8b0bf")
+const SHUTTLE_HULL := Color("#b4c0d4")
+const SHUTTLE_WINDOW := Color("#3d6fa8")
+const SHUTTLE_ENGINE := Color("#ffc66b")
+## Feature 020, R5: the big meteor when a wave lands: white-hot head, orange
+## glow and trail, far brighter than the small ones.
+const METEOR_HEAD := Color("#fff4d6")
+const METEOR_TRAIL := Color("#ff8a3d")
 ## Station floor cells.
 const FLOOR := Color("#dde5ee")
 ## The darker seam round each floor tile, under the grid line.

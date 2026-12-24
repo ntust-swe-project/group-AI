@@ -1,7 +1,9 @@
 extends Node2D
 
-## Draws the station: space around it, floor and wall cells, the facilities
-## and supply points as images (feature 012, R2-R4), and the task marks.
+## Draws the station: floor and wall cells, the facilities and supply points
+## as images (feature 012, R2-R4), and the task marks. Space around it is the
+## Backdrop's, under the map (feature 020); holes in the station are filled
+## back with plain space here (012 R2, 020 R9).
 
 ## Pixels per grid cell in the map's own coordinates (Q4).
 const CELL_SIZE := 32.0
@@ -18,12 +20,6 @@ const WALL_EDGE_WIDTH := 3.0  # lighter rim along the wall's inner edge, next to
 const WALL_SMOOTH_WIDTH := 1.5  # same-colour line that smooths the wall's outer edge
 const LINE_COLOR := Palette.GRID
 const SPACE_COLOR := Palette.SPACE
-## How far space reaches past the map on every side; more than the margin
-## left round the map in the 1920x1080 viewport.
-const SPACE_MARGIN := 1024.0
-## Stars per square pixel of space, from a fixed seed so they never move.
-const STAR_DENSITY := 1.0 / 3000.0
-const STAR_SEED := 7007
 const MARK_COLOR := Palette.MARK
 const MARK_FONT_SIZE := 12
 ## Light outline of a priority number, so it reads over a supply point too.
@@ -80,6 +76,8 @@ var _drawn_fills := {}  # facility id -> the fill it was last drawn with
 var _drawn_progress := []  # [{id, progress}] of the bars drawn last (feature 013, R9)
 var _markers := Node2D.new()  # drawn above the floor, below the colonists
 var _impacts := []  # {rect: Rect2i in cells, blocked, left: real seconds}
+## Feature 020, R5: a big meteor onto each landing square, above the colonists.
+var strikes := MeteorStrikes.new()
 
 
 func _ready() -> void:
@@ -89,6 +87,8 @@ func _ready() -> void:
 	_markers.draw.connect(_draw_markers)
 	add_child(_markers)
 	move_child(_markers, 0)
+	strikes.name = "MeteorStrikes"
+	add_child(strikes)
 
 
 func _process(delta: float) -> void:
@@ -109,13 +109,15 @@ func _process(delta: float) -> void:
 
 
 ## Marks where one wave's meteors landed (feature 007, R6). The square from
-## each landing cell is cut where it leaves the map.
+## each landing cell is cut where it leaves the map. Each square gets a big
+## meteor onto its centre, from this moment on, never before (feature 020, R5).
 func show_impact(cells: Array[Vector2i], blocked: bool) -> void:
 	var bounds := Rect2i(Vector2i.ZERO, grid.size if grid else Vector2i.ZERO)
 	for cell in cells:
 		var rect := Rect2i(cell, Vector2i(IMPACT_CELLS, IMPACT_CELLS)).intersection(bounds)
 		if rect.has_area():
 			_impacts.append({"rect": rect, "blocked": blocked, "left": IMPACT_SECONDS})
+			strikes.strike((Vector2(rect.position) + Vector2(rect.size) / 2.0) * CELL_SIZE)
 	_markers.queue_redraw()
 
 
@@ -256,7 +258,6 @@ static func facility_alpha(built: bool) -> float:
 func _draw() -> void:
 	if grid == null:
 		return
-	_draw_space()
 	# Outsides first, then holes filled back with space (plain, without stars).
 	var outline := _outline_pixels()
 	for hole in [false, true]:
@@ -324,22 +325,6 @@ func _draw_wall_rim(cell: Vector2i, rect: Rect2) -> void:
 			draw_rect(Rect2(x, y, WALL_EDGE_WIDTH, WALL_EDGE_WIDTH), WALL_EDGE_COLOR)
 
 
-## Space well past the map's edges, and stars where there is no station (R2).
-## The same seed gives the same sky every time.
-func _draw_space() -> void:
-	var sky := Rect2(Vector2.ZERO, pixel_size()).grow(SPACE_MARGIN)
-	draw_rect(sky, SPACE_COLOR)
-	var rng := RandomNumberGenerator.new()
-	rng.seed = STAR_SEED
-	for i in int(sky.get_area() * STAR_DENSITY):
-		var point := sky.position + Vector2(rng.randf() * sky.size.x, rng.randf() * sky.size.y)
-		var bright := rng.randf() < 0.25
-		if _is_drawn(Vector2i((point / CELL_SIZE).floor())):
-			continue
-		var size := 2.0 if bright else 1.5
-		draw_rect(Rect2(point, Vector2(size, size)), Palette.STAR if bright else Palette.STAR_DIM)
-
-
 ## One image per supply point, under the task markers (R3).
 func _draw_supply_points() -> void:
 	if supply_points == null:
@@ -361,10 +346,6 @@ func _draw_grid_lines() -> void:
 			# Top edge of cell (x, y): between (x, y - 1) and (x, y).
 			if _is_floor(Vector2i(x, y - 1)) and _is_floor(Vector2i(x, y)):
 				draw_line(corner, corner + Vector2(CELL_SIZE, 0), LINE_COLOR, -1.0)
-
-
-func _is_drawn(cell: Vector2i) -> bool:
-	return grid.kind_of(cell) != StationGrid.Cell.SPACE
 
 
 func _is_floor(cell: Vector2i) -> bool:
