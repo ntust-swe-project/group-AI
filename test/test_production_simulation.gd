@@ -11,11 +11,12 @@ const FACILITIES: Array[FacilityCatalog.Kind] = [
 	FacilityCatalog.Kind.WATER_RECYCLER,
 	FacilityCatalog.Kind.FABRICATOR,
 ]
-# Where feature 003's toilet and rest area stood: open floor in mid-hall. The
-# first cell that fits is a corner of the ellipse, with no side to stand on.
+# Open floor in mid-hall, where feature 003's toilet and rest area stood in
+# the old hall (moved with the 36 x 20 hall, feature 015). The first cell that
+# fits is a corner of the ellipse, with no side to stand on.
 const LIVING := {
-	FacilityCatalog.Kind.HYGIENE_STALL: Vector2i(42, 15),
-	FacilityCatalog.Kind.SLEEP_POD: Vector2i(28, 8),
+	FacilityCatalog.Kind.HYGIENE_STALL: Vector2i(27, 10),
+	FacilityCatalog.Kind.SLEEP_POD: Vector2i(18, 5),
 }
 const STEP := 0.1  # game seconds per frame
 const DAYS := 3

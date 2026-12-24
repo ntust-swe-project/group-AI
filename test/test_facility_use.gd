@@ -139,8 +139,9 @@ func test_the_old_toilet_and_rest_area_cells_take_blueprints():
 	var hall := StationGrid.make_hall()
 	var hall_construction := Construction.new(hall, AssignmentBoard.new(hall))
 	hall_construction.reserve_cells(SupplyPoints.new().cells())
-	assert_true(hall_construction.can_place(STALL, Vector2i(42, 15)), "where the toilet was")
-	assert_true(hall_construction.can_place(STALL, Vector2i(28, 8)), "where the rest area was")
+	# The 36 x 20 hall's cells for them (feature 015).
+	assert_true(hall_construction.can_place(STALL, Vector2i(27, 10)), "where the toilet was")
+	assert_true(hall_construction.can_place(STALL, Vector2i(18, 5)), "where the rest area was")
 	assert_false(hall_construction.can_place(STALL, SupplyPoints.HALL_CELLS[&"thirst"]), "water is still kept clear")
 
 

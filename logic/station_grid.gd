@@ -15,9 +15,10 @@ extends RefCounted
 
 enum Cell { SPACE, WALL, FLOOR }
 
-## Hall size in cells, outer wall included (Q4, A7). With 32 px cells the
-## elliptical floor covers about 60% of a 1920 x 1080 screen.
-const DEFAULT_HALL_SIZE := Vector2i(56, 31)
+## Hall size in cells, outer wall included (Q4, A7). Feature 015, R1: 36 x 20,
+## so the map, drawn at 46 px a cell, has its floor cover about 49% of a
+## 1920 x 1080 screen (015 Q1).
+const DEFAULT_HALL_SIZE := Vector2i(36, 20)
 
 const _SIDES: Array[Vector2i] = [Vector2i.UP, Vector2i.DOWN, Vector2i.LEFT, Vector2i.RIGHT]
 

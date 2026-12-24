@@ -188,7 +188,7 @@ func test_there_is_no_right_click_or_assignment_menu():
 	var event := InputEventMouseButton.new()
 	event.button_index = MOUSE_BUTTON_RIGHT
 	event.pressed = true
-	event.position = main.station_map.to_global(main.station_map.cell_to_pixel(Vector2(28, 15)))
+	event.position = main.station_map.to_global(main.station_map.cell_to_pixel(Vector2(StationGrid.DEFAULT_HALL_SIZE / 2)))
 	main._unhandled_input(event)
 	assert_eq(hud.get_child_count(), count, "nothing was opened")
 	for child in hud.get_children():
