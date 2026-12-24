@@ -64,6 +64,20 @@ static func _frame() -> Vector2i:
 	return measured if measured != Vector2i.ZERO else FRAME_GUESS
 
 
+## Feature 017: the Music and SFX buses, made at run time (no bus layout file,
+## so project.godot is not touched), both sending to Master.
+const BUSES: Array[StringName] = [&"Music", &"SFX"]
+
+
+static func ensure_buses() -> void:
+	for bus in BUSES:
+		if AudioServer.get_bus_index(bus) == -1:
+			AudioServer.add_bus()
+			var index := AudioServer.bus_count - 1
+			AudioServer.set_bus_name(index, bus)
+			AudioServer.set_bus_send(index, &"Master")
+
+
 ## The master bus at volume / 100, muted at 0 (R8).
 static func apply_volume(settings: GameSettings) -> void:
 	AudioServer.set_bus_volume_linear(MASTER_BUS, settings.volume / float(GameSettings.MAX_VOLUME))

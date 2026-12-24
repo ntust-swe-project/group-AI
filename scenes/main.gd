@@ -9,6 +9,8 @@ const DEBUG_MATERIALS := 100  # what 材料 +100 adds (feature 007, R14)
 var clock := DayClock.new()
 ## The player's settings (feature 016), read when the scene loads, so again on 再玩一次.
 var settings := GameSettings.load_from()
+## Feature 017: the music, from the start screen on.
+var music := MusicPlayer.new()
 var grid := StationGrid.make_hall()
 var colony := Colony.new()
 var wanderers := {}  # colonist id -> Wanderer
@@ -75,6 +77,8 @@ func _ready() -> void:
 	start_panel.quit_requested.connect(quit)
 	summary_panel.quit_requested.connect(quit)
 	SettingsApply.apply_once(settings)
+	music.name = "Music"
+	add_child(music)
 	summary_panel.play_again_requested.connect(func(): get_tree().reload_current_scene())
 	event_panel.choice_picked.connect(_on_event_choice_picked)
 	hud.trigger_event_requested.connect(_on_trigger_event_requested)
@@ -189,6 +193,8 @@ func _check_ending() -> void:
 func _mark_waves(waves: Array[Dictionary]) -> void:
 	for wave in waves:
 		station_map.show_impact(wave.cells, wave.blocked)
+	if not waves.is_empty():
+		music.on_wave()  # only once it has landed, never before (017 R2, SC3)
 
 
 ## Debug: 下一天 (feature 001, R10). The waves of the day being skipped that

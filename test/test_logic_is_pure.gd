@@ -130,3 +130,8 @@ func test_feature_013_tool_is_not_a_node():
 func test_feature_016_settings_are_not_a_node():
 	# A1 of docs/specs/features/016-settings.md
 	_assert_pure(GameSettings.new())
+
+
+func test_feature_017_music_director_is_not_a_node():
+	# A1 of docs/specs/features/017-audio.md
+	_assert_pure(MusicDirector.new())
