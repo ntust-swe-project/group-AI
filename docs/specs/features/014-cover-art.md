@@ -79,8 +79,8 @@ vision-refs: ["1", "4.4"]
 
 ### Tasks
 
-- [ ] **T1** — 畫 `space_colony.svg`，`Art.cover()` ／ 驗收：A1
-- [ ] **T2** — 開始、結算畫面鋪背景、調遮罩；`test_cover.gd` ／ 驗收：A1、A2
+- [x] **T1** — 畫 `space_colony.svg`，`Art.cover()` ／ 驗收：A1
+- [x] **T2** — 開始、結算畫面鋪背景、調遮罩；`test_cover.gd` ／ 驗收：A1、A2
 
 ## Gate A — 實作前核准
 
@@ -104,6 +104,8 @@ PR：#__　Owner 自審日期：____　退回次數：__
 
 | 驗收條件 | 過 | 怎麼驗的 |
 | --- | --- | --- |
+| A1、A2 | ✅ | GUT 760/760（`test_cover.gd` 6 個新測試）；S3 Verifier 在乾淨 worktree（`0bb640f`）跑兩次全過；其指出結算面板蓋到殖民站，已於 `270a7ee` 修正 |
+| A3 | ✅ | 組員 A 於 Godot 手動驗收（2026-12-24） |
 
 ## Changelog
 
