@@ -79,6 +79,7 @@ vision-refs: ["1", "4.4", "7"]
 | `scenes/summary_panel.gd`、`.tscn` | 修改 | R3–R5 |
 | `scenes/ui_theme.gd` | 修改 | 開始畫面大標題的字型 |
 | `test/test_cover.gd`、`test_settings_panel.gd`、`test_ui_style.gd`、`test_need_bars.gd` | 修改 | A1–A4（Q3） |
+| `test/test_art.gd` | 修改 | SVG 張數的檢查：T1 由 9 改 13，T2 刪舊圖後改 12 |
 | `docs/specs/features/012`、`014`、`016`、`019` | 修改 | 各在 Changelog 記一列「由 024 取代」 |
 
 動到 `project.godot` 共用欄位嗎：否
@@ -94,14 +95,14 @@ vision-refs: ["1", "4.4", "7"]
 
 ### Tasks
 
-- [ ] **T1** — 四張圖、`Art.start_cover()` 與 `ending_cover()`；結算畫面依結局換圖、面板移到右側、拿掉遮罩 ／ 驗收：A1、A2、A4
+- [x] **T1** — 四張圖、`Art.start_cover()` 與 `ending_cover()`；結算畫面依結局換圖、面板移到右側、拿掉遮罩 ／ 驗收：A1、A2、A4
 - [ ] **T2** — 開始畫面新排版、刪舊圖；012、014、016、019 的 Changelog ／ 驗收：A3、A4、A5
 
 ## Gate A — 實作前核准
 
 Owner：組員 B　日期：2026-12-25　結果：核准
 
-- [ ] Owner 讀過 feature 檔全文（不是摘要）
+- [x] Owner 讀過 feature 檔全文（不是摘要）
 - [x] 每條需求追得到來源；追不到的已標 `INV` 並決定去留
 - [x] 驗收條件照著操作就能判斷過或不過
 - [x] 「不做什麼」有寫
@@ -130,3 +131,4 @@ PR：#__　Owner 自審日期：____　退回次數：__
 | 日期 | 改了什麼 | 為什麼 |
 | --- | --- | --- |
 | 2026-12-25 | 初版 | 組員 B 要求開始畫面換成新封面，並為每種結局各做一張圖 |
+| 2026-12-25 | 要動的檔案加 `test/test_art.gd` | T1 實作時發現它會數 `art/` 的 SVG 張數，加圖就要改數字；檢查沒有放寬，需求與驗收條件不變 |
