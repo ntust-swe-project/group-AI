@@ -28,6 +28,10 @@ var on_hold := false
 var producing := false
 ## Feature 011: a repair job; `facility_id` holds the broken facility.
 var repairing := false
+## Feature 021, R6: mending a cracked floor cell, `mend_cell`. Not tied to a
+## facility, but timed by FloorDamage like a facility job (is_build()).
+var mending := false
+var mend_cell := Vector2i.ZERO
 ## Feature 006: the hygiene stall or sleep pod this supply work uses. Not
 ## `facility_id`, which would make it a build or production job. Starts on
 ## hold and waits its turn at the facility (R4).
@@ -46,10 +50,11 @@ func _init(assignment_id: int, target_cell: Vector2i, assignment_priority: int,
 	work_seconds = seconds_of_work
 
 
-## True for any facility job (feature 004 build, 005 production, 011 repair):
-## timed by Construction/Production, not by the Wanderer.
+## True for any facility job (feature 004 build, 005 production, 011 repair)
+## and for mending a crack (feature 021): timed by Construction, Production or
+## FloorDamage, not by the Wanderer, and never queued.
 func is_build() -> bool:
-	return facility_id != NO_FACILITY
+	return facility_id != NO_FACILITY or mending
 
 
 ## Feature 006, R6: sleeping in a pod. Not timed by the Wanderer: ColonistCare

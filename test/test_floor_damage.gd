@@ -1,8 +1,11 @@
 extends GutTest
 
-# A1-A4 of docs/specs/features/021-floor-cracks.md: a meteor cracks the floor
+# A1-A7 of docs/specs/features/021-floor-cracks.md: a meteor cracks the floor
 # of its square and breaks the facilities it touches (R1, R2); cracked floor
-# cannot be walked or built on (R3); a blueprint over a crack is stalled (R4).
+# cannot be walked or built on (R3); a blueprint over a crack is stalled (R4);
+# cracks are ordered (R5), mended by one colonist (R6, R7), and a strike all
+# mended gives its integrity back (R8). The toolbar side of A5 is in
+# test_facility_tool.
 
 const BAY := FacilityCatalog.Kind.HYDROPONICS_BAY
 const STALL := FacilityCatalog.Kind.HYGIENE_STALL
@@ -38,7 +41,7 @@ func before_each():
 	production = Production.new(construction, board, grid, stock, colony)
 	use = FacilityUse.new(construction, grid, board)
 	care = ColonistCare.new(board, points, colony, null, use)
-	damage = FloorDamage.new(grid, construction, production, station)
+	damage = FloorDamage.new(grid, construction, production, station, stock, board)
 	walkers = {}
 
 
@@ -328,3 +331,268 @@ func test_once_mended_the_blueprint_is_built_as_usual():
 		if blueprint.built:
 			break
 	assert_true(blueprint.built)
+
+
+# --- helpers for A5-A7 ---
+
+## Runs everyone for `seconds` of game time as main does each frame.
+func _run(seconds: float, step := 0.5) -> void:
+	for i in int(seconds / step):
+		for walker in walkers.values():
+			walker.advance(step)
+		damage.advance(step)
+		production.advance(step)
+		damage.assign_menders()
+		production.assign_repairers()
+
+
+## Walks the mender of `cell` until they stand at the work cell, no work timed.
+func _walk_to_work(cell: Vector2i) -> Wanderer:
+	damage.assign_menders()
+	var walker: Wanderer = walkers[damage.mender_of(cell)]
+	for i in 400:
+		if walker.is_working():
+			break
+		walker.advance(0.1)
+	assert_true(walker.is_working(), "the mender got there")
+	return walker
+
+
+## No colonist holds a mending job for a cell that has no order (A6).
+func _assert_no_stale_menders() -> void:
+	for walker in walkers.values():
+		var task: Assignment = walker.tasks.current
+		if task and task.mending:
+			assert_true(damage.is_ordered(task.mend_cell), "mending %s has an order" % task.mend_cell)
+
+
+# --- A5: ordering, cancelling, priority (R5) ---
+
+func test_ordering_takes_one_material_per_cracked_cell():
+	damage.strike(Rect2i(4, 2, 2, 1))
+	var cells: Array[Vector2i] = [Vector2i(4, 2), Vector2i(5, 2), Vector2i(6, 2)]
+	assert_eq(damage.order_cost(cells), 2, "(6, 2) is not cracked")
+	assert_eq(damage.order(cells), 2)
+	assert_eq(stock.amount(Stockpile.Kind.MATERIALS), 28)
+	assert_eq(damage.order(cells), 0, "already ordered")
+	assert_eq(stock.amount(Stockpile.Kind.MATERIALS), 28)
+	assert_eq(damage.priority_of(Vector2i(4, 2)), 3)
+
+
+func test_an_order_the_stock_cannot_cover_changes_nothing():
+	damage.strike(Rect2i(4, 2, 2, 1))
+	stock.take(Stockpile.Kind.MATERIALS, 29)
+	var cells: Array[Vector2i] = [Vector2i(4, 2), Vector2i(5, 2)]
+	assert_eq(damage.order(cells), 0)
+	assert_eq(stock.amount(Stockpile.Kind.MATERIALS), 1)
+	assert_false(damage.is_ordered(Vector2i(4, 2)))
+
+
+func test_cancelling_refunds_drops_the_mender_and_loses_the_work():
+	_add(0, Vector2i(2, 2))
+	damage.strike(Rect2i(4, 2, 1, 1))
+	var cells: Array[Vector2i] = [Vector2i(4, 2)]
+	damage.order(cells)
+	var mender := _walk_to_work(Vector2i(4, 2))
+	_run(5.0)
+	assert_gt(damage.progress_of(Vector2i(4, 2)), 0.0)
+	assert_eq(damage.cancel(cells), 1)
+	assert_eq(stock.amount(Stockpile.Kind.MATERIALS), 30, "all back")
+	assert_null(mender.tasks.current, "the mender put it down")
+	assert_eq(damage.progress_of(Vector2i(4, 2)), 0.0)
+	assert_true(grid.is_cracked(Vector2i(4, 2)))
+	damage.order(cells)
+	assert_eq(damage.progress_of(Vector2i(4, 2)), 0.0, "a new order starts from nothing")
+	_assert_no_stale_menders()
+
+
+func test_changing_the_priority_keeps_the_mender():
+	_add(0, Vector2i(2, 2))
+	_add(1, Vector2i(3, 3))
+	damage.strike(Rect2i(4, 2, 1, 1))
+	var cells: Array[Vector2i] = [Vector2i(4, 2)]
+	damage.order(cells)
+	damage.assign_menders()
+	var first := damage.mender_of(Vector2i(4, 2))
+	assert_eq(damage.set_priority(cells, 5), 1)
+	damage.assign_menders()
+	assert_eq(damage.mender_of(Vector2i(4, 2)), first)
+	assert_eq(walkers[first].tasks.current.priority, 5)
+	assert_eq(damage.set_priority(cells, 9), 0, "outside 1-5")
+
+
+# --- A6: who mends, and the work (R6, R7) ---
+
+func test_the_nearest_free_colonist_mends_one_at_a_time():
+	_add(0, Vector2i(14, 5))
+	var near := _add(1, Vector2i(6, 3))
+	_add(2, Vector2i(15, 6))
+	damage.strike(Rect2i(4, 2, 1, 1))
+	damage.order([Vector2i(4, 2)] as Array[Vector2i])
+	damage.assign_menders()
+	damage.assign_menders()
+	assert_eq(damage.mender_of(Vector2i(4, 2)), colony.colonists[1].id)
+	assert_eq(near.tasks.current.priority, FloorDamage.MEND_PRIORITY)
+	var menders := walkers.values().filter(func(w: Wanderer) -> bool:
+		return w.tasks.current != null and w.tasks.current.mending)
+	assert_eq(menders.size(), 1, "one person per cell")
+
+
+func test_stress_does_not_matter_but_more_urgent_work_does():
+	var ann := _add(0, Vector2i(3, 3))
+	_add(1, Vector2i(14, 5))
+	colony.colonists[1].psychology.stress = 95.0
+	assert_not_null(board.create(colony.colonists[0].id, Vector2i(2, 5), 4), "ann is busy with a 4")
+	damage.strike(Rect2i(4, 2, 1, 1))
+	damage.order([Vector2i(4, 2)] as Array[Vector2i])
+	damage.assign_menders()
+	assert_eq(damage.mender_of(Vector2i(4, 2)), colony.colonists[1].id, "the stressed one, far away")
+	assert_false(ann.tasks.current.mending)
+
+
+func test_fifteen_seconds_beside_it_mend_the_cell():
+	_add(0, Vector2i(2, 2))
+	damage.strike(Rect2i(4, 2, 1, 1))
+	damage.order([Vector2i(4, 2)] as Array[Vector2i])
+	var mender := _walk_to_work(Vector2i(4, 2))
+	_run(14.5)
+	assert_true(grid.is_cracked(Vector2i(4, 2)), "not yet at 14.5 s")
+	_run(0.5)
+	assert_false(grid.is_cracked(Vector2i(4, 2)), "mended at 15 s")
+	assert_true(grid.is_walkable(Vector2i(4, 2)))
+	assert_false(damage.is_ordered(Vector2i(4, 2)))
+	assert_true(mender.tasks.current == null or not mender.tasks.current.mending, "done")
+	_assert_no_stale_menders()
+
+
+func test_walking_there_does_not_count_and_leaving_keeps_the_work():
+	_add(0, Vector2i(14, 5))
+	damage.strike(Rect2i(4, 2, 1, 1))
+	damage.order([Vector2i(4, 2)] as Array[Vector2i])
+	damage.assign_menders()
+	var mender: Wanderer = walkers[colony.colonists[0].id]
+	mender.advance(1.0)
+	damage.advance(1.0)
+	assert_eq(damage.progress_of(Vector2i(4, 2)), 0.0, "still walking")
+	_walk_to_work(Vector2i(4, 2))
+	damage.advance(6.0)
+	var done := damage.progress_of(Vector2i(4, 2))
+	assert_almost_eq(done, 6.0 / 15.0, 0.001)
+	assert_not_null(board.create(colony.colonists[0].id, Vector2i(14, 5), 5), "called away by a 5")
+	assert_false(mender.tasks.current.mending, "the 5 takes over at once")
+	assert_false(mender.tasks.queued().any(func(t: Assignment) -> bool: return t.mending),
+			"the mending job is dropped, not queued (R6)")
+	assert_eq(damage.mender_of(Vector2i(4, 2)), -1)
+	damage.advance(3.0)
+	assert_almost_eq(damage.progress_of(Vector2i(4, 2)), done, 0.001, "kept, none added")
+	_assert_no_stale_menders()
+
+
+# --- A7: integrity back once a strike is mended (R8) ---
+
+func test_integrity_comes_back_when_the_last_crack_of_a_strike_is_mended():
+	_add(0, Vector2i(2, 2))
+	station.damage(10)
+	damage.strike(Rect2i(4, 2, 2, 1))
+	damage.order([Vector2i(4, 2), Vector2i(5, 2)] as Array[Vector2i])
+	_run(20.0)
+	assert_true(grid.is_cracked(Vector2i(4, 2)) != grid.is_cracked(Vector2i(5, 2)), "one of two mended")
+	assert_eq(station.integrity, 90, "not until both are")
+	_run(40.0)
+	assert_eq(damage.cracked_cells().size(), 0)
+	assert_eq(station.integrity, 92)
+
+
+func test_a_broken_facility_holds_the_integrity_back_until_repaired():
+	_add(0, Vector2i(2, 2))
+	station.damage(10)
+	var bay := _built(BAY, Vector2i(5, 2))
+	damage.strike(Rect2i(4, 2, 2, 1))  # (4, 2) cracks, the bay breaks
+	damage.order([Vector2i(4, 2)] as Array[Vector2i])
+	_run(30.0)
+	assert_false(grid.is_cracked(Vector2i(4, 2)))
+	assert_eq(station.integrity, 90, "the bay is still broken")
+	assert_true(production.repair(bay.id))
+	_run(60.0)
+	assert_false(bay.broken)
+	assert_eq(station.integrity, 92)
+
+
+func test_a_demolished_facility_counts_as_mended():
+	station.damage(10)
+	var bay := _built(BAY, Vector2i(4, 2))
+	damage.strike(Rect2i(4, 2, 1, 1))
+	assert_eq(station.integrity, 90)
+	assert_true(production.demolish(bay.id))
+	damage.advance(0.0)
+	assert_eq(station.integrity, 92)
+
+
+func test_overlapping_strikes_each_give_back_once_mended():
+	_add(0, Vector2i(2, 2))
+	station.damage(10)
+	damage.strike(Rect2i(4, 2, 2, 1))
+	damage.strike(Rect2i(5, 2, 2, 1))  # (5, 2) is in both
+	damage.order([Vector2i(4, 2), Vector2i(5, 2), Vector2i(6, 2)] as Array[Vector2i])
+	_run(90.0)
+	assert_eq(damage.cracked_cells().size(), 0)
+	assert_eq(station.integrity, 94, "2 for each strike")
+
+
+func test_a_strike_that_damaged_nothing_gives_back_at_once():
+	station.damage(10)
+	_built(SHIELD, Vector2i(4, 2))
+	var record := damage.strike(Rect2i(1, 1, 1, 1))  # the food point
+	assert_true(record.cells.is_empty() and record.facility_ids.is_empty())
+	assert_eq(station.integrity, 92)
+	damage.strike(Rect2i(4, 2, 2, 2))  # only the shield (not broken, 021 I-decision)
+	assert_eq(station.integrity, 94)
+
+
+func test_integrity_never_comes_back_above_full():
+	station.damage(1)
+	damage.strike(Rect2i(1, 1, 1, 1))
+	assert_eq(station.integrity, Station.FULL_INTEGRITY)
+
+
+func test_only_someone_doing_something_less_urgent_takes_it():
+	var two := _add(0, Vector2i(3, 3))
+	var three := _add(1, Vector2i(5, 3))
+	assert_not_null(board.create(colony.colonists[0].id, Vector2i(2, 5), 2))
+	assert_not_null(board.create(colony.colonists[1].id, Vector2i(6, 5), 3))
+	damage.strike(Rect2i(4, 2, 1, 1))
+	damage.order([Vector2i(4, 2)] as Array[Vector2i])
+	damage.assign_menders()
+	assert_eq(damage.mender_of(Vector2i(4, 2)), colony.colonists[0].id, "a 2 gives way to the 3")
+	assert_true(two.tasks.current.mending)
+	assert_false(three.tasks.current.mending, "a 3 does not")
+
+
+func test_lowering_the_priority_lets_the_mender_go_to_something_more_urgent():
+	_add(0, Vector2i(2, 2))
+	damage.strike(Rect2i(4, 2, 1, 1))
+	var cells: Array[Vector2i] = [Vector2i(4, 2)]
+	damage.order(cells)
+	var mender := _walk_to_work(Vector2i(4, 2))
+	assert_not_null(board.create(colony.colonists[0].id, Vector2i(2, 5), 2))
+	assert_true(mender.tasks.current.mending, "a 2 waits behind the 3")
+	assert_eq(mender.tasks.next_priority(), 2)
+	damage.set_priority(cells, 1)
+	assert_false(mender.tasks.current.mending, "the 2 waiting goes first now")
+	assert_eq(damage.mender_of(Vector2i(4, 2)), -1)
+
+
+func test_a_crack_under_a_blueprint_by_the_wall_can_still_be_mended():
+	# A 2x2 bay blueprint in the top-left corner beside the food and water points
+	# would leave (3, 1) reachable only from its own cells.
+	_add(0, Vector2i(8, 4))
+	var blueprint := construction.place(BAY, Vector2i(3, 1))
+	assert_not_null(blueprint)
+	var bay := _built(BAY, Vector2i(5, 1))  # walls off (4, 1)'s right side
+	damage.strike(Rect2i(4, 1, 1, 1))  # cracks (4, 1), under the blueprint
+	assert_true(grid.is_cracked(Vector2i(4, 1)))
+	damage.order([Vector2i(4, 1)] as Array[Vector2i])
+	_run(40.0)
+	assert_false(grid.is_cracked(Vector2i(4, 1)), "mended from a blueprint cell beside it")
+	assert_false(construction.is_stalled(blueprint))
+	assert_not_null(bay)

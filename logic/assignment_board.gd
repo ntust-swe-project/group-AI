@@ -92,6 +92,21 @@ func create_repair(colonist_id: int, cell: Vector2i, priority: int, facility_id:
 	return task
 
 
+## Feature 021, R6: a job mending the cracked cell `target`, standing at
+## `cell` beside it. Same contract as `create_build`: never queued, null
+## unless more urgent than what they do now.
+func create_mend(colonist_id: int, cell: Vector2i, priority: int, target: Vector2i) -> Assignment:
+	var walker: Wanderer = _walkers.get(colonist_id)
+	if walker == null or priority <= walker.tasks.current_priority():
+		return null
+	var task := Assignment.new(_next_id, cell, priority)
+	task.mending = true
+	task.mend_cell = target
+	_next_id += 1
+	walker.assign(task)
+	return task
+
+
 ## Colonist id -> Wanderer for everyone registered, in the order they joined. A copy.
 func walkers() -> Dictionary:
 	return _walkers.duplicate()

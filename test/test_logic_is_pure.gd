@@ -147,5 +147,6 @@ func test_feature_021_floor_damage_is_not_a_node():
 	var grid := StationGrid.new(Vector2i(3, 3))
 	var board := AssignmentBoard.new(grid)
 	var construction := Construction.new(grid, board)
-	var production := Production.new(construction, board, grid, Stockpile.new())
-	_assert_pure(FloorDamage.new(grid, construction, production, Station.new()))
+	var stock := Stockpile.new()
+	var production := Production.new(construction, board, grid, stock)
+	_assert_pure(FloorDamage.new(grid, construction, production, Station.new(), stock, board))
