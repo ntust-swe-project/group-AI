@@ -26,7 +26,8 @@ func after_each():
 
 
 func _remove_settings_file() -> void:
-	if FileAccess.file_exists(GameSettings.file_path):
+	# Never the player's own file, should a run ever skip test/hooks/pre_run.gd.
+	if GameSettings.file_path != GameSettings.DEFAULT_PATH and FileAccess.file_exists(GameSettings.file_path):
 		DirAccess.remove_absolute(GameSettings.file_path)
 
 

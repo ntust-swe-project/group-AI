@@ -84,3 +84,16 @@ func test_values_out_of_range_are_pulled_back():
 	assert_eq(read.resolution, 0)
 	read.volume = 250
 	assert_eq(read.volume, 100)
+
+
+func test_nan_and_infinity_in_the_file_are_held_off():
+	var file := ConfigFile.new()
+	file.set_value(GameSettings.SECTION, "start_speed", NAN)
+	file.set_value(GameSettings.SECTION, "volume", INF)
+	file.set_value(GameSettings.SECTION, "resolution", -INF)
+	file.save(PATH)
+	var read := GameSettings.load_from(PATH)
+	assert_eq(read.start_speed, GameSettings.DEFAULT_SPEED, "no nearest value to nan")
+	assert_eq(read.volume, 100, "the nearest value to infinity")
+	assert_eq(read.resolution, 0)
+	assert_ne(GameSettings.speeds().find(read.start_speed), -1, "the menu can show it")

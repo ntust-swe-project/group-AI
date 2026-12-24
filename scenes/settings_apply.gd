@@ -4,6 +4,7 @@ class_name SettingsApply
 ## GameSettings' (pure logic).
 
 const MASTER_BUS := 0
+const SETTLE_FRAMES := 3  # frames to wait after leaving full screen
 
 
 ## Applies everything.
@@ -18,9 +19,17 @@ static func apply_window(settings: GameSettings) -> void:
 	if DisplayServer.get_name() == "headless":
 		return
 	if settings.fullscreen:
+		_was_fullscreen = true
 		DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_FULLSCREEN)
 		return
-	DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_WINDOWED)
+	if _was_fullscreen or DisplayServer.window_get_mode() != DisplayServer.WINDOW_MODE_WINDOWED:
+		_was_fullscreen = false
+		DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_WINDOWED)
+		# Windows puts the old window back a little after leaving full screen,
+		# over a size set at once (016 S3): set it once that has happened.
+		var tree := Engine.get_main_loop() as SceneTree
+		for frame in SETTLE_FRAMES:
+			await tree.process_frame
 	var size := settings.window_size()
 	DisplayServer.window_set_size(size)
 	var screen := DisplayServer.screen_get_usable_rect(DisplayServer.window_get_current_screen())
@@ -34,6 +43,7 @@ static func apply_volume(settings: GameSettings) -> void:
 
 
 static var _applied := false
+static var _was_fullscreen := false  # window_get_mode() has been seen to say windowed in full screen
 
 
 ## Applies everything the first time the game loads (R9). 再玩一次 reloads the

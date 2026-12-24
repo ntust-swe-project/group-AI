@@ -75,10 +75,17 @@ func save_to(path: String = "") -> Error:
 	return file.save(path if path else file_path)
 
 
+const _FAR := 1 << 30  # beyond every int setting's range
+
+
 static func _read(file: ConfigFile, key: String, fallback: Variant, type: int) -> Variant:
 	var value: Variant = file.get_value(SECTION, key, fallback)
+	if typeof(value) == TYPE_FLOAT and is_nan(value):
+		return fallback  # no nearest value to a nan (016 S3)
 	if type == TYPE_FLOAT and typeof(value) == TYPE_INT:
 		return float(value)
 	if type == TYPE_INT and typeof(value) == TYPE_FLOAT:
+		if is_inf(value):  # int(inf) is not the nearest value; the setter clamps this one
+			return _FAR if value > 0 else -_FAR
 		return int(value)
 	return value if typeof(value) == type else fallback
