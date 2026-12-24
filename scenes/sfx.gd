@@ -1,7 +1,8 @@
 class_name Sfx
 extends Node
 ## The sound effects (feature 017, R4), on the SFX bus. play(name) plays one;
-## every button in the tree clicks when pressed, buttons added later too.
+## every button in the tree clicks when pressed, buttons added later too,
+## and shows the pointing hand (feature 018, R2).
 
 const BUS := &"SFX"
 const SOUNDS := {
@@ -55,6 +56,7 @@ func _on_node_added(node: Node) -> void:
 	var button := node as BaseButton
 	if button and not button.pressed.is_connected(_click):
 		button.pressed.connect(_click)
+		button.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND  # feature 018, R2
 
 
 func _click() -> void:
