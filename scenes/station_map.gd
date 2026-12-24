@@ -76,6 +76,8 @@ var _drawn_fills := {}  # facility id -> the fill it was last drawn with
 var _drawn_progress := []  # [{id, progress}] of the bars drawn last (feature 013, R9)
 var _markers := Node2D.new()  # drawn above the floor, below the colonists
 var _impacts := []  # {rect: Rect2i in cells, blocked, left: real seconds}
+## Feature 020, R5: a big meteor onto each landing square, above the colonists.
+var strikes := MeteorStrikes.new()
 
 
 func _ready() -> void:
@@ -85,6 +87,8 @@ func _ready() -> void:
 	_markers.draw.connect(_draw_markers)
 	add_child(_markers)
 	move_child(_markers, 0)
+	strikes.name = "MeteorStrikes"
+	add_child(strikes)
 
 
 func _process(delta: float) -> void:
@@ -105,13 +109,15 @@ func _process(delta: float) -> void:
 
 
 ## Marks where one wave's meteors landed (feature 007, R6). The square from
-## each landing cell is cut where it leaves the map.
+## each landing cell is cut where it leaves the map. Each square gets a big
+## meteor onto its centre, from this moment on, never before (feature 020, R5).
 func show_impact(cells: Array[Vector2i], blocked: bool) -> void:
 	var bounds := Rect2i(Vector2i.ZERO, grid.size if grid else Vector2i.ZERO)
 	for cell in cells:
 		var rect := Rect2i(cell, Vector2i(IMPACT_CELLS, IMPACT_CELLS)).intersection(bounds)
 		if rect.has_area():
 			_impacts.append({"rect": rect, "blocked": blocked, "left": IMPACT_SECONDS})
+			strikes.strike((Vector2(rect.position) + Vector2(rect.size) / 2.0) * CELL_SIZE)
 	_markers.queue_redraw()
 
 
