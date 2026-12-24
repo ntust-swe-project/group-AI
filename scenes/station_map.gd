@@ -84,7 +84,7 @@ var _impacts := []  # {rect: Rect2i in cells, blocked, left: real seconds}
 
 func _ready() -> void:
 	scale = Vector2.ONE * MAP_SCALE
-	# The images are drawn at half their size or less; mipmaps keep them smooth.
+	# The images are drawn smaller than they are (64 px a cell, shown at 46); mipmaps keep them smooth.
 	texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 	_markers.draw.connect(_draw_markers)
 	add_child(_markers)
