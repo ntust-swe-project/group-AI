@@ -78,6 +78,7 @@ func _ready() -> void:
 	start_panel.quit_requested.connect(quit)
 	summary_panel.quit_requested.connect(quit)
 	SettingsApply.apply_once(settings)
+	Cursors.apply_default()  # feature 018
 	music.name = "Music"
 	add_child(music)
 	sfx.name = "Sfx"
@@ -92,6 +93,12 @@ func _ready() -> void:
 	station_map.position = ((get_viewport_rect().size - station_map.screen_size()) / 2.0).round()
 	for colonist in colony.colonists:
 		_show_colonist(colonist)
+
+
+
+## The next scene, after 再玩一次, sets the cursors again in its _ready.
+func _exit_tree() -> void:
+	Cursors.clear()  # feature 018, S3
 
 
 func _process(delta: float) -> void:
@@ -348,11 +355,13 @@ func _start_placing(kind: FacilityCatalog.Kind) -> void:
 	station_map.highlight(null)
 	_placing = kind
 	_update_ghost(_cell_at(station_map.get_local_mouse_position()))
+	_update_cursor()
 
 
 func _stop_placing() -> void:
 	_placing = -1
 	station_map.clear_ghost()
+	_update_cursor()
 
 
 ## R2: the ghost follows the mouse, left click places (and keeps placing),
@@ -408,6 +417,7 @@ func _on_tool_changed(tool: int) -> void:
 	_tool = tool
 	_dragging = false
 	station_map.clear_tool_box()
+	_update_cursor()
 
 
 func _leave_tool() -> void:
@@ -415,6 +425,18 @@ func _leave_tool() -> void:
 	_dragging = false
 	tool_bar.clear()
 	station_map.clear_tool_box()
+	_update_cursor()
+
+
+## Feature 018, R3: the hammer while placing, the tool's picture while a tool
+## is chosen, the arrow otherwise.
+func _update_cursor() -> void:
+	if _placing != -1:
+		Cursors.use(Cursors.PLACING)
+	elif _tool != FacilityTool.NONE:
+		Cursors.use(Cursors.TOOLS[_tool])
+	else:
+		Cursors.use(Cursors.ARROW)
 
 
 ## R2: left button down starts a box, moving stretches it, letting go applies
