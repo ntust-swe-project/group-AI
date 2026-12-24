@@ -78,6 +78,7 @@ func _ready() -> void:
 	start_panel.quit_requested.connect(quit)
 	summary_panel.quit_requested.connect(quit)
 	SettingsApply.apply_once(settings)
+	Cursors.apply_default()  # feature 018
 	music.name = "Music"
 	add_child(music)
 	sfx.name = "Sfx"
