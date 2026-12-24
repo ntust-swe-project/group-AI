@@ -162,14 +162,7 @@ func _nearest_spot(facility: Facility, from: Vector2i) -> Dictionary:
 			var spot: Vector2i = cell + side
 			if not _grid.is_walkable(spot) or _construction.at(spot) != null:
 				continue
-			var steps := _steps(from, spot)
+			var steps := _grid.steps_between(from, spot)
 			if steps < INF and (best.is_empty() or steps < best.steps):
 				best = {"facility_id": facility.id, "cell": spot, "steps": steps}
 	return best
-
-
-func _steps(from: Vector2i, to: Vector2i) -> float:
-	if from == to:
-		return 0.0
-	var path := _grid.find_path(from, to)
-	return INF if path.is_empty() else float(path.size() - 1)

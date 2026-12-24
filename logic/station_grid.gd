@@ -214,6 +214,14 @@ func find_path(from: Vector2i, to: Vector2i) -> Array[Vector2i]:
 	return _astar.get_id_path(from, to)
 
 
+## Steps to walk from `from` to `to`, or INF if there is no way.
+func steps_between(from: Vector2i, to: Vector2i) -> float:
+	if from == to:
+		return 0.0
+	var path := find_path(from, to)
+	return INF if path.is_empty() else float(path.size() - 1)
+
+
 ## Floor nothing is built on, cracked or not (would_split's floor).
 func _is_open(cell: Vector2i) -> bool:
 	return is_floor(cell) and not is_blocked(cell)
