@@ -1,6 +1,6 @@
 extends Control
 
-## Settings panel (feature 016, R4-R8, R10), opened from the start screen.
+## Settings panel (feature 016, R4-R7, R10; feature 017, R5: 音樂 and 音效), opened from the start screen.
 ## Every change takes effect at once and is saved; 返回 closes it. Being a
 ## full-screen Control that stops the mouse, it keeps clicks off the start
 ## screen underneath.
@@ -23,11 +23,13 @@ func _ready() -> void:
 		%ResolutionOption.add_item("%d × %d" % [size.x, size.y])
 	for speed in GameSettings.speeds():
 		%SpeedOption.add_item("%.1f×" % speed)
-	%VolumeSlider.max_value = GameSettings.MAX_VOLUME
+	%MusicSlider.max_value = GameSettings.MAX_VOLUME
+	%SfxSlider.max_value = GameSettings.MAX_VOLUME
 	%ModeOption.item_selected.connect(_on_mode_selected)
 	%ResolutionOption.item_selected.connect(_on_resolution_selected)
 	%SpeedOption.item_selected.connect(_on_speed_selected)
-	%VolumeSlider.value_changed.connect(_on_volume_changed)
+	%MusicSlider.value_changed.connect(_on_music_changed)
+	%SfxSlider.value_changed.connect(_on_sfx_changed)
 	%BackButton.pressed.connect(close)
 	hide()
 
@@ -53,8 +55,10 @@ func _show_values() -> void:
 	%ResolutionOption.select(settings.resolution_for(_fits))
 	%ResolutionOption.disabled = settings.fullscreen  # R6
 	%SpeedOption.select(GameSettings.speeds().find(settings.start_speed))
-	%VolumeSlider.set_value_no_signal(settings.volume)
-	%VolumeValue.text = str(settings.volume)
+	%MusicSlider.set_value_no_signal(settings.music_volume)
+	%MusicValue.text = str(settings.music_volume)
+	%SfxSlider.set_value_no_signal(settings.sfx_volume)
+	%SfxValue.text = str(settings.sfx_volume)
 
 
 func _on_mode_selected(index: int) -> void:
@@ -74,8 +78,14 @@ func _on_speed_selected(index: int) -> void:
 	_changed()
 
 
-func _on_volume_changed(value: float) -> void:
-	settings.volume = int(value)
+func _on_music_changed(value: float) -> void:
+	settings.music_volume = int(value)
+	SettingsApply.apply_volume(settings)
+	_changed()
+
+
+func _on_sfx_changed(value: float) -> void:
+	settings.sfx_volume = int(value)
 	SettingsApply.apply_volume(settings)
 	_changed()
 
