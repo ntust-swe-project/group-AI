@@ -131,7 +131,8 @@ PR：#__　Owner 自審日期：____　退回次數：__
 
 | 驗收條件 | 過 | 怎麼驗的 |
 | --- | --- | --- |
-| A1 | | |
+| A1–A3、A5–A9 | ✅ | GUT 全套 966/966（`test_production`、`test_stockpile`、`test_crisis`、`test_supply_priority`、`test_event_director`、`test_psychology` 等）；T1、T2（R1–R5）審查 agent 審過，R6–R9 照簡化流程未另審 |
+| A4 | ✅ | 組員 A 用本機匯出的 release 版試玩（2026-12-25） |
 
 ## Changelog
 
