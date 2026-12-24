@@ -79,3 +79,75 @@ func test_credits_list_every_cursor_file():
 	for file in files:
 		assert_string_contains(credits, "`%s`" % file)
 	assert_string_contains(credits, "CC0")
+
+
+# --- A2: placing and tools (R3) ---
+
+func _key_esc() -> void:
+	var event := InputEventKey.new()
+	event.keycode = KEY_ESCAPE
+	event.pressed = true
+	main._unhandled_input(event)
+
+
+func _right_click() -> void:
+	var event := InputEventMouseButton.new()
+	event.button_index = MOUSE_BUTTON_RIGHT
+	event.pressed = true
+	event.position = main.station_map.to_global(main.station_map.cell_to_pixel(Vector2(28, 15)))
+	main._unhandled_input(event)
+
+
+func test_each_tool_shows_its_picture_and_leaving_it_the_arrow():
+	main.start_game()
+	var expected := {
+		FacilityTool.Tool.DEMOLISH: "tool_pickaxe", FacilityTool.Tool.CANCEL: "cross_large",
+		FacilityTool.Tool.REPAIR: "tool_wrench", FacilityTool.Tool.CANCEL_REPAIR: "cursor_disabled",
+		FacilityTool.Tool.PRIORITY: "mark_exclamation",
+	}
+	for tool in expected:
+		main.tool_bar.choose(tool)
+		assert_eq(Cursors.current().resource_path, "res://ui/cursors/%s.png" % expected[tool], str(tool))
+	main.tool_bar.button_of(FacilityTool.Tool.PRIORITY).button_pressed = false
+	assert_eq(Cursors.current(), Cursors.ARROW, "pressed again")
+
+
+func test_esc_and_right_click_bring_the_arrow_back():
+	main.start_game()
+	main.tool_bar.choose(FacilityTool.Tool.REPAIR)
+	_key_esc()
+	assert_eq(Cursors.current(), Cursors.ARROW, "Esc leaves the tool")
+	main.tool_bar.choose(FacilityTool.Tool.REPAIR)
+	_right_click()
+	assert_eq(Cursors.current(), Cursors.ARROW, "right click leaves the tool")
+	main._start_placing(FacilityCatalog.Kind.HYGIENE_STALL)
+	_key_esc()
+	assert_eq(Cursors.current(), Cursors.ARROW, "Esc stops placing")
+	main._start_placing(FacilityCatalog.Kind.HYGIENE_STALL)
+	_right_click()
+	assert_eq(Cursors.current(), Cursors.ARROW, "right click stops placing")
+
+
+func test_placing_shows_the_hammer():
+	main.start_game()
+	main.tool_bar.choose(FacilityTool.Tool.DEMOLISH)
+	main._start_placing(FacilityCatalog.Kind.HYGIENE_STALL)
+	assert_eq(Cursors.current(), Cursors.PLACING, "placing leaves the tool")
+	main.tool_bar.choose(FacilityTool.Tool.DEMOLISH)
+	assert_eq(Cursors.current(), Cursors.TOOLS[FacilityTool.Tool.DEMOLISH], "a tool stops placing")
+
+
+func test_an_event_brings_the_arrow_back():
+	main.start_game()
+	main._start_placing(FacilityCatalog.Kind.HYGIENE_STALL)
+	main._on_trigger_event_requested()
+	assert_eq(Cursors.current(), Cursors.ARROW)
+
+
+func test_the_end_of_a_run_brings_the_arrow_back():
+	main.start_game()
+	main.tool_bar.choose(FacilityTool.Tool.CANCEL)
+	main.station.damage(1000)
+	main._check_ending()
+	assert_true(main.summary_panel.visible, "the run is over")
+	assert_eq(Cursors.current(), Cursors.ARROW)

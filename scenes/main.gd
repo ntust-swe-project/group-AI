@@ -349,11 +349,13 @@ func _start_placing(kind: FacilityCatalog.Kind) -> void:
 	station_map.highlight(null)
 	_placing = kind
 	_update_ghost(_cell_at(station_map.get_local_mouse_position()))
+	_update_cursor()
 
 
 func _stop_placing() -> void:
 	_placing = -1
 	station_map.clear_ghost()
+	_update_cursor()
 
 
 ## R2: the ghost follows the mouse, left click places (and keeps placing),
@@ -409,6 +411,7 @@ func _on_tool_changed(tool: int) -> void:
 	_tool = tool
 	_dragging = false
 	station_map.clear_tool_box()
+	_update_cursor()
 
 
 func _leave_tool() -> void:
@@ -416,6 +419,18 @@ func _leave_tool() -> void:
 	_dragging = false
 	tool_bar.clear()
 	station_map.clear_tool_box()
+	_update_cursor()
+
+
+## Feature 018, R3: the hammer while placing, the tool's picture while a tool
+## is chosen, the arrow otherwise.
+func _update_cursor() -> void:
+	if _placing != -1:
+		Cursors.use(Cursors.PLACING)
+	elif _tool != FacilityTool.NONE:
+		Cursors.use(Cursors.TOOLS[_tool])
+	else:
+		Cursors.use(Cursors.ARROW)
 
 
 ## R2: left button down starts a box, moving stretches it, letting go applies
