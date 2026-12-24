@@ -25,6 +25,10 @@ const SUPPLY_NAMES := {&"hunger": "食物補給站", &"thirst": "水補給站"}
 const PRODUCT_NAMES := {Stockpile.Kind.FOOD: "食物", Stockpile.Kind.WATER: "水", Stockpile.Kind.MATERIALS: "材料"}
 ## The top controls that share the UI style (feature 012, R9), by unique name.
 const STYLED := [&"TimeBarPanel", &"InfoPanel", &"DebugBarPanel", &"BuildMenu", &"ToolBar"]
+## Feature 022: the launch switch that shows the debug bar in a release build.
+const DEBUG_SWITCH := "--debug-tools"
+## The debug bar's buttons, by unique name (001 R10, 007 R14, 008 R9).
+const DEBUG_BUTTONS := [&"NextDayButton", &"AddColonistButton", &"InvincibleButton", &"AddMaterialsButton", &"TriggerEventButton"]
 
 var clock: DayClock
 var construction: Construction  # for the facility section and build job names (feature 004)
@@ -60,6 +64,7 @@ func _ready() -> void:
 		get_node("%" + unique_name).theme = ui_theme
 	%InfoBodyBars.label = %InfoBody
 	%InfoMindBars.label = %InfoMind
+	set_debug_tools(debug_tools_on(OS.is_debug_build(), OS.get_cmdline_args(), OS.get_cmdline_user_args()))
 
 
 ## Feature 013, R8: 建造 is the toolbar's first slot. It stays owned by this
@@ -438,3 +443,18 @@ func _on_faster_pressed() -> void:
 ## Debug (feature 007, R14): whether the 無敵 button shows on or off.
 func show_invincible(on: bool) -> void:
 	%InvincibleButton.text = "無敵：開" if on else "無敵：關"
+
+
+## Feature 022 (R1-R4): the debug bar shows in the editor, under GUT and in a
+## debug export; a release export shows it only when launched with
+## DEBUG_SWITCH, before or after `--`. The engine takes -d and --debug itself.
+static func debug_tools_on(debug_build: bool, args: PackedStringArray, user_args: PackedStringArray) -> bool:
+	return debug_build or args.has(DEBUG_SWITCH) or user_args.has(DEBUG_SWITCH)
+
+
+## Feature 022: shows or hides the debug bar. Hidden, its buttons are also
+## disabled, so they cannot be pressed (R1).
+func set_debug_tools(on: bool) -> void:
+	%DebugBarPanel.visible = on
+	for unique_name in DEBUG_BUTTONS:
+		(get_node("%" + unique_name) as BaseButton).disabled = not on
