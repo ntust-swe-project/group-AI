@@ -1,0 +1,119 @@
+# 測試：每個 PR 與 main 都跑 GUT。
+# 打包：推 v* tag 時匯出 Windows／Linux／macOS 並建立 GitHub release；
+#       手動 workflow_dispatch 只匯出、上傳成 artifact，不發 release。
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+    tags: ["v*"]
+  workflow_dispatch:
+
+env:
+  GODOT_VERSION: 4.7.2
+  GODOT_URL: https://github.com/godotengine/godot/releases/download/4.7.2-stable
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Cache Godot
+        id: cache-godot
+        uses: actions/cache@v4
+        with:
+          path: ~/godot
+          key: godot-${{ env.GODOT_VERSION }}-linux
+
+      - name: Download Godot
+        if: steps.cache-godot.outputs.cache-hit != 'true'
+        run: |
+          mkdir -p ~/godot && cd ~/godot
+          curl -fsSL -O "$GODOT_URL/SHA512-SUMS.txt"
+          curl -fsSL -O "$GODOT_URL/Godot_v${GODOT_VERSION}-stable_linux.x86_64.zip"
+          grep " Godot_v${GODOT_VERSION}-stable_linux.x86_64.zip$" SHA512-SUMS.txt | sha512sum -c -
+          unzip -q "Godot_v${GODOT_VERSION}-stable_linux.x86_64.zip"
+          rm ./*.zip
+
+      - name: Import
+        run: ~/godot/Godot_v${GODOT_VERSION}-stable_linux.x86_64 --headless --path . --import
+
+      - name: GUT
+        run: ~/godot/Godot_v${GODOT_VERSION}-stable_linux.x86_64 --headless -s addons/gut/gut_cmdln.gd --path . -gexit
+
+  export:
+    needs: test
+    if: startsWith(github.ref, 'refs/tags/v') || github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Cache Godot
+        uses: actions/cache/restore@v4
+        with:
+          path: ~/godot
+          key: godot-${{ env.GODOT_VERSION }}-linux
+          fail-on-cache-miss: true
+
+      - name: Cache export templates
+        id: cache-templates
+        uses: actions/cache@v4
+        with:
+          path: ~/.local/share/godot/export_templates/${{ env.GODOT_VERSION }}.stable
+          key: godot-${{ env.GODOT_VERSION }}-templates-win-linux-mac
+
+      # 官方範本 1.28 GB，只解出三個桌面平台要用的檔案。
+      - name: Download export templates
+        if: steps.cache-templates.outputs.cache-hit != 'true'
+        run: |
+          dest=~/.local/share/godot/export_templates/${GODOT_VERSION}.stable
+          mkdir -p "$dest" /tmp/tpz && cd /tmp/tpz
+          tpz="Godot_v${GODOT_VERSION}-stable_export_templates.tpz"
+          curl -fsSL -O "$GODOT_URL/SHA512-SUMS.txt"
+          curl -fsSL -O "$GODOT_URL/$tpz"
+          grep " $tpz$" SHA512-SUMS.txt | sha512sum -c -
+          unzip -j -q "$tpz" -d "$dest" \
+            templates/version.txt templates/icudt_godot.dat \
+            templates/windows_release_x86_64.exe templates/windows_debug_x86_64.exe \
+            templates/windows_release_x86_64_console.exe templates/windows_debug_x86_64_console.exe \
+            templates/linux_release.x86_64 templates/linux_debug.x86_64 \
+            templates/macos.zip
+          rm -rf /tmp/tpz
+
+      - name: Export
+        run: |
+          godot=~/godot/Godot_v${GODOT_VERSION}-stable_linux.x86_64
+          $godot --headless --path . --import
+          mkdir -p build/windows build/linux build/macos
+          $godot --headless --path . --export-release "Windows" build/windows/group-AI.exe
+          $godot --headless --path . --export-release "Linux" build/linux/group-AI.x86_64
+          $godot --headless --path . --export-release "macOS" build/macos/group-AI.zip
+          test -s build/windows/group-AI.exe
+          test -s build/linux/group-AI.x86_64
+          test -s build/macos/group-AI.zip
+
+      - name: Package
+        run: |
+          name="group-AI-${GITHUB_REF_NAME//\//-}"
+          mkdir -p dist
+          (cd build/windows && zip -q "../../dist/${name}-windows.zip" group-AI.exe)
+          (cd build/linux && chmod +x group-AI.x86_64 && zip -q "../../dist/${name}-linux.zip" group-AI.x86_64)
+          cp build/macos/group-AI.zip "dist/${name}-macos.zip"
+          ls -l dist
+
+      - name: Upload artifact
+        if: github.event_name == 'workflow_dispatch'
+        uses: actions/upload-artifact@v4
+        with:
+          name: group-AI-builds
+          path: dist/*.zip
+
+      - name: Release
+        if: startsWith(github.ref, 'refs/tags/v')
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create "$GITHUB_REF_NAME" dist/*.zip --title "$GITHUB_REF_NAME" --generate-notes
