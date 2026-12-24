@@ -302,3 +302,28 @@ func test_walling_in_a_crack_counts_as_a_split():
 	grid.set_cracked(Vector2i(0, 0), true)
 	var middle: Array[Vector2i] = [Vector2i(1, 0)]
 	assert_true(grid.would_split(middle))
+
+
+# --- steps_between: how far a walk is ---
+
+func test_steps_between_counts_moves_not_cells():
+	var grid := _open_grid(Vector2i(5, 1))
+	assert_eq(grid.steps_between(Vector2i(0, 0), Vector2i(4, 0)), 4.0)
+
+
+func test_steps_between_goes_round_what_blocks_the_way():
+	var grid := _open_grid(Vector2i(3, 2))
+	grid.set_blocked(Vector2i(1, 0), true)
+	assert_eq(grid.steps_between(Vector2i(0, 0), Vector2i(2, 0)), 4.0)
+
+
+func test_steps_between_a_cell_and_itself_is_zero_even_off_the_floor():
+	var grid := StationGrid.new(Vector2i(3, 1))
+	assert_eq(grid.steps_between(Vector2i(1, 0), Vector2i(1, 0)), 0.0)
+
+
+func test_steps_between_is_inf_without_a_way():
+	var grid := StationGrid.new(Vector2i(5, 1))
+	grid.add_room_rect(Rect2i(0, 0, 1, 1))
+	grid.add_room_rect(Rect2i(4, 0, 1, 1))
+	assert_eq(grid.steps_between(Vector2i(0, 0), Vector2i(4, 0)), INF)

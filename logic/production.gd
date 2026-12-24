@@ -378,7 +378,7 @@ func _nearest_free_colonist(facility: Facility, priority: int, mind_stress: bool
 		if mind_stress and not _rested_enough_to_start(colonist_id, facility):
 			continue
 		for spot in spots:
-			var steps := _steps(walker.cell, spot)
+			var steps := _grid.steps_between(walker.cell, spot)
 			if steps < best_steps:
 				best_steps = steps
 				best = {"id": colonist_id, "cell": spot}
@@ -395,11 +395,3 @@ func _work_cells(facility: Facility) -> Array[Vector2i]:
 			if not spots.has(spot) and _grid.is_walkable(spot) and _construction.at(spot) == null:
 				spots.append(spot)
 	return spots
-
-
-## Steps to walk from `from` to `to`, or INF if there is no way.
-func _steps(from: Vector2i, to: Vector2i) -> float:
-	if from == to:
-		return 0.0
-	var path := _grid.find_path(from, to)
-	return INF if path.is_empty() else float(path.size() - 1)
