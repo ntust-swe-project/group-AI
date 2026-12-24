@@ -38,6 +38,13 @@ func on_wave() -> void:
 	_follow_director()
 
 
+## The run is over: normal music on the summary screen (R1), even if a wave
+## has just landed.
+func calm() -> void:
+	director.calm()
+	_follow_director()
+
+
 ## Real time, so a paused game still counts down (R8).
 func _process(delta: float) -> void:
 	director.advance(delta)
@@ -61,9 +68,10 @@ func _follow_director() -> void:
 		_fade(_players[_current], 0.0, true)
 	_current = track
 	var player: AudioStreamPlayer = _players[track]
-	if not player.playing:
-		player.play()  # danger music starts from the top; normal music goes on where it was
-	player.stream_paused = false
+	if player.stream_paused:
+		player.stream_paused = false  # normal music goes on where it was
+	elif not player.playing:
+		player.play()  # danger music, and normal music at first, start from the top
 	_fade(player, 1.0, false)
 
 

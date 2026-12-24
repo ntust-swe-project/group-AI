@@ -74,3 +74,27 @@ func test_danger_music_ends_thirty_seconds_after_the_wave():
 	music.director.advance(MusicDirector.DANGER_SECONDS)
 	music._process(0.0)
 	assert_eq(music.current(), MusicDirector.Track.NORMAL)
+
+
+func test_normal_music_goes_on_where_it_was():
+	main.start_game()
+	await wait_seconds(0.5)
+	var normal := music.player_of(MusicDirector.Track.NORMAL)
+	var before := normal.get_playback_position()
+	assert_gt(before, 0.0, "it has been playing")
+	main._mark_waves(_wave())
+	await wait_seconds(MusicPlayer.FADE_SECONDS + 0.3)
+	music.director.advance(MusicDirector.DANGER_SECONDS)
+	music._process(0.0)
+	await wait_seconds(0.2)
+	assert_true(normal.playing)
+	assert_gt(normal.get_playback_position(), before, "not from the top")
+
+
+func test_the_summary_screen_has_normal_music():
+	main.start_game()
+	main.station.damage(1000)
+	main._mark_waves(_wave())  # the wave that broke the station
+	main._check_ending()
+	assert_true(main.get_node("Overlay/SummaryPanel").visible, "the run is over")
+	assert_eq(music.current(), MusicDirector.Track.NORMAL)

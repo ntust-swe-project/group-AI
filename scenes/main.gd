@@ -187,6 +187,7 @@ func _check_ending() -> void:
 	_stop_placing()
 	_leave_tool()
 	hud.refresh()
+	music.calm()  # normal music on the summary screen (017 R1)
 	summary_panel.show_summary(summary)
 
 

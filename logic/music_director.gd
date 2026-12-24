@@ -17,6 +17,11 @@ func on_wave() -> void:
 	_left = DANGER_SECONDS
 
 
+## No more danger music, whatever is left of it (the summary screen, R1).
+func calm() -> void:
+	_left = 0.0
+
+
 ## Real time passes, paused or not.
 func advance(real_seconds: float) -> void:
 	_left = maxf(_left - real_seconds, 0.0)

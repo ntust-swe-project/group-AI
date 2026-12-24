@@ -38,3 +38,9 @@ func test_another_wave_starts_the_count_again():
 	assert_eq(director.track(), MusicDirector.Track.DANGER, "20 s after the second wave")
 	director.advance(10.0)
 	assert_eq(director.track(), MusicDirector.Track.NORMAL)
+
+
+func test_calm_ends_danger_music_at_once():
+	director.on_wave()
+	director.calm()
+	assert_eq(director.track(), MusicDirector.Track.NORMAL)
