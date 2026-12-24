@@ -58,6 +58,27 @@ func test_never_stands_on_a_wall_and_never_jumps():
 	assert_gt(visited.size(), 5, "should actually wander around")
 
 
+func test_a_wanderer_mid_step_whose_route_is_cut_finishes_the_step_then_stops():
+	# Feature 021: a crack cutting a wanderer's route used to error in replan().
+	var grid := _rect_hall(Vector2i(14, 3))  # one row of floor, (1, 1) to (12, 1)
+	var walker := Wanderer.new(grid, Vector2i(6, 1), _rng(3))
+	var way := 0
+	for i in 200:
+		walker.advance(_one_cell_of_time() * 0.5)
+		way = signi(walker.destination().x - walker.cell.x)
+		if absi(walker.destination().x - walker.cell.x) >= 3 and walker.position() != Vector2(walker.cell):
+			break
+	var from := walker.cell
+	assert_gte(absi(walker.destination().x - from.x), 3, "mid-step, at least three cells to go")
+	grid.set_cracked(from + Vector2i(2 * way, 0), true)
+	walker.replan()
+	walker.advance(_one_cell_of_time())
+	assert_eq(walker.cell, from + Vector2i(way, 0), "the step it was in is finished")
+	for i in 20:
+		walker.advance(_one_cell_of_time() * 0.2)
+		assert_true(grid.is_walkable(walker.cell), "never onto the crack")
+
+
 func test_stays_put_when_there_is_nowhere_to_go():
 	var grid := _rect_hall(Vector2i(3, 3))  # a single floor cell
 	var walker := Wanderer.new(grid, Vector2i(1, 1), _rng(1))

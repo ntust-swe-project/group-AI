@@ -55,6 +55,13 @@ const IMPACT_SECONDS := 2.0
 const IMPACT_HIT_EDGE_COLOR := Palette.MAP_WARNING
 const IMPACT_BLOCKED_EDGE_COLOR := Palette.MARK
 const IMPACT_FILL_ALPHA := 0.3
+## Feature 021, R9: a cracked floor cell is darker, with a few dark cracks
+## running out from near its middle; an ordered one has a dashed blue frame,
+## and one being mended a progress bar like a blueprint's.
+const CRACK_FILL_COLOR := Palette.CRACK_FILL
+const CRACK_LINE_COLOR := Palette.CRACK_LINE
+const CRACK_LINE_WIDTH := 2.0
+const CRACK_LINES := 3
 
 var grid: StationGrid:
 	set(value):
@@ -66,6 +73,10 @@ var supply_points: SupplyPoints:
 		supply_points = value
 		queue_redraw()
 var construction: Construction  # blueprints and facilities to draw (feature 004)
+var floor_damage: FloorDamage  # cracked floor to draw (feature 021), or null
+
+## Feature 021, R1: a big meteor that cracks the floor reached `square` (cells).
+signal meteor_landed(square: Rect2i)
 
 var _highlighted: TaskQueue  # the selected colonist's tasks, or null
 var _ghost := {}  # {kind, cell, valid} while placing (feature 004, R2), else empty
@@ -74,6 +85,7 @@ var _drawn := []  # drawn_facilities() as of the last redraw
 var _drawn_broken := []  # ids of the broken facilities as of the last redraw (009 R8)
 var _drawn_fills := {}  # facility id -> the fill it was last drawn with
 var _drawn_progress := []  # [{id, progress}] of the bars drawn last (feature 013, R9)
+var _drawn_cracks := []  # crack_marks() as of the last redraw (feature 021)
 var _markers := Node2D.new()  # drawn above the floor, below the colonists
 var _impacts := []  # {rect: Rect2i in cells, blocked, left: real seconds}
 ## Feature 020, R5: a big meteor onto each landing square, above the colonists.
@@ -89,6 +101,7 @@ func _ready() -> void:
 	move_child(_markers, 0)
 	strikes.name = "MeteorStrikes"
 	add_child(strikes)
+	strikes.landed.connect(meteor_landed.emit)
 
 
 func _process(delta: float) -> void:
@@ -102,7 +115,7 @@ func _process(delta: float) -> void:
 	var drawn := drawn_facilities()
 	var broken := _broken_ids()
 	if _highlighted or drawn != _drawn or broken != _drawn_broken or had_impacts \
-			or _blueprint_progress() != _drawn_progress:
+			or _blueprint_progress() != _drawn_progress or crack_marks() != _drawn_cracks:
 		_drawn = drawn
 		_drawn_broken = broken
 		_markers.queue_redraw()
@@ -110,15 +123,27 @@ func _process(delta: float) -> void:
 
 ## Marks where one wave's meteors landed (feature 007, R6). The square from
 ## each landing cell is cut where it leaves the map. Each square gets a big
-## meteor onto its centre, from this moment on, never before (feature 020, R5).
-func show_impact(cells: Array[Vector2i], blocked: bool) -> void:
+## meteor onto its landing cell (feature 020, R5; 021 Q11), from this moment
+## on, never before. With `cracks` (feature 021, R1), each one emits
+## meteor_landed with its square when it arrives.
+func show_impact(cells: Array[Vector2i], blocked: bool, cracks := false) -> void:
 	var bounds := Rect2i(Vector2i.ZERO, grid.size if grid else Vector2i.ZERO)
 	for cell in cells:
 		var rect := Rect2i(cell, Vector2i(IMPACT_CELLS, IMPACT_CELLS)).intersection(bounds)
 		if rect.has_area():
 			_impacts.append({"rect": rect, "blocked": blocked, "left": IMPACT_SECONDS})
-			strikes.strike((Vector2(rect.position) + Vector2(rect.size) / 2.0) * CELL_SIZE)
+			strikes.strike((Vector2(cell) + Vector2(0.5, 0.5)) * CELL_SIZE, rect, cracks)
 	_markers.queue_redraw()
+
+
+## Feature 021, R9: what the map shows of each cracked cell:
+## [{cell, ordered, progress}], in the grid's order.
+func crack_marks() -> Array:
+	if floor_damage == null:
+		return []
+	return floor_damage.cracked_cells().map(func(cell: Vector2i) -> Dictionary:
+		return {"cell": cell, "ordered": floor_damage.is_ordered(cell),
+				"progress": snappedf(floor_damage.progress_of(cell), 0.01)})
 
 
 ## The meteor marks shown now: [{rect (cells), blocked}].
@@ -367,6 +392,7 @@ func _mark(task: Assignment, is_current: bool) -> Dictionary:
 ## Solid frame for the task being done, dashed for queued ones, priority in the corner.
 func _draw_markers() -> void:
 	var font := UiTheme.font()  # feature 019, R4
+	_draw_cracks()
 	_draw_facilities()
 	_draw_impacts()
 	_draw_ghost()
@@ -384,6 +410,41 @@ func _draw_markers() -> void:
 			HORIZONTAL_ALIGNMENT_LEFT, -1, MARK_FONT_SIZE, MARK_HALO_SIZE, MARK_HALO_COLOR)
 		_markers.draw_string(font, corner, str(mark.priority),
 			HORIZONTAL_ALIGNMENT_LEFT, -1, MARK_FONT_SIZE, MARK_COLOR)
+
+
+## Feature 021, R9: under the facilities, so a stalled blueprint shows its
+## cracks through its see-through image.
+func _draw_cracks() -> void:
+	_drawn_cracks = crack_marks()
+	for mark in _drawn_cracks:
+		var rect := _cell_rect(mark.cell)
+		_markers.draw_rect(rect, CRACK_FILL_COLOR)
+		_draw_crack_lines(mark.cell, rect)
+		if mark.ordered:
+			_draw_dashed_rect(rect.grow(-2.0), MARK_COLOR)
+		if mark.progress > 0.0:
+			var back := Rect2(rect.position.x + PROGRESS_INSET, rect.end.y - PROGRESS_INSET - PROGRESS_HEIGHT,
+					rect.size.x - 2.0 * PROGRESS_INSET, PROGRESS_HEIGHT)
+			_markers.draw_rect(back, PROGRESS_BACK_COLOR)
+			_markers.draw_rect(Rect2(back.position, Vector2(back.size.x * mark.progress, back.size.y)),
+					PROGRESS_FILL_COLOR)
+
+
+## A few jagged cracks from near the middle of the cell to its edges, the same
+## every frame for the same cell (seeded by its position).
+func _draw_crack_lines(cell: Vector2i, rect: Rect2) -> void:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = hash(cell)
+	var centre := rect.get_center() + Vector2(rng.randf_range(-4.0, 4.0), rng.randf_range(-4.0, 4.0))
+	var start_angle := rng.randf() * TAU
+	for i in CRACK_LINES:
+		var angle := start_angle + TAU * i / CRACK_LINES + rng.randf_range(-0.4, 0.4)
+		var from := centre
+		for step in [0.35, 0.7, 1.0]:
+			var bend: float = rng.randf_range(-0.35, 0.35)
+			var to: Vector2 = centre + Vector2.from_angle(angle + bend) * CELL_SIZE * 0.5 * step
+			_markers.draw_line(from, to, CRACK_LINE_COLOR, CRACK_LINE_WIDTH)
+			from = to
 
 
 func _draw_impacts() -> void:

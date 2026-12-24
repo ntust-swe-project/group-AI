@@ -3,12 +3,17 @@ extends Node2D
 
 ## The big meteors of feature 020, R5: when a wave lands, one per landing
 ## square, each flying from above the top of the screen straight onto its
-## square's centre in STRIKE_SECONDS of real time, then gone. A child of the
-## station map, in its coordinates, drawn above the colonists (z_index) and
-## below the HUD, which is a CanvasLayer of its own.
+## landing cell (feature 021, Q11: no longer the square's centre, which by the
+## wall can be outside the station) in STRIKE_SECONDS of real time, then gone.
+## A child of the station map, in its coordinates, drawn above the colonists
+## (z_index) and below the HUD, which is a CanvasLayer of its own.
 ##
 ## Only the map's show_impact() starts one, after the wave has landed: never
-## before (R6, SC3).
+## before (R6, SC3). Feature 021, R1: one that is to crack the floor says so
+## with `landed` the moment it arrives.
+
+## Feature 021, R1: a big meteor that cracks the floor reached `square` (cells).
+signal landed(square: Rect2i)
 
 const STRIKE_SECONDS := 0.5  # R5
 ## From where the meteor comes: up and to the right of its square, so it
@@ -23,15 +28,16 @@ const GLOW_ALPHA := 0.35
 const TRAIL_LENGTH := 110.0
 const TRAIL_ALPHA := 0.8
 
-var _strikes := []  # {start, target, age}: map pixels, real seconds
+var _strikes := []  # {start, target, age, square, cracks}: map pixels, real seconds, cells
 
 
 func _ready() -> void:
 	z_index = 1  # above the colonists, who are later children of the same map
 
 
-## A big meteor onto `target` (map pixels), starting now.
-func strike(target: Vector2) -> void:
+## A big meteor onto `target` (map pixels), starting now. With `cracks`, it
+## emits `landed(square)` when it arrives (feature 021, R1).
+func strike(target: Vector2, square := Rect2i(), cracks := false) -> void:
 	var direction := HEADING.normalized()
 	# Back along its path from the target until it is above the top of the screen.
 	var target_on_screen := get_global_transform() * target
@@ -41,6 +47,8 @@ func strike(target: Vector2) -> void:
 		"start": get_global_transform().affine_inverse() * start_on_screen,
 		"target": target,
 		"age": 0.0,
+		"square": square,
+		"cracks": cracks,
 	})
 	queue_redraw()
 
@@ -57,7 +65,11 @@ func _process(delta: float) -> void:
 		return
 	for item in _strikes:
 		item.age += delta
+	var arrived := _strikes.filter(func(item: Dictionary) -> bool: return item.age >= STRIKE_SECONDS)
 	_strikes = _strikes.filter(func(item: Dictionary) -> bool: return item.age < STRIKE_SECONDS)
+	for item in arrived:
+		if item.cracks:
+			landed.emit(item.square)
 	queue_redraw()
 
 

@@ -1,6 +1,6 @@
 extends GutTest
 
-# A5 and A11 of docs/specs/features/001-base-skeleton.md
+# A5 and A11 of docs/specs/features/001-base-skeleton.md; A3 of 021-floor-cracks.md
 
 const NEIGHBOURS := [
 	Vector2i(-1, -1), Vector2i(0, -1), Vector2i(1, -1),
@@ -236,3 +236,69 @@ func test_nearest_walkable_crosses_blocked_floor_but_not_walls():
 	grid.set_blocked(Vector2i(2, 0), true)
 	assert_eq(grid.nearest_walkable(Vector2i(1, 0)), Vector2i(3, 0))
 	assert_eq(grid.nearest_walkable(Vector2i(4, 0)), Vector2i(4, 0), "already walkable")
+
+
+# --- feature 021, R3: cracked floor (A3 of 021-floor-cracks.md) ---
+
+func test_a_cracked_cell_is_floor_but_not_walkable():
+	var grid := _open_grid(Vector2i(3, 1))
+	grid.set_cracked(Vector2i(1, 0), true)
+	assert_true(grid.is_floor(Vector2i(1, 0)))
+	assert_true(grid.is_cracked(Vector2i(1, 0)))
+	assert_false(grid.is_walkable(Vector2i(1, 0)))
+	assert_eq(grid.walkable_cells(), [Vector2i(0, 0), Vector2i(2, 0)] as Array[Vector2i])
+	assert_true(grid.find_path(Vector2i(0, 0), Vector2i(2, 0)).is_empty(), "no way past it")
+
+
+func test_cracked_cells_lists_only_the_cracks_row_by_row():
+	var grid := _open_grid(Vector2i(4, 3))
+	grid.set_cracked(Vector2i(3, 2), true)
+	grid.set_cracked(Vector2i(2, 0), true)
+	grid.set_cracked(Vector2i(0, 2), true)
+	assert_eq(grid.cracked_cells(), [Vector2i(2, 0), Vector2i(0, 2), Vector2i(3, 2)] as Array[Vector2i])
+	grid.set_cracked(Vector2i(2, 0), false)
+	assert_eq(grid.cracked_cells(), [Vector2i(0, 2), Vector2i(3, 2)] as Array[Vector2i])
+
+
+func test_mending_a_crack_opens_the_way_again():
+	var grid := _open_grid(Vector2i(3, 1))
+	grid.set_cracked(Vector2i(1, 0), true)
+	grid.set_cracked(Vector2i(1, 0), false)
+	assert_true(grid.is_walkable(Vector2i(1, 0)))
+	assert_eq(grid.find_path(Vector2i(0, 0), Vector2i(2, 0)).size(), 3)
+
+
+func test_walls_and_space_do_not_crack():
+	var grid := _open_grid(Vector2i(3, 1))
+	grid.set_wall(Vector2i(0, 0))
+	grid.set_cracked(Vector2i(0, 0), true)
+	grid.set_cracked(Vector2i(-1, 0), true)
+	assert_false(grid.is_cracked(Vector2i(0, 0)))
+	assert_false(grid.is_cracked(Vector2i(-1, 0)))
+
+
+func test_unblocking_a_cracked_cell_leaves_it_cracked():
+	var grid := _open_grid(Vector2i(3, 1))
+	grid.set_cracked(Vector2i(1, 0), true)
+	grid.set_blocked(Vector2i(1, 0), true)
+	grid.set_blocked(Vector2i(1, 0), false)
+	assert_false(grid.is_walkable(Vector2i(1, 0)), "demolishing does not mend it")
+	assert_true(grid.find_path(Vector2i(0, 0), Vector2i(2, 0)).is_empty())
+
+
+func test_cracks_may_split_the_floor():
+	var grid := _open_grid(Vector2i(5, 1))
+	grid.set_cracked(Vector2i(2, 0), true)
+	assert_true(grid.find_path(Vector2i(0, 0), Vector2i(4, 0)).is_empty(), "cut in two for now")
+	var far_end: Array[Vector2i] = [Vector2i(4, 0)]
+	assert_false(grid.would_split(far_end), "building at the far end cuts nothing more")
+	assert_eq(grid.nearest_walkable(Vector2i(2, 0)), Vector2i(1, 0))
+
+
+func test_walling_in_a_crack_counts_as_a_split():
+	# Building on (1, 0) would leave the crack at (0, 0) with no walkable side,
+	# so nobody could ever mend it (S3 of 021).
+	var grid := _open_grid(Vector2i(3, 1))
+	grid.set_cracked(Vector2i(0, 0), true)
+	var middle: Array[Vector2i] = [Vector2i(1, 0)]
+	assert_true(grid.would_split(middle))

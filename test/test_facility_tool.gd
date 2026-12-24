@@ -195,3 +195,66 @@ func test_cancel_takes_back_a_blueprint_and_a_repair_in_one_box_and_nothing_else
 	assert_false(broken.repair_ordered, "a broken facility with no order is left alone")
 	assert_false(paused.broken)
 
+
+
+# --- Feature 021, A5: the tools on cracked cells (R5) ---
+
+var floor_damage: FloorDamage
+var floor_tool: FacilityTool
+
+
+## Cracks (3, 5), (4, 5) and (14, 5), all clear of the facilities above, and
+## gives a toolbar that also acts on cracks.
+func _with_cracks() -> void:
+	floor_damage = FloorDamage.new(grid, construction, production, Station.new(), stock, board)
+	floor_tool = FacilityTool.new(construction, production, stock, floor_damage)
+	floor_damage.strike(Rect2i(3, 5, 2, 1))
+	floor_damage.strike(Rect2i(14, 5, 1, 1))
+
+
+func test_repair_orders_cracked_cells_with_the_facilities_at_one_material_each():
+	_with_cracks()
+	var before := stock.amount(MATERIALS)
+	assert_eq(floor_tool.repair_cost(ALL), Production.REPAIR_COST + 3 * FloorDamage.MEND_COST)
+	assert_eq(floor_tool.apply(Tool.REPAIR, ALL), 4, "the broken fabricator and three cells")
+	assert_eq(stock.amount(MATERIALS), before - Production.REPAIR_COST - 3)
+	assert_true(floor_damage.is_ordered(Vector2i(3, 5)))
+	assert_eq(floor_damage.priority_of(Vector2i(3, 5)), FloorDamage.MEND_PRIORITY)
+	assert_eq(floor_tool.repair_cost(ALL), 0, "ordered cells are not paid again")
+	assert_eq(floor_tool.apply(Tool.REPAIR, ALL), 0)
+	assert_eq(stock.amount(MATERIALS), before - Production.REPAIR_COST - 3)
+
+
+func test_only_the_cracks_inside_the_box_are_ordered():
+	_with_cracks()
+	assert_eq(floor_tool.apply(Tool.REPAIR, FacilityTool.box(Vector2i(14, 4), Vector2i(15, 6))), 1)
+	assert_true(floor_damage.is_ordered(Vector2i(14, 5)))
+	assert_false(floor_damage.is_ordered(Vector2i(3, 5)))
+
+
+func test_a_box_the_stock_cannot_cover_with_its_cracks_changes_nothing():
+	_with_cracks()
+	stock.take(MATERIALS, stock.amount(MATERIALS) - (Production.REPAIR_COST + 2))
+	assert_false(floor_tool.can_apply(Tool.REPAIR, ALL), "10 + 3 needed, 12 there")
+	assert_eq(floor_tool.apply(Tool.REPAIR, ALL), 0)
+	assert_eq(stock.amount(MATERIALS), Production.REPAIR_COST + 2)
+	assert_false(broken.repair_ordered)
+	assert_false(floor_damage.is_ordered(Vector2i(3, 5)))
+
+
+func test_cancel_calls_off_crack_orders_and_refunds_them():
+	_with_cracks()
+	floor_tool.apply(Tool.REPAIR, FacilityTool.box(Vector2i(3, 5), Vector2i(4, 5)))
+	var before := stock.amount(MATERIALS)
+	assert_eq(floor_tool.apply(Tool.CANCEL, FacilityTool.box(Vector2i(3, 5), Vector2i(4, 5))), 2)
+	assert_false(floor_damage.is_ordered(Vector2i(3, 5)))
+	assert_true(grid.is_cracked(Vector2i(3, 5)), "still cracked")
+	assert_eq(stock.amount(MATERIALS), before + 2 * FloorDamage.MEND_COST)
+
+
+func test_priority_reaches_ordered_cracks():
+	_with_cracks()
+	floor_tool.apply(Tool.REPAIR, FacilityTool.box(Vector2i(3, 5), Vector2i(4, 5)))
+	floor_tool.apply(Tool.PRIORITY, ALL, 5)
+	assert_eq(floor_damage.priority_of(Vector2i(3, 5)), 5)
+	assert_eq(floor_damage.priority_of(Vector2i(14, 5)), 0, "not ordered, left alone")

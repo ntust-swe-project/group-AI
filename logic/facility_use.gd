@@ -45,12 +45,13 @@ static func sleep_per_second() -> float:
 ## is headed for it: walking there, waiting by it or off doing other work
 ## first, so tired colonists asking at once spread over the free ones.
 ## Returns {"facility_id", "cell"} with the cell to stand on, or {} when there
-## is none or none can be reached (R2).
+## is none or none can be reached (R2). A broken one is not used until it is
+## repaired (feature 021, R2).
 func target_for(need: StringName, from: Vector2i) -> Dictionary:
 	var nearest := {}
 	var nearest_free := {}
 	for facility in _construction.facilities():
-		if FacilityCatalog.serves(facility.kind) != need:
+		if FacilityCatalog.serves(facility.kind) != need or facility.broken:
 			continue
 		var spot := _nearest_spot(facility, from)
 		if spot.is_empty():

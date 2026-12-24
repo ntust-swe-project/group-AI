@@ -31,6 +31,9 @@ const METEOR_TRAIL := Color("#ff8a3d")
 const FLOOR := Color("#dde5ee")
 ## The darker seam round each floor tile, under the grid line.
 const FLOOR_SEAM := Color("#ccd7e3")
+## Feature 021, R9: cracked floor, a shade darker than the floor, and its cracks.
+const CRACK_FILL := Color("#b3bfcd")
+const CRACK_LINE := Color("#2b3445")
 ## Wall cells.
 const WALL := Color("#7d93ad")
 ## The lighter inner edge of each wall cell.
