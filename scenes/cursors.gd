@@ -34,6 +34,14 @@ static func apply_default() -> void:
 	use(ARROW)
 
 
+## Back to the system cursors. Input keeps the pictures otherwise until after
+## the renderer has shut down, which prints leaked textures on quit (018 S3).
+static func clear() -> void:
+	_current = null
+	Input.set_custom_mouse_cursor(null, Input.CURSOR_ARROW)
+	Input.set_custom_mouse_cursor(null, Input.CURSOR_POINTING_HAND)
+
+
 ## Shows image as the arrow cursor (R1, R3).
 static func use(image: Texture2D) -> void:
 	_current = image

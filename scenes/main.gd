@@ -95,6 +95,12 @@ func _ready() -> void:
 		_show_colonist(colonist)
 
 
+
+## The next scene, after 再玩一次, sets the cursors again in its _ready.
+func _exit_tree() -> void:
+	Cursors.clear()  # feature 018, S3
+
+
 func _process(delta: float) -> void:
 	# Nothing moves before 開始遊戲, after the run has ended (feature 007, R1,
 	# R9) or while an event is on screen (feature 008, R3).

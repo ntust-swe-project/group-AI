@@ -151,3 +151,9 @@ func test_the_end_of_a_run_brings_the_arrow_back():
 	main._check_ending()
 	assert_true(main.summary_panel.visible, "the run is over")
 	assert_eq(Cursors.current(), Cursors.ARROW)
+
+
+func test_leaving_the_scene_gives_the_system_cursors_back():
+	main.get_parent().remove_child(main)
+	assert_null(Cursors.current())
+	add_child(main)  # back for autofree
