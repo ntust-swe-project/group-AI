@@ -21,10 +21,6 @@ const _SUPPLIES := {
 	&"thirst": preload("res://art/supply/water.svg"),
 }
 
-
-## Feature 014, R1: the space-colony cover behind the start and summary screens, 1920x1080.
-const _COVER := preload("res://art/cover/space_colony.svg")
-
 ## Feature 024, R1: the picture of the start screen, 1920x1080.
 const _START_COVER := preload("res://art/cover/start.svg")
 
@@ -44,11 +40,6 @@ static func facility(kind: FacilityCatalog.Kind) -> Texture2D:
 ## The image of the supply point refilling `need`, one cell large.
 static func supply(need: StringName) -> Texture2D:
 	return _SUPPLIES[need]
-
-
-## The cover behind the start and summary screens (feature 014, R1, R5).
-static func cover() -> Texture2D:
-	return _COVER
 
 
 ## The picture of the start screen (feature 024, R1).

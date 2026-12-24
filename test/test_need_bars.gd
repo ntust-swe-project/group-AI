@@ -175,8 +175,9 @@ func test_the_overlay_panels_use_the_ui_style():
 
 
 func test_each_overlay_panel_holds_its_content_in_an_opaque_base_panel():
-	# R9, found in S3: the start and summary screens had text straight on the backdrop.
-	for panel_name in ["StartPanel", "EventPanel", "SummaryPanel"]:
+	# R9, found in S3: the summary screen had text straight on the backdrop. The
+	# start screen lays its title on the picture instead (feature 024, R2).
+	for panel_name in ["EventPanel", "SummaryPanel"]:
 		var panel: Control = main.get_node("Overlay/" + panel_name)
 		var base := panel.get_node_or_null("Panel") as PanelContainer
 		assert_not_null(base, "%s has a base panel" % panel_name)
