@@ -1,0 +1,86 @@
+extends GutTest
+
+# A1 of docs/specs/features/016-settings.md: the settings' defaults (R5-R8),
+# saving and reading back, broken or missing files and out-of-range values
+# (R9).
+
+const PATH := "user://test_016_settings.cfg"
+
+
+func after_each():
+	if FileAccess.file_exists(PATH):
+		DirAccess.remove_absolute(PATH)
+
+
+func test_defaults():
+	var settings := GameSettings.new()
+	assert_false(settings.fullscreen, "a window")
+	assert_eq(settings.window_size(), Vector2i(1920, 1080))
+	assert_eq(settings.start_speed, 1.0)
+	assert_eq(settings.volume, 80)
+
+
+func test_the_speeds_are_the_time_bars():
+	assert_eq(GameSettings.speeds(), [0.5, 1.0, 1.5, 2.0, 2.5, 3.0, 3.5, 4.0] as Array[float])
+
+
+func test_saved_settings_read_back_the_same():
+	var settings := GameSettings.new()
+	settings.fullscreen = true
+	settings.resolution = 0
+	settings.start_speed = 2.5
+	settings.volume = 35
+	assert_eq(settings.save_to(PATH), OK)
+	var read := GameSettings.load_from(PATH)
+	assert_true(read.fullscreen)
+	assert_eq(read.window_size(), Vector2i(1280, 720))
+	assert_eq(read.start_speed, 2.5)
+	assert_eq(read.volume, 35)
+
+
+func test_no_file_gives_the_defaults():
+	var read := GameSettings.load_from("user://no_such_settings_016.cfg")
+	assert_false(read.fullscreen)
+	assert_eq(read.resolution, GameSettings.DEFAULT_RESOLUTION)
+	assert_eq(read.start_speed, GameSettings.DEFAULT_SPEED)
+	assert_eq(read.volume, GameSettings.DEFAULT_VOLUME)
+
+
+func test_a_broken_file_gives_the_defaults():
+	var file := FileAccess.open(PATH, FileAccess.WRITE)
+	file.store_string("this is [not a config file\n= = =")
+	file.close()
+	var read := GameSettings.load_from(PATH)
+	assert_engine_error("ConfigFile parse error", "the engine reports the broken file")
+	assert_eq(read.volume, GameSettings.DEFAULT_VOLUME)
+	assert_eq(read.start_speed, GameSettings.DEFAULT_SPEED)
+
+
+func test_wrongly_typed_values_give_the_defaults():
+	var file := ConfigFile.new()
+	file.set_value(GameSettings.SECTION, "fullscreen", "yes")
+	file.set_value(GameSettings.SECTION, "volume", "loud")
+	file.set_value(GameSettings.SECTION, "start_speed", 3)  # a whole number still counts
+	file.save(PATH)
+	var read := GameSettings.load_from(PATH)
+	assert_false(read.fullscreen)
+	assert_eq(read.volume, GameSettings.DEFAULT_VOLUME)
+	assert_eq(read.start_speed, 3.0)
+
+
+func test_values_out_of_range_are_pulled_back():
+	var file := ConfigFile.new()
+	file.set_value(GameSettings.SECTION, "resolution", 9)
+	file.set_value(GameSettings.SECTION, "start_speed", 7.0)
+	file.set_value(GameSettings.SECTION, "volume", -20)
+	file.save(PATH)
+	var read := GameSettings.load_from(PATH)
+	assert_eq(read.window_size(), Vector2i(1920, 1080), "the largest size")
+	assert_eq(read.start_speed, 4.0)
+	assert_eq(read.volume, 0)
+	read.start_speed = 1.3
+	assert_eq(read.start_speed, 1.5, "on the 0.5 steps")
+	read.resolution = -1
+	assert_eq(read.resolution, 0)
+	read.volume = 250
+	assert_eq(read.volume, 100)

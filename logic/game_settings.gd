@@ -1,0 +1,80 @@
+class_name GameSettings
+extends RefCounted
+## The player's settings (feature 016, R5-R9). Pure logic: the values, their
+## ranges and the file they are kept in. Applying them to the window and the
+## audio is the scene layer's job (settings_apply.gd).
+##
+## Every setter pulls a value back into its range, so whatever a file holds,
+## what is read back is always a value the game can use.
+
+const DEFAULT_PATH := "user://settings.cfg"
+const SECTION := "settings"
+## Window sizes to pick from (R6); the game's view scales to fit any of them.
+const RESOLUTIONS: Array[Vector2i] = [Vector2i(1280, 720), Vector2i(1600, 900), Vector2i(1920, 1080)]
+const DEFAULT_RESOLUTION := 2  # 1920 x 1080
+const DEFAULT_SPEED := 1.0
+const MAX_VOLUME := 100
+const DEFAULT_VOLUME := 80  # Q1
+
+## Borderless full screen when true, a window when false (R5, I1).
+var fullscreen := false
+## Index into RESOLUTIONS (R6).
+var resolution := DEFAULT_RESOLUTION:
+	set(value):
+		resolution = clampi(value, 0, RESOLUTIONS.size() - 1)
+## The clock's speed when a run starts (R7), on the time bar's steps.
+var start_speed := DEFAULT_SPEED:
+	set(value):
+		start_speed = clampf(snappedf(value, DayClock.SPEED_STEP), DayClock.MIN_SPEED, DayClock.MAX_SPEED)
+## 0-100 (R8).
+var volume := DEFAULT_VOLUME:
+	set(value):
+		volume = clampi(value, 0, MAX_VOLUME)
+
+
+## The window size picked.
+func window_size() -> Vector2i:
+	return RESOLUTIONS[resolution]
+
+
+## Every speed on offer, slowest first (R7).
+static func speeds() -> Array[float]:
+	var all: Array[float] = []
+	var speed := DayClock.MIN_SPEED
+	while speed <= DayClock.MAX_SPEED:
+		all.append(speed)
+		speed += DayClock.SPEED_STEP
+	return all
+
+
+## Settings read from `path`. A missing or broken file, or a missing or
+## wrongly typed value, gives the default (R9).
+static func load_from(path: String = DEFAULT_PATH) -> GameSettings:
+	var settings := GameSettings.new()
+	var file := ConfigFile.new()
+	if file.load(path) != OK:
+		return settings
+	settings.fullscreen = _read(file, "fullscreen", settings.fullscreen, TYPE_BOOL)
+	settings.resolution = _read(file, "resolution", settings.resolution, TYPE_INT)
+	settings.start_speed = _read(file, "start_speed", settings.start_speed, TYPE_FLOAT)
+	settings.volume = _read(file, "volume", settings.volume, TYPE_INT)
+	return settings
+
+
+## Writes the settings to `path`; returns OK or the error.
+func save_to(path: String = DEFAULT_PATH) -> Error:
+	var file := ConfigFile.new()
+	file.set_value(SECTION, "fullscreen", fullscreen)
+	file.set_value(SECTION, "resolution", resolution)
+	file.set_value(SECTION, "start_speed", start_speed)
+	file.set_value(SECTION, "volume", volume)
+	return file.save(path)
+
+
+static func _read(file: ConfigFile, key: String, fallback: Variant, type: int) -> Variant:
+	var value: Variant = file.get_value(SECTION, key, fallback)
+	if type == TYPE_FLOAT and typeof(value) == TYPE_INT:
+		return float(value)
+	if type == TYPE_INT and typeof(value) == TYPE_FLOAT:
+		return int(value)
+	return value if typeof(value) == type else fallback
