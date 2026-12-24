@@ -1,7 +1,7 @@
 ---
 feature: 004-construction
 owner: 組員 A
-status: approved       # draft | approved | done
+status: done           # draft | approved | done
 vision-refs: ["3.3", "3.2"]
 ---
 
@@ -124,7 +124,7 @@ Owner：組員 A　日期：2026-11-11　結果：核准（第 3 次，重簽 ch
 
 ## Gate B — merge 前
 
-PR：#__　Owner 自審日期：____　退回次數：__
+PR：#17　Owner 自審日期：2026-11-11　退回次數：0
 
 ## 驗收結果
 
