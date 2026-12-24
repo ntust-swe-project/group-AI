@@ -7,9 +7,9 @@ const MainScene := preload("res://scenes/main.tscn")
 ## The HUD's five styled controls (012 R9) and the four overlay screens.
 const HUD_PARTS := ["TimeBarPanel", "InfoPanel", "DebugBarPanel", "BuildMenu", "ToolBar"]
 const OVERLAYS := ["StartPanel", "SettingsPanel", "EventPanel", "SummaryPanel"]
-## Each overlay's title label (the summary's is its headline).
+## Each panel's title label (the summary's is its headline). The start screen
+## has no panel; its big title is feature 024's.
 const TITLES := {
-	"StartPanel": "Title",
 	"SettingsPanel": "Title",
 	"EventPanel": "Title",
 	"SummaryPanel": "Headline",
@@ -73,6 +73,17 @@ func test_a_title_is_bold_over_an_accent_line():
 	assert_eq(line.border_color, Palette.ACCENT)
 	assert_gt(line.border_width_bottom, 0)
 	assert_eq(line.border_width_top, 0)
+
+
+func test_the_start_screen_has_the_big_title():
+	# 024, R2: the heaviest weight and no line, laid straight on the picture.
+	var title: Label = main.get_node("Overlay/StartPanel/%Title")
+	assert_eq(title.theme_type_variation, UiTheme.BIG_TITLE)
+	var font := title.get_theme_font("font")
+	assert_eq(_font_file(font), UiTheme.FONT_PATH)
+	assert_eq(_weight(font), UiTheme.BIG_TITLE_WEIGHT)
+	assert_eq(title.get_theme_color("font_color"), Palette.TEXT)
+	assert_true(title.get_theme_stylebox("normal") is StyleBoxEmpty, "no line under it")
 
 
 func test_a_chosen_tool_is_filled_with_the_accent():

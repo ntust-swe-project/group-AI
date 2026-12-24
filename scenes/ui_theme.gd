@@ -26,8 +26,15 @@ const FONT_PATH := "res://fonts/NotoSansTC-wght.ttf"
 const WEIGHT_AXIS := "wght"
 const TEXT_WEIGHT := 400
 const TITLE_WEIGHT := 700
+## The start screen's title, laid straight on the picture (feature 024, R2).
+const BIG_TITLE_WEIGHT := 900
+const BIG_TITLE_SPACING := 30  # px between the characters
+const BIG_TITLE_SHADOW := 9  # px below the text
+const BIG_TITLE_SHADOW_ALPHA := 0.6
 ## Type variations scenes pick with theme_type_variation.
 const TITLE := &"TitleLabel"
+const BIG_TITLE := &"BigTitleLabel"
+const SUBTITLE := &"SubtitleLabel"
 const ACCENT_BUTTON := &"AccentButton"
 const TOOL_BUTTON := &"ToolButton"
 
@@ -47,6 +54,13 @@ static func title_font() -> FontVariation:
 	if _title_font == null:
 		_title_font = _weighted(TITLE_WEIGHT)
 	return _title_font
+
+
+## The start screen's title: the heaviest weight, spread out.
+static func _big_title_font() -> FontVariation:
+	var variation := _weighted(BIG_TITLE_WEIGHT)
+	variation.spacing_glyph = BIG_TITLE_SPACING
+	return variation
 
 
 ## Noto Sans TC at one weight.
@@ -102,6 +116,17 @@ static func build() -> Theme:
 	theme.set_type_variation(TITLE, "Label")
 	theme.set_font("font", TITLE, title_font())
 	theme.set_stylebox("normal", TITLE, _title_line())
+
+	# Feature 024, R2: the start screen's title and the line under it.
+	theme.set_type_variation(BIG_TITLE, "Label")
+	theme.set_font("font", BIG_TITLE, _big_title_font())
+	theme.set_stylebox("normal", BIG_TITLE, StyleBoxEmpty.new())
+	theme.set_color("font_shadow_color", BIG_TITLE, Palette.faded(Palette.SCRIM, BIG_TITLE_SHADOW_ALPHA))
+	theme.set_constant("shadow_offset_x", BIG_TITLE, 0)
+	theme.set_constant("shadow_offset_y", BIG_TITLE, BIG_TITLE_SHADOW)
+	theme.set_type_variation(SUBTITLE, "Label")
+	theme.set_font("font", SUBTITLE, title_font())
+	theme.set_color("font_color", SUBTITLE, Palette.ACCENT_HOVER)
 
 	for item in ["font_color", "font_hover_color"]:
 		theme.set_color(item, "PopupMenu", Palette.TEXT)

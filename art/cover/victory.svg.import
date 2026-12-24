@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://domwoov46j6k"
-path="res://.godot/imported/space_colony.svg-109118b4531e64a4421f14b5fac2de8f.ctex"
+uid="uid://ct0kodaoe4d33"
+path="res://.godot/imported/victory.svg-b3929261cadbecf2832770eec8bc3757.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://art/cover/space_colony.svg"
-dest_files=["res://.godot/imported/space_colony.svg-109118b4531e64a4421f14b5fac2de8f.ctex"]
+source_file="res://art/cover/victory.svg"
+dest_files=["res://.godot/imported/victory.svg-b3929261cadbecf2832770eec8bc3757.ctex"]
 
 [params]
 

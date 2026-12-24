@@ -40,12 +40,12 @@ func test_the_tests_do_not_use_the_players_file():
 	assert_ne(GameSettings.file_path, GameSettings.DEFAULT_PATH)
 
 
-func test_the_start_screen_has_start_settings_and_quit_in_order():
+func test_the_start_screen_has_settings_start_and_quit_in_order():
 	var names := []
-	for child in start_panel.get_node("Panel/Box").get_children():
+	for child in start_panel.get_node("Buttons").get_children():
 		if child is Button:
 			names.append([str(child.name), child.text])
-	assert_eq(names, [["StartButton", "開始遊戲"], ["SettingsButton", "設定"], ["QuitButton", "退出"]])
+	assert_eq(names, [["SettingsButton", "設定"], ["StartButton", "開始遊戲"], ["QuitButton", "退出"]])
 
 
 func test_settings_opens_the_panel_with_the_current_values():
