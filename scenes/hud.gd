@@ -391,6 +391,10 @@ func _add_task_row(task: Assignment) -> void:
 	label.add_theme_font_size_override("font_size", TASK_FONT_SIZE)
 	label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	row.add_child(label)
+	if task.mending:
+		# Mending a crack is managed on the map with the toolbar, no 取消 here (feature 021, R9).
+		label.text = "  修補地板 · 優先度 %d" % task.priority
+		return
 	if task.repairing:
 		# Repair jobs are managed on the facility, like build jobs (feature 011, R5).
 		var broken := construction.find(task.facility_id) if construction else null

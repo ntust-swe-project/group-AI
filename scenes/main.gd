@@ -25,7 +25,10 @@ var facility_use := FacilityUse.new(construction, grid, board)  # hygiene stalls
 var care := ColonistCare.new(board, points, colony, stockpile, facility_use)
 var production := Production.new(construction, board, grid, stockpile, colony)
 var station := Station.new()  # integrity (feature 007, R2)
-var tools := FacilityTool.new(construction, production, stockpile)  # the bottom toolbar (feature 013)
+## Feature 021: cracked floor where meteors land, and mending it.
+var floor_damage := FloorDamage.new(grid, construction, production, station, stockpile, board)
+## The bottom toolbar (feature 013); repair, cancel and priority also reach cracks (021 R5).
+var tools := FacilityTool.new(construction, production, stockpile, floor_damage)
 var crisis := Crisis.new(station, construction, grid, _random_rng())  # meteor waves (R3-R6)
 ## One event a day from day 2 (feature 008, R2), resource or negative (009 R1).
 var events := EventDirector.new(
@@ -66,6 +69,8 @@ func _ready() -> void:
 	build_menu.kind_chosen.connect(_start_placing)
 	build_menu.opened.connect(_leave_tool)  # 建造 leaves a tool (feature 013, R1)
 	station_map.construction = construction
+	station_map.floor_damage = floor_damage
+	station_map.meteor_landed.connect(_on_meteor_landed)
 	hud.construction = construction
 	hud.stockpile = stockpile
 	hud.production = production
@@ -129,6 +134,11 @@ func _process(delta: float) -> void:
 	production.assign_producers()
 	# Repairs too: a repairer is handed out like a builder (feature 011, R2).
 	production.assign_repairers()
+	# Mending cracks counts game time too; a mender is handed out the same way
+	# (feature 021, R6, R7). Called while paused as well (0 s), so a strike
+	# whose broken facility was demolished gives its integrity back (R8).
+	floor_damage.advance(game_seconds)
+	floor_damage.assign_menders()
 	# Meteor waves come as the day goes by, unannounced (feature 007, R3).
 	_mark_waves(crisis.advance(clock.day, clock.fraction_of_day()))
 	for id in wanderers:
@@ -213,10 +223,22 @@ func _check_ending() -> void:
 
 func _mark_waves(waves: Array[Dictionary]) -> void:
 	for wave in waves:
-		station_map.show_impact(wave.cells, wave.blocked)
+		# Feature 021, R1: decided as the wave lands; the floor cracks when its
+		# big meteors arrive (_on_meteor_landed).
+		station_map.show_impact(wave.cells, wave.blocked, FloorDamage.strikes_on(wave.blocked, crisis.invincible))
 	if not waves.is_empty():
 		music.on_wave()  # only once it has landed, never before (017 R2, SC3)
 		sfx.play(&"impact")
+
+
+## Feature 021, R1: a big meteor of an unblocked wave reached its square. It
+## flies in real time, so this may come while paused or with an event on
+## screen; but not once the run is over (007 R9: nothing changes after).
+func _on_meteor_landed(square: Rect2i) -> void:
+	if not _started or summary != null:
+		return
+	floor_damage.strike(square)
+	hud.refresh()
 
 
 ## Debug: 下一天 (feature 001, R10). The waves of the day being skipped that

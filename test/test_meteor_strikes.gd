@@ -2,8 +2,9 @@ extends GutTest
 
 # A4 of docs/specs/features/020-backdrop.md: no big meteor before the first
 # wave lands; when a wave lands, one big meteor per landing square that same
-# frame, ending on the square's centre, above the colonists; gone after about
-# 0.5 s; also when 下一天 brings several waves at once (R5, R6).
+# frame, ending on its landing cell (021 Q11, in place of the square's
+# centre), above the colonists; gone after about 0.5 s; also when 下一天
+# brings several waves at once (R5, R6).
 
 const MainScene := preload("res://scenes/main.tscn")
 
@@ -22,8 +23,9 @@ func _strikes() -> Array:
 	return map.strikes.strikes()
 
 
-func _centre_of(rect: Rect2i) -> Vector2:
-	return (Vector2(rect.position) + Vector2(rect.size) / 2.0) * map.CELL_SIZE
+## The middle of a square's landing cell, its top-left one (021 Q11).
+func _landing_of(rect: Rect2i) -> Vector2:
+	return (Vector2(rect.position) + Vector2(0.5, 0.5)) * map.CELL_SIZE
 
 
 func _skip_days_one_and_two() -> void:
@@ -59,7 +61,7 @@ func test_each_big_meteor_flies_from_above_the_screen_onto_its_square():
 	assert_eq(strikes.size(), marks.size())
 	assert_eq(strikes.size(), 3)
 	for i in strikes.size():
-		assert_eq(strikes[i].target, _centre_of(marks[i].rect), "ends on its square's centre")
+		assert_eq(strikes[i].target, _landing_of(marks[i].rect), "ends on its landing cell")
 		var start_on_screen: Vector2 = map.get_global_transform() * strikes[i].start
 		assert_lt(start_on_screen.y, 0.0, "starts above the top of the screen")
 
@@ -101,10 +103,10 @@ func test_next_day_with_several_waves_brings_a_big_meteor_onto_every_square():
 	assert_eq(_strikes().size(), meteors, "one big meteor per square")
 	var targets := _strikes().map(func(item: Dictionary) -> Vector2: return item.target)
 	for mark in marks:
-		assert_has(targets, _centre_of(mark.rect))
+		assert_has(targets, _landing_of(mark.rect))
 
 
 func test_a_shield_taken_wave_gets_its_big_meteor_too():
 	map.show_impact([Vector2i(12, 8)] as Array[Vector2i], true)
 	assert_eq(_strikes().size(), 1)
-	assert_eq(_strikes()[0].target, _centre_of(map.impacts()[0].rect))
+	assert_eq(_strikes()[0].target, _landing_of(map.impacts()[0].rect))

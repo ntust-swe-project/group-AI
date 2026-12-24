@@ -125,7 +125,12 @@ func replan() -> void:
 	if tasks.current:
 		_route_to(tasks.current.cell)
 	elif _path.any(func(c: Vector2i) -> bool: return not _grid.is_walkable(c)):
-		_path = [_path[0]] if _progress > 0.0 else ([] as Array[Vector2i])
+		# Typed, or a wanderer mid-step would error here (found by feature 021,
+		# whose cracks change the map under wanderers often).
+		var keep: Array[Vector2i] = []
+		if _progress > 0.0:
+			keep.append(_path[0])
+		_path = keep
 
 
 ## Position in cells, between two cells while walking.

@@ -250,6 +250,16 @@ func test_a_cracked_cell_is_floor_but_not_walkable():
 	assert_true(grid.find_path(Vector2i(0, 0), Vector2i(2, 0)).is_empty(), "no way past it")
 
 
+func test_cracked_cells_lists_only_the_cracks_row_by_row():
+	var grid := _open_grid(Vector2i(4, 3))
+	grid.set_cracked(Vector2i(3, 2), true)
+	grid.set_cracked(Vector2i(2, 0), true)
+	grid.set_cracked(Vector2i(0, 2), true)
+	assert_eq(grid.cracked_cells(), [Vector2i(2, 0), Vector2i(0, 2), Vector2i(3, 2)] as Array[Vector2i])
+	grid.set_cracked(Vector2i(2, 0), false)
+	assert_eq(grid.cracked_cells(), [Vector2i(0, 2), Vector2i(3, 2)] as Array[Vector2i])
+
+
 func test_mending_a_crack_opens_the_way_again():
 	var grid := _open_grid(Vector2i(3, 1))
 	grid.set_cracked(Vector2i(1, 0), true)

@@ -127,6 +127,15 @@ func is_cracked(cell: Vector2i) -> bool:
 	return _cracked.has(cell)
 
 
+## Every cracked cell, row by row: only the cracks, not the whole floor, as
+## the map asks for them each frame (feature 021, R9).
+func cracked_cells() -> Array[Vector2i]:
+	var cells: Array[Vector2i] = []
+	cells.assign(_cracked.keys())
+	cells.sort_custom(func(a: Vector2i, b: Vector2i) -> bool: return a.y < b.y or (a.y == b.y and a.x < b.x))
+	return cells
+
+
 ## Floor that nothing blocks and that is not cracked.
 func is_walkable(cell: Vector2i) -> bool:
 	return is_floor(cell) and not is_blocked(cell) and not is_cracked(cell)

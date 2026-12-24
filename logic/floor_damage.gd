@@ -93,7 +93,7 @@ func strike(square: Rect2i) -> Dictionary:
 
 ## Every cracked cell now.
 func cracked_cells() -> Array[Vector2i]:
-	return _grid.floor_cells().filter(_grid.is_cracked)
+	return _grid.cracked_cells()
 
 
 ## R5: the cells of `cells` that are cracked and not ordered yet.
