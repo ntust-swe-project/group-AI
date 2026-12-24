@@ -11,7 +11,7 @@ extends RefCounted
 ## the colonists, so no job can outlive its facility (A7).
 
 const DEFAULT_PRIORITY := 2  # Q3
-const SECONDS_PER_UNIT := 0.05 * DayClock.SECONDS_PER_DAY  # 023 R1 (was 005 Q3 0.1 day): one unit per 0.05 day of work
+const SECONDS_PER_UNIT := DayClock.SECONDS_PER_DAY / 30.0  # 023 R1 (was 005 Q3 0.1 day): 10 s, 30 units a day
 ## R11, Q6: producing wears people out. A producer at STRESS_STOP puts the job
 ## down; nobody at or above STRESS_RESUME is sent to produce. Facilities with a
 ## priority of STRESS_EXEMPT_PRIORITY or more (more urgent than supplies and

@@ -47,10 +47,10 @@ const TOOL_BOX_WARNING_COLOR := Palette.MAP_WARNING
 const BROKEN_COLOR := Palette.BROKEN_TINT
 const BROKEN_EDGE_COLOR := Palette.MAP_WARNING
 const BROKEN_EDGE_WIDTH := 2.0
-## Meteor marks (feature 007, R6): a 4x4-cell square from each landing
+## Meteor marks (feature 007, R6): a 3x3-cell square from each landing
 ## cell, red where the wave hit the station, blue where a shield took it,
 ## shown for IMPACT_SECONDS of real time.
-const IMPACT_CELLS := 4
+const IMPACT_CELLS := 3  # 023 (was 4)
 const IMPACT_SECONDS := 2.0
 const IMPACT_HIT_EDGE_COLOR := Palette.MAP_WARNING
 const IMPACT_BLOCKED_EDGE_COLOR := Palette.MARK

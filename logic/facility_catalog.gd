@@ -23,8 +23,8 @@ const _DATA := {
 			"cost": 10, "product": Stockpile.Kind.WATER},
 	Kind.FABRICATOR: {"name": "製造站", "category": "生產", "size": Vector2i(2, 2), "build_days": 0.2,
 			"cost": 10, "product": Stockpile.Kind.MATERIALS},
-	# 007 Q4: 2x2, 15 materials, 0.2 game days; used up by the wave it takes.
-	Kind.SHIELD: {"name": "防護罩", "category": "防禦", "size": Vector2i(2, 2), "build_days": 0.2, "cost": 15},
+	# 007 Q4: 2x2, 0.2 game days; used up by the wave it takes. 023 R3: 10 materials (was 15).
+	Kind.SHIELD: {"name": "防護罩", "category": "防禦", "size": Vector2i(2, 2), "build_days": 0.2, "cost": 10},
 }
 
 

@@ -203,11 +203,11 @@ func test_the_producer_does_not_stand_on_another_facility():
 
 # --- A3: output ---
 
-func test_fifteen_seconds_of_work_make_one_unit():
+func test_ten_seconds_of_work_make_one_unit():
 	_add(1, Vector2i(7, 3))
 	var bay := _built(BAY, Vector2i(8, 3))
 	production.assign_producers()
-	assert_almost_eq(UNIT, 15.0, 0.001)  # 023 R1 (was 30 s, 005 Q3)
+	assert_almost_eq(UNIT, 10.0, 0.001)  # 023 R1 (was 30 s, 005 Q3)
 	var food := stock.amount(Stockpile.Kind.FOOD)
 	_run(UNIT - 1.0)
 	assert_eq(stock.amount(Stockpile.Kind.FOOD), food)

@@ -68,7 +68,7 @@ func test_pulled_away_halfway_refunds_the_food():
 	_ann_hungry_and_paid()
 	care.advance(0.5)
 	assert_eq(stock.amount(Stockpile.Kind.FOOD), 5)
-	var order := board.create(ann.id, Vector2i(10, 4), 4)
+	var order := board.create(ann.id, Vector2i(10, 4), 5)  # above supply's 4 (023 R5)
 	care.advance(0.0)
 	assert_not_null(order)
 	assert_eq(stock.amount(Stockpile.Kind.FOOD), 6, "refunded")
@@ -86,7 +86,7 @@ func test_a_player_cancelling_a_paid_supply_refunds_the_food():
 
 func test_a_resumed_supply_pays_again_exactly_once():
 	_ann_hungry_and_paid()
-	board.create(ann.id, Vector2i(3, 1), 4)
+	board.create(ann.id, Vector2i(3, 1), 5)  # above supply's 4 (023 R5)
 	care.advance(0.0)
 	assert_eq(stock.amount(Stockpile.Kind.FOOD), 6)
 	for i in 40:
@@ -129,14 +129,14 @@ func test_with_no_food_the_colonist_waits_at_the_point_until_some_is_added():
 	assert_eq(ann.physiology.hunger, Physiology.FULL)
 
 
-func test_waiting_for_food_counts_as_work_and_can_be_interrupted_by_a_4():
+func test_waiting_for_food_counts_as_work_and_can_be_interrupted_by_a_5():
 	stock.take(Stockpile.Kind.FOOD, 6)
 	ann.physiology.hunger = 10.0
 	care.advance(0.0)
 	var stamina := ann.physiology.stamina
 	care.advance(10.0)
 	assert_lt(ann.physiology.stamina, stamina, "waiting is work for Stamina")
-	var order := board.create(ann.id, Vector2i(10, 4), 4)
+	var order := board.create(ann.id, Vector2i(10, 4), 5)  # above supply's 4 (023 R5)
 	assert_not_null(order)
 	assert_eq(walker.tasks.current, order)
 	care.advance(1.0)

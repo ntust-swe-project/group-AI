@@ -100,7 +100,7 @@ func test_waiting_by_a_busy_pod_is_not_work():
 func test_an_urgent_order_wakes_her_and_she_keeps_what_she_gained():
 	_fall_asleep(20.0)
 	care.advance(30.0)
-	var order := board.create(ann.id, Vector2i(11, 4), 4)
+	var order := board.create(ann.id, Vector2i(11, 4), 5)  # above supply's 4 (023 R5)
 	assert_same(walker.tasks.current, order, "woken up")
 	care.advance(0.0)
 	assert_almost_eq(ann.physiology.stamina, 50.0, 0.01, "kept")
@@ -112,7 +112,7 @@ func test_an_urgent_order_wakes_her_and_she_keeps_what_she_gained():
 func test_after_the_order_she_goes_back_to_sleep():
 	_fall_asleep(20.0)
 	care.advance(30.0)
-	board.create(ann.id, Vector2i(11, 4), 4)
+	board.create(ann.id, Vector2i(11, 4), 5)  # above supply's 4 (023 R5)
 	for i in 300:
 		care.advance(0.1)
 	assert_not_null(_sleep_task())

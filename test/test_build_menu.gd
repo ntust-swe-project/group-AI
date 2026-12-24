@@ -254,4 +254,4 @@ func test_the_defence_category_lists_the_shield():
 	menu.get_node("%BuildButton").pressed.emit()
 	_button(menu.get_node("%CategoryList"), "防禦").pressed.emit()
 	assert_true(menu.get_node("%KindList").visible)
-	assert_eq(_texts(menu.get_node("%KindList")), ["防護罩（15）"] as Array[String])
+	assert_eq(_texts(menu.get_node("%KindList")), ["防護罩（10）"] as Array[String])

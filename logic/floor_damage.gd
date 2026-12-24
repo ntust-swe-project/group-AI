@@ -4,7 +4,7 @@ extends RefCounted
 ## What a meteor does to the station where it lands, and mending it (feature
 ## 021). Pure logic (SYSTEM.md S1, R10).
 ##
-## When a big meteor (feature 020) reaches its 4x4 square, strike() cracks the
+## When a big meteor (feature 020) reaches its 3x3 square, strike() cracks the
 ## floor there and breaks the facilities the square touches. A cracked cell is
 ## not walkable and takes no blueprint (R3); a blueprint over one is stalled
 ## (R4). Integrity was already taken when the wave came (007 R4): striking

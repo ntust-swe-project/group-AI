@@ -170,4 +170,4 @@ func test_development_level_comes_from_construction():
 		construction.assign_builders()
 	assert_true(shield.built)
 	station.damage(100)
-	assert_eq(Summary.judge(clock, station, colony, construction).development_level, 15)
+	assert_eq(Summary.judge(clock, station, colony, construction).development_level, 10)  # the shield's cost (023 R3)

@@ -96,8 +96,8 @@ func test_the_queue_names_the_stall_and_the_pod():
 	hud.show_colonist(ann, main.wanderers[ann.id].tasks)
 	gut.simulate(main, 1, 0.0)
 	var text: String = hud.info_tasks_text()
-	assert_string_contains(text, "前往衛生艙 · 優先度 3")
-	assert_string_contains(text, "前往睡眠艙 · 優先度 3")
+	assert_string_contains(text, "前往衛生艙 · 優先度 4")
+	assert_string_contains(text, "前往睡眠艙 · 優先度 4")
 	await get_tree().process_frame  # let the old task rows free before GUT counts orphans
 
 

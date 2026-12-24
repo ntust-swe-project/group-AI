@@ -3,10 +3,14 @@ extends RefCounted
 
 ## When events come and how they are settled (feature 008, R2, R4, R9). Pure
 ## logic. From FIRST_DAY on, each day has one event at a random moment, never
-## announced; which one is picked at random, with equal odds, from what can
-## happen then. The moments are drawn once, up front, as in Crisis (007).
+## announced; which one is picked at random from what can happen then:
+## positive or negative with POSITIVE_CHANCE, then one of that side with equal
+## odds (feature 023). The moments are drawn once, up front, as in Crisis (007).
 
 const FIRST_DAY := 2  # Q2
+## Feature 023: percent chance that an event is a positive one, when both
+## sides can happen (was: every event equal, about 1 in 3 positive).
+const POSITIVE_CHANCE := 50
 
 var _rng: RandomNumberGenerator
 var _make: Callable  # (rng) -> Array[Event]: what can happen now
@@ -50,13 +54,19 @@ func skip(day: int) -> void:
 	_done = true
 
 
-## One event, picked with equal odds from what can happen now, or null.
-## Also what the debug 觸發事件 button shows (R9).
+## One event from what can happen now, or null: positive or negative with
+## POSITIVE_CHANCE, then one of that side with equal odds; if only one side
+## can happen, one of it. Also what the debug 觸發事件 button shows (R9).
 func pick() -> Event:
 	var events: Array[Event] = _make.call(_rng)
-	if events.is_empty():
+	var positive: Array[Event] = events.filter(func(e: Event) -> bool: return e.category != Event.Category.NEGATIVE)
+	var negative: Array[Event] = events.filter(func(e: Event) -> bool: return e.category == Event.Category.NEGATIVE)
+	var side := negative
+	if negative.is_empty() or (not positive.is_empty() and _rng.randi_range(1, 100) <= POSITIVE_CHANCE):
+		side = positive
+	if side.is_empty():
 		return null
-	return events[_rng.randi_range(0, events.size() - 1)]
+	return side[_rng.randi_range(0, side.size() - 1)]
 
 
 ## R4: settles the player's choice with this director's dice.

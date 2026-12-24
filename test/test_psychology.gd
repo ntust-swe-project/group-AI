@@ -97,3 +97,20 @@ func test_no_game_time_no_change():
 	mind.advance(0.0, true, true)
 	assert_eq(mind.stress, 0.0)
 	assert_eq(mind.mood, 100.0)
+
+
+# --- feature 023: Stress falls twice as fast as it rises ---
+
+func test_stress_takes_a_day_to_fill_while_working():
+	var mind := Psychology.new()
+	mind.advance(DAY * 0.5, true, false)
+	assert_almost_eq(mind.stress, 50.0, 0.001)
+
+
+func test_stress_takes_half_a_day_to_empty_while_idle():
+	var mind := Psychology.new()
+	mind.stress = 100.0
+	mind.advance(DAY * 0.25, false, false)
+	assert_almost_eq(mind.stress, 50.0, 0.001)
+	mind.advance(DAY * 0.25, false, false)
+	assert_eq(mind.stress, 0.0)

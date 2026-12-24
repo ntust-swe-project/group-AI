@@ -51,7 +51,7 @@ func test_a_need_dropping_under_30_asks_for_supplies_in_the_same_advance():
 	care.advance(1.0)
 	var asked := _supply_tasks(&"thirst")
 	assert_eq(asked.size(), 1)
-	assert_eq(asked[0].priority, 3)
+	assert_eq(asked[0].priority, 4)  # 023 R5 (was 3)
 	assert_eq(asked[0].cell, points.cell_for(&"thirst"))
 
 
@@ -101,8 +101,8 @@ func test_an_urgent_order_takes_over_supplies_but_a_routine_one_does_not():
 	assert_eq(supply.need, &"thirst")
 	board.create(ann.id, Vector2i(10, 3), 2)
 	assert_same(walker.tasks.current, supply, "priority 2 waits")
-	var urgent := board.create(ann.id, Vector2i(10, 3), 4)
-	assert_same(walker.tasks.current, urgent, "priority 4 cuts in")
+	var urgent := board.create(ann.id, Vector2i(10, 3), 5)  # above supply's 4 (023 R5)
+	assert_same(walker.tasks.current, urgent, "priority 5 cuts in")
 
 
 # --- A5: refilling (R7) ---

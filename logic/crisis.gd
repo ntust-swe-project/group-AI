@@ -4,8 +4,8 @@ extends RefCounted
 ## Meteor waves, the external crisis (feature 007, R3-R6, R12). Pure logic.
 ##
 ## From FIRST_DAY on, each day has WAVES_PER_DAY waves, one at a random moment
-## in each equal part of the day, never announced (SC3). A wave on day d has
-## ceil(d / 3) meteors. If a shield is built, the one with the smallest id
+## in each equal part of the day, never announced (SC3). A wave has
+## meteors_on(day) meteors (feature 023 R4). If a shield is built, the one with the smallest id
 ## takes the whole wave and is gone (R5); otherwise each meteor costs the
 ## station DAMAGE_PER_METEOR integrity. Where meteors land is only marked on
 ## the map (R6): nothing there is hit. Once the station is destroyed no more
@@ -17,8 +17,12 @@ extends RefCounted
 ## or a last wave due very late on day 30 would never come.
 
 const FIRST_DAY := 3  # Q2
-const WAVES_PER_DAY := 3  # Q1
+const WAVES_PER_DAY := 2  # 023 (was 007 Q1: 3)
 const DAMAGE_PER_METEOR := 2  # Q3
+## Feature 023 R4 (was 007 R4, ceil(day / 3)): meteors in each wave, one
+## step every DAYS_PER_STEP days from FIRST_DAY; the last step holds to day 30.
+const METEOR_STEPS: Array[int] = [1, 2, 4, 6, 8, 10]
+const DAYS_PER_STEP := 5
 const SHIELD := FacilityCatalog.Kind.SHIELD
 
 ## Debug (R14): waves still come, are marked and use up shields, but cost no integrity.
@@ -47,9 +51,10 @@ func _init(station: Station, construction: Construction, grid: StationGrid,
 		_times_by_day[day] = times
 
 
-## R4: meteors in each wave of `day`.
+## Meteors in each wave of `day`.
 static func meteors_on(day: int) -> int:
-	return ceili(day / 3.0)
+	var step := clampi((day - FIRST_DAY) / DAYS_PER_STEP, 0, METEOR_STEPS.size() - 1)
+	return METEOR_STEPS[step]
 
 
 ## Brings every wave due by `fraction` (0..1) of `day`. On a new day, the

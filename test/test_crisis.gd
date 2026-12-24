@@ -74,12 +74,13 @@ func test_no_waves_on_days_one_and_two():
 	assert_eq(station.integrity, 100)
 
 
-func test_from_day_three_one_wave_in_each_third_of_the_day():
+func test_from_day_three_one_wave_in_each_equal_part_of_the_day():
 	for day in range(3, 31):
 		var times := crisis.wave_times(day)
-		assert_eq(times.size(), 3, "day %d" % day)
-		for part in 3:
-			assert_between(times[part], part / 3.0, (part + 1) / 3.0 - 0.0001, "day %d, wave %d" % [day, part])
+		assert_eq(times.size(), Crisis.WAVES_PER_DAY, "day %d" % day)
+		for part in Crisis.WAVES_PER_DAY:
+			var parts := float(Crisis.WAVES_PER_DAY)
+			assert_between(times[part], part / parts, (part + 1) / parts - 0.0001, "day %d, wave %d" % [day, part])
 
 
 func test_each_day_brings_exactly_its_waves_when_time_runs():
@@ -94,11 +95,11 @@ func test_each_day_brings_exactly_its_waves_when_time_runs():
 	for wave in crisis.flush(30):
 		per_day[wave.day] = per_day.get(wave.day, 0) + 1
 	for day in range(1, 31):
-		assert_eq(per_day.get(day, 0), 3 if day >= 3 else 0, "day %d" % day)
+		assert_eq(per_day.get(day, 0), Crisis.WAVES_PER_DAY if day >= 3 else 0, "day %d" % day)
 
 
 func test_a_wave_left_at_the_end_of_a_day_comes_at_the_start_of_the_next():
-	var last: float = crisis.wave_times(3)[2]
+	var last: float = crisis.wave_times(3).back()
 	crisis.advance(3, last - 0.0001)
 	var came := crisis.advance(4, 0.0)
 	assert_eq(came.size(), 1)
@@ -126,33 +127,38 @@ func test_skipping_a_day_brings_its_waves_that_have_not_come_yet():
 	var times := crisis.wave_times(3)
 	assert_eq(crisis.advance(3, times[0]).size(), 1)
 	var rest := crisis.flush(3)
-	assert_eq(rest.size(), 2)
-	assert_eq(rest[0].at, times[1])
-	assert_eq(rest[1].at, times[2])
+	assert_eq(rest.size(), Crisis.WAVES_PER_DAY - 1)
+	for i in rest.size():
+		assert_eq(rest[i].at, times[i + 1])
 	assert_eq(crisis.advance(3, 0.999).size(), 0, "nothing comes twice")
 
 
-func test_skipping_a_day_before_any_frame_of_it_still_brings_all_three():
-	assert_eq(crisis.flush(3).size(), 3)
+func test_skipping_a_day_before_any_frame_of_it_still_brings_all_its_waves():
+	assert_eq(crisis.flush(3).size(), Crisis.WAVES_PER_DAY)
 
 
 # --- A3: what a wave does (R2, R4, R5) ---
 
 func test_meteors_per_wave_grow_with_the_day():
+	# 023 R4: 1, 2, 4, 6, 8, 10, one step every 5 days from day 3.
 	assert_eq(Crisis.meteors_on(3), 1)
-	assert_eq(Crisis.meteors_on(4), 2)
-	assert_eq(Crisis.meteors_on(6), 2)
-	assert_eq(Crisis.meteors_on(7), 3)
+	assert_eq(Crisis.meteors_on(7), 1)
+	assert_eq(Crisis.meteors_on(8), 2)
+	assert_eq(Crisis.meteors_on(12), 2)
+	assert_eq(Crisis.meteors_on(13), 4)
+	assert_eq(Crisis.meteors_on(18), 6)
+	assert_eq(Crisis.meteors_on(23), 8)
+	assert_eq(Crisis.meteors_on(28), 10)
 	assert_eq(Crisis.meteors_on(30), 10)
 
 
 func test_without_a_shield_each_meteor_costs_two_integrity():
-	var waves := crisis.flush(7)
-	assert_eq(waves.size(), 3)
+	var waves := crisis.flush(13)  # 4 meteors a wave (023 R4)
+	assert_eq(waves.size(), Crisis.WAVES_PER_DAY)
 	for wave in waves:
 		assert_false(wave.blocked)
-		assert_eq(wave.cells.size(), 3)
-	assert_eq(station.integrity, 100 - 3 * 3 * 2)
+		assert_eq(wave.cells.size(), 4)
+	assert_eq(station.integrity, 100 - Crisis.WAVES_PER_DAY * 4 * 2)
 
 
 func test_meteors_land_on_station_floor():
@@ -164,26 +170,28 @@ func test_meteors_land_on_station_floor():
 
 func test_a_built_shield_takes_a_whole_wave_and_is_used_up():
 	var shields := _build_shields([Vector2i(3, 2), Vector2i(7, 2)] as Array[Vector2i])
-	var times := crisis.wave_times(7)
-	var first := crisis.advance(7, times[0])
+	var times := crisis.wave_times(13)  # 4 meteors a wave (023 R4)
+	var first := crisis.advance(13, times[0])
 	assert_eq(first.size(), 1)
 	assert_true(first[0].blocked)
-	assert_eq(first[0].cells.size(), 3, "a blocked wave still marks where it landed")
+	assert_eq(first[0].cells.size(), 4, "a blocked wave still marks where it landed")
 	assert_eq(station.integrity, 100)
 	assert_eq(_shields(), [shields[1]] as Array[Facility], "the shield with the smallest id goes first")
 	assert_true(grid.is_walkable(Vector2i(3, 2)), "its cells are floor again")
-	var rest := crisis.flush(7)
-	assert_true(rest[0].blocked)
-	assert_false(rest[1].blocked)
+	var rest := crisis.flush(13)
+	assert_true(rest[0].blocked, "the second shield takes the next wave")
 	assert_eq(_shields().size(), 0)
-	assert_eq(station.integrity, 100 - 3 * 2)
+	assert_eq(station.integrity, 100)
+	var next := crisis.flush(14)  # no shield left: day 14's waves all hit
+	assert_false(next[0].blocked)
+	assert_eq(station.integrity, 100 - Crisis.WAVES_PER_DAY * 4 * 2)
 
 
 func test_a_shield_blueprint_does_not_block():
 	construction.place(SHIELD, Vector2i(3, 2))
 	var waves := crisis.flush(3)
 	assert_false(waves[0].blocked)
-	assert_eq(station.integrity, 100 - 3 * 2)
+	assert_eq(station.integrity, 100 - Crisis.WAVES_PER_DAY * 2)
 	assert_eq(construction.blueprints().size(), 1)
 
 
@@ -200,7 +208,7 @@ func test_no_wave_comes_once_the_station_is_destroyed():
 
 func test_the_wave_that_breaks_the_station_is_the_last():
 	station.damage(96)
-	var came := crisis.flush(7)  # three waves of 3 meteors: the first takes 6
+	var came := crisis.flush(13)  # three waves of 4 meteors: the first takes 8 (023 R4)
 	assert_eq(came.size(), 1)
 	assert_eq(station.integrity, 0)
 
@@ -219,21 +227,21 @@ func test_the_defence_category_lists_the_shield():
 	assert_eq(FacilityCatalog.kinds_in("防禦"), [SHIELD] as Array[FacilityCatalog.Kind])
 	assert_eq(FacilityCatalog.display_name(SHIELD), "防護罩")
 	assert_eq(FacilityCatalog.size_of(SHIELD), Vector2i(2, 2))
-	assert_eq(FacilityCatalog.cost_of(SHIELD), 15)
+	assert_eq(FacilityCatalog.cost_of(SHIELD), 10)  # 023 R3 (was 15)
 	assert_almost_eq(FacilityCatalog.build_seconds(SHIELD), 0.2 * DayClock.SECONDS_PER_DAY, 0.001)
 	assert_eq(FacilityCatalog.product_of(SHIELD), -1)
 	assert_eq(FacilityCatalog.serves(SHIELD), &"")
 
 
-func test_placing_a_shield_costs_fifteen_materials():
+func test_placing_a_shield_costs_ten_materials():
 	var before := stock.amount(Stockpile.Kind.MATERIALS)
 	assert_not_null(construction.place(SHIELD, Vector2i(3, 2)))
-	assert_eq(stock.amount(Stockpile.Kind.MATERIALS), before - 15)
+	assert_eq(stock.amount(Stockpile.Kind.MATERIALS), before - 10)  # 023 R3 (was 15)
 
 
 func test_a_built_shield_counts_toward_development_until_used_up():
 	_build_shields([Vector2i(3, 2)] as Array[Vector2i])
-	assert_eq(construction.development_level(), 15)
+	assert_eq(construction.development_level(), 10)  # its cost (023 R3)
 	crisis.flush(3)
 	assert_eq(construction.development_level(), 0)
 

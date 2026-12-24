@@ -6,9 +6,10 @@ extends RefCounted
 ## supply work is done, asks for supplies when a need gets low, and decides who
 ## is incapacitated and who dies. Pure logic; time is game time.
 
-## Supply work is as urgent as a middling order: a player's 4-5 cuts in, a
-## 1-2 waits (Q4).
-const SUPPLY_PRIORITY := 3
+## Supply work cuts into any job of priority 1-3, so nobody works on until
+## they starve; only a player's 5 cuts in ahead of it (feature 023 R5; was 3,
+## 003 Q4).
+const SUPPLY_PRIORITY := 4
 ## Which stock a need's refill draws on (005, R3). Relief and rest use none.
 const STOCK_FOR_NEED := {
 	&"hunger": Stockpile.Kind.FOOD,
