@@ -113,3 +113,10 @@ func test_winning():
 	assert_true(main.summary.won)
 	assert_eq(_count(&"victory"), 1)
 	assert_eq(_count(&"defeat"), 0)
+
+
+func test_a_click_after_the_scene_has_gone_is_silent():
+	main.get_parent().remove_child(main)  # as 再玩一次's reload does before the click comes
+	sfx._click()
+	assert_eq(_count(&"click"), 1, "counted, no engine error")
+	add_child(main)

@@ -37,7 +37,8 @@ func _ready() -> void:
 
 func play(sound: StringName) -> void:
 	played.append(sound)
-	_players[sound].play()
+	if is_inside_tree():  # 再玩一次 takes the scene out before its click comes (017 S3)
+		_players[sound].play()
 
 
 func player_of(sound: StringName) -> AudioStreamPlayer:
