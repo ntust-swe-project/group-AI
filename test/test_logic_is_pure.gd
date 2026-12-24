@@ -135,3 +135,8 @@ func test_feature_016_settings_are_not_a_node():
 func test_feature_017_music_director_is_not_a_node():
 	# A1 of docs/specs/features/017-audio.md
 	_assert_pure(MusicDirector.new())
+
+
+func test_feature_020_space_sky_is_not_a_node():
+	# A1 of docs/specs/features/020-backdrop.md
+	_assert_pure(SpaceSky.new(Vector2(1920, 1080)))

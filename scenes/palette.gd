@@ -10,6 +10,13 @@ const SPACE := Color("#141c30")
 const STAR := Color("#c9d6f0")
 ## Faint stars in space.
 const STAR_DIM := Color("#6b7a96")
+## Feature 020, R2: the distant planet (lit side, shadowed side, its ring)
+## and the nebula's two clouds, drawn see-through with faded().
+const PLANET := Color("#56709e")
+const PLANET_SHADOW := Color("#34466b")
+const PLANET_RING := Color("#8d9fc4")
+const NEBULA_VIOLET := Color("#7a52b3")
+const NEBULA_TEAL := Color("#2f8f9d")
 ## Station floor cells.
 const FLOOR := Color("#dde5ee")
 ## The darker seam round each floor tile, under the grid line.
