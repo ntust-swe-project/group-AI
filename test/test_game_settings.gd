@@ -84,3 +84,45 @@ func test_values_out_of_range_are_pulled_back():
 	assert_eq(read.resolution, 0)
 	read.volume = 250
 	assert_eq(read.volume, 100)
+
+
+func test_nan_and_infinity_in_the_file_are_held_off():
+	var file := ConfigFile.new()
+	file.set_value(GameSettings.SECTION, "start_speed", NAN)
+	file.set_value(GameSettings.SECTION, "volume", INF)
+	file.set_value(GameSettings.SECTION, "resolution", -INF)
+	file.save(PATH)
+	var read := GameSettings.load_from(PATH)
+	assert_eq(read.start_speed, GameSettings.DEFAULT_SPEED, "no nearest value to nan")
+	assert_eq(read.volume, 100, "the nearest value to infinity")
+	assert_eq(read.resolution, 0)
+	assert_ne(GameSettings.speeds().find(read.start_speed), -1, "the menu can show it")
+
+
+# I2: only the window sizes that fit the screen, title bar and borders included.
+const FRAME := Vector2i(16, 39)  # as measured on Windows
+
+
+func test_a_1440p_screen_fits_every_size():
+	assert_eq(GameSettings.fitting(Vector2i(2560, 1392), FRAME), [0, 1, 2] as Array[int])
+
+
+func test_a_1080p_screen_with_a_task_bar_has_no_1920_by_1080():
+	assert_eq(GameSettings.fitting(Vector2i(1920, 1032), FRAME), [0, 1] as Array[int])
+
+
+func test_an_upright_screen_fits_only_the_smallest():
+	assert_eq(GameSettings.fitting(Vector2i(1440, 2512), FRAME), [0] as Array[int])
+
+
+func test_a_screen_too_small_for_all_still_offers_the_smallest():
+	assert_eq(GameSettings.fitting(Vector2i(1024, 600), FRAME), [0] as Array[int])
+
+
+func test_a_size_that_does_not_fit_gives_the_largest_that_does():
+	var settings := GameSettings.new()  # 1920 x 1080
+	assert_eq(settings.resolution_for([0, 1] as Array[int]), 1)
+	assert_eq(settings.resolution, 2, "the picked size is kept for a larger screen")
+	assert_eq(settings.resolution_for([0, 1, 2] as Array[int]), 2)
+	settings.resolution = 0
+	assert_eq(settings.resolution_for([0, 1] as Array[int]), 0, "a size that fits is used")

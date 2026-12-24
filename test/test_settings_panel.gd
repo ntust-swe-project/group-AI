@@ -26,7 +26,8 @@ func after_each():
 
 
 func _remove_settings_file() -> void:
-	if FileAccess.file_exists(GameSettings.file_path):
+	# Never the player's own file, should a run ever skip test/hooks/pre_run.gd.
+	if GameSettings.file_path != GameSettings.DEFAULT_PATH and FileAccess.file_exists(GameSettings.file_path):
 		DirAccess.remove_absolute(GameSettings.file_path)
 
 
@@ -141,3 +142,17 @@ func test_both_quit_buttons_quit():
 	quit_button.pressed.emit()
 	assert_signal_emitted(start_panel, "quit_requested")
 	assert_signal_emitted(summary_panel, "quit_requested")
+
+
+func test_sizes_that_do_not_fit_cannot_be_picked():
+	panel.open(main.settings, [0, 1] as Array[int])  # a 1080p screen (I2)
+	var option: OptionButton = panel.get_node("%ResolutionOption")
+	assert_false(option.is_item_disabled(0))
+	assert_false(option.is_item_disabled(1))
+	assert_true(option.is_item_disabled(2), "1920 x 1080 does not fit")
+	assert_eq(option.get_item_text(option.selected), "1600 × 900", "the largest that fits")
+	assert_eq(main.settings.resolution, 2, "the picked size is not changed")
+
+
+func test_in_headless_runs_every_size_fits():
+	assert_eq(SettingsApply.fitting(), [0, 1, 2] as Array[int])

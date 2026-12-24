@@ -41,6 +41,26 @@ func window_size() -> Vector2i:
 	return RESOLUTIONS[resolution]
 
 
+## The sizes on offer (I2): those whose window, `frame` (title bar and
+## borders) included, fits in `usable`. At least the smallest, so there is
+## always one to use.
+static func fitting(usable: Vector2i, frame: Vector2i) -> Array[int]:
+	var fits: Array[int] = []
+	for index in RESOLUTIONS.size():
+		var outer := RESOLUTIONS[index] + frame
+		if outer.x <= usable.x and outer.y <= usable.y:
+			fits.append(index)
+	if fits.is_empty():
+		fits.append(0)
+	return fits
+
+
+## The size to use (I2): the picked one if it fits, else the largest that
+## does. The picked one is kept, for a screen it fits on.
+func resolution_for(fits: Array[int]) -> int:
+	return resolution if resolution in fits else fits.max()
+
+
 ## Every speed on offer, slowest first (R7).
 static func speeds() -> Array[float]:
 	var all: Array[float] = []
@@ -75,10 +95,17 @@ func save_to(path: String = "") -> Error:
 	return file.save(path if path else file_path)
 
 
+const _FAR := 1 << 30  # beyond every int setting's range
+
+
 static func _read(file: ConfigFile, key: String, fallback: Variant, type: int) -> Variant:
 	var value: Variant = file.get_value(SECTION, key, fallback)
+	if typeof(value) == TYPE_FLOAT and is_nan(value):
+		return fallback  # no nearest value to a nan (016 S3)
 	if type == TYPE_FLOAT and typeof(value) == TYPE_INT:
 		return float(value)
 	if type == TYPE_INT and typeof(value) == TYPE_FLOAT:
+		if is_inf(value):  # int(inf) is not the nearest value; the setter clamps this one
+			return _FAR if value > 0 else -_FAR
 		return int(value)
 	return value if typeof(value) == type else fallback
