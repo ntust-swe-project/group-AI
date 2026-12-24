@@ -24,13 +24,14 @@ commit 這份文件時用 scope `ai-log`。
 | 2026-12-16 | Claude Code 2.1.347（CLI） | Claude Opus 5.5（主控與 subagent） | 組員 A 環境。**未啟用** `superpowers` plugin（第 9 列有）。**auto mode**。**subagent 編排**：審查 agent（每個 task 一個）與 S3 Verifier 用 `general-purpose` subagent，只給 feature 檔與 diff；Godot 文件查證用 `web-fetch` subagent | GUT 9.7.1 |
 | 2026-12-17 | Claude Code 2.1.351（CLI） | Claude Opus 5.5（主控與 subagent） | 組員 A 環境。同第 10 列：未啟用 `superpowers`、**auto mode**；審查 agent（每個 task 一個，T3 重做後再審一次）與 S3 Verifier 用 `general-purpose` subagent，只給 feature 檔與 diff；本次未用 `web-fetch` | GUT 9.7.1 |
 | 2026-12-14 | Claude Code 2.1.345–2.1.352（Claude 桌面版 Code 分頁） | Claude Opus 5.5（主控、implementer、部分審查 agent）；審查 agent 與 S3 Verifier 用 Sonnet 5.5、Opus 5.5 | 組員 B 環境。`superpowers` plugin v7.0.2：SessionStart hook 注入 skill 指引，本次用 `brainstorming`、`writing-plans`、`test-driven-development`。**auto mode**。**subagent 編排**：T1–T4 各一個 implementer；審查 agent 與 S3 Verifier 用 `general-purpose` subagent，只給 feature 檔與 diff，不給對話。無自訂 hooks；output style 設為 Learning，但本專案不採用 | GUT 9.7.1 |
+| 2026-12-24 | Claude Code 2.1.353、2.1.358（CLI） | Claude Opus 5.5（主控與 subagent） | 組員 A 環境。同第 11 列：未啟用 `superpowers`、**auto mode**；審查 agent（每個 task 一個）與 S3 Verifier 用 `general-purpose` subagent，只給 feature 檔與 diff。新增：**多個 session 同時進行**（018、019、021 各用自己的 git worktree），session 之間靠 Claude Code 的跨 session 記憶交接；讀網頁用 `web-fetch` subagent（013、014 查 Godot 文件，017 查 Pixabay 授權） | GUT 9.7.1 |
 
 補充說明：
 
 - 2026-11-10 起，`VISION.md` 第 10 節提到的 `Donchitos/Claude-Code-Game-Studios` 模板**當工具**放進 repo（PR #10）：agent 與 skill 可用，但它的 hooks 未啟用、它的工作室流程不採用。裝了什麼、哪些不要用見 `docs/TOOLS.md`。repo 內附的工具 pull 下來對兩人都生效，組員 B 開始用時也在上表加一列。
 - `.claude/settings.local.json` 目前只關掉一個與本專題無關的 skill，沒有其他自動化設定。
 - `WORKFLOW.md` §3 的四個 agent 職能：Analyst／Planner／Implementer 仍是同一個 session 的不同階段；**Verifier（審查 agent 與 S3）自 feature 001 起由組員 A 改為獨立 subagent**，見上表第 6 列。
-- 上表各列**並存**，不是替換：第 1、3、4、6、9、10、11 列是組員 A 的環境，第 2、5、7、8、12 列是組員 B 的環境。兩人的工具版本、模型與設定不同，使用紀錄裡由誰的環境產出，看「任務」欄的說明。
+- 上表各列**並存**，不是替換：第 1、3、4、6、9、10、11、13 列是組員 A 的環境，第 2、5、7、8、12 列是組員 B 的環境。兩人的工具版本、模型與設定不同，使用紀錄裡由誰的環境產出，看「任務」欄的說明。
 
 ---
 
@@ -106,6 +107,15 @@ commit 這份文件時用 scope `ai-log`。
 | 64 | 2026-12-18 | 合併 main、改號 012、T5（組員 B 環境） | 請 AI 合併組員 A 的 007–009、011，改號並涵蓋新畫面 | 修正後接受 | `INV` | 編號與危機撞號；合併後 10 條測試失敗，其中組員 A 的 4 條要改讀新欄位，加 Q6 由組員 B 核准；I11（三個面板套樣式）納入為 T5；重簽 Gate A | 0.4h |
 | 65 | 2026-12-18 | feature 012 S3 與修正（組員 B 環境） | 請新 session 的 Verifier 逐條驗收，再修它找到的問題 | 修正後接受 | | A6 不過：測試只檢查清單裡的色對，漏了人名壓在設施上等三種；另抓到 AI 回報 T5 完成、其實兩個面板沒有底板。修正後重驗 A1–A7 全過，754/754；A8–A10 由組員 B 手動驗收 | 0.8h |
 | 66 | 2026-12-18 | PR #33 與 012 收尾（組員 B 環境） | 請 AI 開 PR、草擬 Gate B 留言，merge 後寫 run 檔、收尾 feature 檔、起草本紀錄 | 接受 | | 自審 4 條不預先打勾；Gate B 留言由 AI 起草、組員 B 修改後自己貼；#60–#66 的工時由對話時間推估，待組員 B 確認 | 0.3h |
+| 67 | 2026-12-24 | feature 013 工具列（組員 A 環境） | 請 AI 起草並實作底部工具列（拆除、取消、修理、優先度、框選），只做最後驗收 | 修正後接受 | `INV` | 組員 A 不顧 AI 提醒拿掉右鍵指派（SC4 改由優先度承擔）；試玩後加 R8、R9 重簽 Gate A；I1–I4 納入；S3 兩次 | 1.0h |
+| 68 | 2026-12-24 | feature 014 封面圖（組員 A 環境） | 請 AI 畫開始與結算畫面的 SVG 封面並調淡遮罩 | 修正後接受 | `INV` | S3 指出結算面板蓋住殖民站一角，站縮小移位；AI 多畫的月球、穿梭機組員 A 保留；驗收結果 commit 漏進 main，由收尾 PR 補 | 0.5h |
+| 69 | 2026-12-24 | feature 015 縮小大廳（組員 A 環境） | 請 AI 把大廳改成 36×20 格、每格 46 px | 接受 | `INV` | 組員 A 接受地板只佔 49%（取代 001 A7 的 6 成）；I1 用 `scale` 放大、I2 已 done 的 001 只記 changelog | 0.3h |
+| 70 | 2026-12-24 | feature 016 設定與退出（組員 A 環境） | 請 AI 加設定面板（解析度、全螢幕、音量、起始速度）與退出鍵 | 修正後接受 | `INV` | AI 假設作業系統會把視窗限制在螢幕內，S3 實測 Windows 不會，改成只給放得下的大小並重簽 Gate A；「切回視窗沒恢復大小」其實是平鋪視窗管理員造成 | 0.8h |
+| 71 | 2026-12-24 | feature 017 音樂與音效（組員 A 環境） | 請 AI 接上組員 A 找的兩首音樂、挑 Kenney 音效、音量拆兩條 | 修正後接受 | `INV` | 組員 A 試聽後換掉 AI 挑的勝利、失敗、事件音效；S3 兩次抓到音樂從頭播、結算播危機音樂、「再玩一次」報錯，都已修；PR #38 只帶進 spec 就 merge，程式另開 #40 | 0.8h |
+| 72 | 2026-12-24 | feature 018 游標（組員 A 環境） | 請 AI 用 Kenney 游標包替換一般、按鈕與各工具的游標，並把剩下的 UI 工作拆成 018–020 | 修正後接受 | `INV` | 熱點位置 I1、64 px I2 納入；S3 抓到退出時貼圖洩漏，已修；AI 記驗收時自行把 status 改成 done，下一個 commit 改回 | 0.4h |
+| 73 | 2026-12-24 | feature 019 介面風格（組員 A 環境，worktree `group-AI-019`） | 請 AI 把暗色主題重做成科幻控制台風格、加 Noto Sans TC，並把兩個取消合成一個 | 修正後接受 | `INV` | 組員 B 同意推翻 012 R11（組員 A 轉達）；三版配色選 A；事件選項靠下、間距 12 px，兩次重簽；9 個既有測試事先核准才改；S3 量到的面板高度、粗體、邊框色由組員 A 決定 | 0.7h |
+| 74 | 2026-12-24 | feature 020 會動的太空背景（組員 A 環境） | 請 AI 讓星空飄移閃爍、加行星星雲、接駁船與小隕石，波次落下時大隕石衝向每個落點 | 修正後接受 | `INV` `API` | `API`：AI 把邏輯類別取名 `Sky`，4.7 內建同名類別，parse 時就擋下，改名 `SpaceSky`；審查 agent 抓到約 6% 小隕石在畫面中間消失，已修；I3「關閉背景動畫」不採用 | 1.0h |
+| 75 | 2026-12-24 | 013–020 收尾（組員 A 環境） | 請 AI 把 019 之後的 main 併進 020、寫 019 與 020 的 run 檔、把 002、004、013–020 標成 done、起草本紀錄 #67–#75 | 接受 | | 019 的 run 檔由 020 的 session 依 feature 檔與 019 session 的本機紀錄整理 | 0.4h |
 
 **結果**：`接受` ／ `修正後接受` ／ `部分接受` ／ `拒絕`
 
@@ -119,11 +129,11 @@ commit 這份文件時用 scope `ai-log`。
 
 | 項目 | 數 |
 | --- | --- |
-| 紀錄筆數 | 66 |
-| 接受 ／ 修正後接受 ／ 部分接受 ／ 拒絕 | 26 ／ 35 ／ 5 ／ 0 |
-| `API` 筆數 | 1（#29） |
-| `INV` 筆數（含 `DUP`） | 17（#27、#29、#31、#33、#37、#40、#44、#45、#47、#48、#50、#51、#53、#54、#56、#61、#64；共 55 項：feature 001 的 I1–I6 全部納入；feature 003 的 I1–I7 中 I4、I7 修改後納入、I6 部分納入；feature 005 的 I1–I8 全部納入；feature 006 的 I1–I6 全部納入；feature 007 的 I1–I4 中 I1 修改後納入、其餘納入；feature 008 的 I1–I8 中 I4、I7 經組員 A 擴大後納入、其餘納入；feature 009 的 I1–I3 中 I1 納入、I2 不採用、I3 修改後納入；feature 011 的 I1–I2 中 I1 納入、I2 不採用；feature 012 的 I1–I11 全部納入） |
-| 累計工時 | 42.6h（組員 B 22.1h、組員 A 20.5h） |
+| 紀錄筆數 | 75 |
+| 接受 ／ 修正後接受 ／ 部分接受 ／ 拒絕 | 28 ／ 42 ／ 5 ／ 0 |
+| `API` 筆數 | 2（#29、#74） |
+| `INV` 筆數（含 `DUP`） | 25（#27、#29、#31、#33、#37、#40、#44、#45、#47、#48、#50、#51、#53、#54、#56、#61、#64、#67–#74；共 76 項：feature 001 的 I1–I6 全部納入；feature 003 的 I1–I7 中 I4、I7 修改後納入、I6 部分納入；feature 005 的 I1–I8 全部納入；feature 006 的 I1–I6 全部納入；feature 007 的 I1–I4 中 I1 修改後納入、其餘納入；feature 008 的 I1–I8 中 I4、I7 經組員 A 擴大後納入、其餘納入；feature 009 的 I1–I3 中 I1 納入、I2 不採用、I3 修改後納入；feature 011 的 I1–I2 中 I1 納入、I2 不採用；feature 012 的 I1–I11 全部納入；feature 013 的 I1–I4、014 的 I1、015 的 I1–I2、016 的 I1–I2、017 的 I1–I3、018 的 I1–I2、019 的 I1–I4 全部納入；feature 020 的 I1–I3 中 I1、I2 納入、I3 不採用） |
+| 累計工時 | 48.5h（組員 B 22.1h、組員 A 26.4h） |
 
 
 ---
