@@ -291,13 +291,15 @@ func _is_working(facility: Facility) -> bool:
 
 func _release(facility_id: int) -> void:
 	var colonist_id := producer_of(facility_id)
-	if colonist_id != -1:
-		var walker: Wanderer = _board.walkers()[colonist_id]
-		walker.cancel(walker.tasks.current.id)
+	_release_work(colonist_id)
 
 
 func _release_repairer(facility_id: int) -> void:
 	var colonist_id := repairer_of(facility_id)
+	_release_work(colonist_id)
+
+
+func _release_work(colonist_id: int) -> void:
 	if colonist_id != -1:
 		var walker: Wanderer = _board.walkers()[colonist_id]
 		walker.cancel(walker.tasks.current.id)
