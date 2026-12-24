@@ -327,7 +327,7 @@
 		<circle cx="1536.2" cy="849.8" r="2.5" fill="#f0a35e" opacity="0.66"/>
 		<circle cx="1630.2" cy="826.9" r="1.5" fill="#f0a35e" opacity="0.52"/>
 	</g>
-	<g transform="rotate(-15 470 330)">
+	<g transform="translate(385 245) scale(0.78) rotate(-15) translate(-470 -330)">
 		<rect x="85" y="324" width="770" height="12" rx="4" fill="#7d93ad"/>
 		<rect x="27" y="238" width="116" height="76" rx="3" fill="#2d4563" stroke="#6cc4ff" stroke-width="2"/>
 		<line x1="56" y1="238" x2="56" y2="314" stroke="#6cc4ff" stroke-width="1" opacity="0.55"/>

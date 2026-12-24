@@ -1,8 +1,9 @@
 extends Control
 
 ## Summary screen (feature 007, R9, R10): lays out the lines a Summary gives
-## and offers 再玩一次. Feature 014, R3: the same cover as the start screen. Hidden until the run ends; then, as a full-screen
+## and offers 再玩一次. Hidden until the run ends; then, as a full-screen
 ## Control that stops the mouse, it keeps clicks off the HUD and the map.
+## Feature 014, R3: the same cover as the start screen.
 
 signal play_again_requested
 
