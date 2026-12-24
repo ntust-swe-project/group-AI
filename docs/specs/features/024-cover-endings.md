@@ -1,7 +1,7 @@
 ---
 feature: 024-cover-endings
 owner: 組員 B
-status: approved       # draft | approved | done
+status: done           # draft | approved | done
 vision-refs: ["1", "4.4", "7"]
 ---
 
@@ -121,7 +121,7 @@ Owner：組員 B　日期：2026-12-25　結果：核准
 
 檢查表在 PR 模板。這裡只記結果。
 
-PR：#__　Owner 自審日期：____　退回次數：__
+PR：#52　Owner 自審日期：2026-12-25　退回次數：0
 
 ## 驗收結果
 

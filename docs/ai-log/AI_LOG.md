@@ -25,13 +25,14 @@ commit 這份文件時用 scope `ai-log`。
 | 2026-12-17 | Claude Code 2.1.351（CLI） | Claude Opus 5.5（主控與 subagent） | 組員 A 環境。同第 10 列：未啟用 `superpowers`、**auto mode**；審查 agent（每個 task 一個，T3 重做後再審一次）與 S3 Verifier 用 `general-purpose` subagent，只給 feature 檔與 diff；本次未用 `web-fetch` | GUT 9.7.1 |
 | 2026-12-14 | Claude Code 2.1.345–2.1.352（Claude 桌面版 Code 分頁） | Claude Opus 5.5（主控、implementer、部分審查 agent）；審查 agent 與 S3 Verifier 用 Sonnet 5.5、Opus 5.5 | 組員 B 環境。`superpowers` plugin v7.0.2：SessionStart hook 注入 skill 指引，本次用 `brainstorming`、`writing-plans`、`test-driven-development`。**auto mode**。**subagent 編排**：T1–T4 各一個 implementer；審查 agent 與 S3 Verifier 用 `general-purpose` subagent，只給 feature 檔與 diff，不給對話。無自訂 hooks；output style 設為 Learning，但本專案不採用 | GUT 9.7.1 |
 | 2026-12-24 | Claude Code 2.1.353、2.1.358（CLI） | Claude Opus 5.5（主控與 subagent） | 組員 A 環境。同第 11 列：未啟用 `superpowers`、**auto mode**；審查 agent（每個 task 一個）與 S3 Verifier 用 `general-purpose` subagent，只給 feature 檔與 diff。新增：**多個 session 同時進行**（018、019、021 各用自己的 git worktree），session 之間靠 Claude Code 的跨 session 記憶交接；讀網頁用 `web-fetch` subagent（013、014 查 Godot 文件，017 查 Pixabay 授權） | GUT 9.7.1 |
+| 2026-12-25 | Claude Code 2.1.355（Claude 桌面版 Code 分頁） | Claude Opus 5.6（主控與 subagent） | 組員 B 環境。`superpowers` plugin v7.0.2：SessionStart hook 注入 skill 指引，024 沒有另外叫用 skill。**auto mode**。**subagent 編排**：不派 implementer，由主控實作；審查 agent（每個 task 一個）與 S3 Verifier 用 `general-purpose` subagent，只給 feature 檔與 diff，不給對話。無自訂 hooks；output style 設為 Learning，但本專案不採用 | GUT 9.7.1 |
 
 補充說明：
 
 - 2026-11-10 起，`VISION.md` 第 10 節提到的 `Donchitos/Claude-Code-Game-Studios` 模板**當工具**放進 repo（PR #10）：agent 與 skill 可用，但它的 hooks 未啟用、它的工作室流程不採用。裝了什麼、哪些不要用見 `docs/TOOLS.md`。repo 內附的工具 pull 下來對兩人都生效，組員 B 開始用時也在上表加一列。
 - `.claude/settings.local.json` 目前只關掉一個與本專題無關的 skill，沒有其他自動化設定。
 - `WORKFLOW.md` §3 的四個 agent 職能：Analyst／Planner／Implementer 仍是同一個 session 的不同階段；**Verifier（審查 agent 與 S3）自 feature 001 起由組員 A 改為獨立 subagent**，見上表第 6 列。
-- 上表各列**並存**，不是替換：第 1、3、4、6、9、10、11、13 列是組員 A 的環境，第 2、5、7、8、12 列是組員 B 的環境。兩人的工具版本、模型與設定不同，使用紀錄裡由誰的環境產出，看「任務」欄的說明。
+- 上表各列**並存**，不是替換：第 1、3、4、6、9、10、11、13 列是組員 A 的環境，第 2、5、7、8、12、14 列是組員 B 的環境。兩人的工具版本、模型與設定不同，使用紀錄裡由誰的環境產出，看「任務」欄的說明。
 
 ---
 
@@ -119,6 +120,7 @@ commit 這份文件時用 scope `ai-log`。
 | 76 | 2026-12-25 | CI 與三平台匯出（組員 A 環境，worktree `group-AI-ci`，repo 雜務） | 請 AI 加 GitHub Actions：PR 與 `main` 跑 GUT，推 `v*` tag 時匯出 Windows／Linux／macOS 並建 release | 接受 | | 本機試匯出才發現 macOS universal 要開 ETC2/ASTC，已加；AI 中途用 `git checkout` 誤還原自己加的那行，自行補回並告知；PR #48 首跑 961/961 | 0.6h |
 | 77 | 2026-12-25 | feature 022 除錯工具開關（組員 A 環境，worktree `group-AI-022`） | 請 AI 讓正式版不顯示除錯列，用隱藏的啟動參數叫出 | 接受 | `INV` | 組員 A 原想用 `-d`／`--debug`，AI 在 release 匯出版實測會被引擎吃掉，改 `--debug-tools`；I1–I4 全部納入，審查 agent 無阻擋 | 0.5h |
 | 78 | 2026-12-25 | feature 023 數值調整（組員 A 環境，worktree `group-AI-023`） | 請 AI 依試玩回饋調產出、開局資源、防護罩、隕石顆數／波數／範圍、補給優先度、事件正負比例與壓力回復 | 接受 | `INV` | 試玩發現生產調成 3 會工作到餓死（同級補給打不斷），補給改 4 並補回歸測試；寫死舊值的測試修改都在 Q1–Q4 事先核准；組員 A 要求數值調整走簡化流程，R6–R9 未另審 | 1.5h |
+| 79 | 2026-12-25 | feature 024 新開始畫面與各結局圖（組員 B 環境） | 請 AI 先做報告用的封面圖，再把新封面與三種結局的圖改進遊戲 | 修正後接受 | `INV` | I1–I4 全部納入；組員 B 要求移開切過副標的設定面板，重簽 Gate A；審查 agent 兩次指出測試漏洞、S3 抓到標題偏右 14 px，都已修；工時由對話時間推估，含收尾 | 1.0h |
 
 **結果**：`接受` ／ `修正後接受` ／ `部分接受` ／ `拒絕`
 
@@ -132,11 +134,11 @@ commit 這份文件時用 scope `ai-log`。
 
 | 項目 | 數 |
 | --- | --- |
-| 紀錄筆數 | 78 |
-| 接受 ／ 修正後接受 ／ 部分接受 ／ 拒絕 | 31 ／ 42 ／ 5 ／ 0 |
+| 紀錄筆數 | 79 |
+| 接受 ／ 修正後接受 ／ 部分接受 ／ 拒絕 | 31 ／ 43 ／ 5 ／ 0 |
 | `API` 筆數 | 2（#29、#74） |
-| `INV` 筆數（含 `DUP`） | 27（#27、#29、#31、#33、#37、#40、#44、#45、#47、#48、#50、#51、#53、#54、#56、#61、#64、#67–#74、#77、#78；共 82 項：feature 001 的 I1–I6 全部納入；feature 003 的 I1–I7 中 I4、I7 修改後納入、I6 部分納入；feature 005 的 I1–I8 全部納入；feature 006 的 I1–I6 全部納入；feature 007 的 I1–I4 中 I1 修改後納入、其餘納入；feature 008 的 I1–I8 中 I4、I7 經組員 A 擴大後納入、其餘納入；feature 009 的 I1–I3 中 I1 納入、I2 不採用、I3 修改後納入；feature 011 的 I1–I2 中 I1 納入、I2 不採用；feature 012 的 I1–I11 全部納入；feature 013 的 I1–I4、014 的 I1、015 的 I1–I2、016 的 I1–I2、017 的 I1–I3、018 的 I1–I2、019 的 I1–I4 全部納入；feature 020 的 I1–I3 中 I1、I2 納入、I3 不採用；feature 022 的 I1–I4、023 的 I1–I2 全部納入） |
-| 累計工時 | 51.1h（組員 B 22.1h、組員 A 29.0h） |
+| `INV` 筆數（含 `DUP`） | 28（#27、#29、#31、#33、#37、#40、#44、#45、#47、#48、#50、#51、#53、#54、#56、#61、#64、#67–#74、#77–#79；共 86 項：feature 001 的 I1–I6 全部納入；feature 003 的 I1–I7 中 I4、I7 修改後納入、I6 部分納入；feature 005 的 I1–I8 全部納入；feature 006 的 I1–I6 全部納入；feature 007 的 I1–I4 中 I1 修改後納入、其餘納入；feature 008 的 I1–I8 中 I4、I7 經組員 A 擴大後納入、其餘納入；feature 009 的 I1–I3 中 I1 納入、I2 不採用、I3 修改後納入；feature 011 的 I1–I2 中 I1 納入、I2 不採用；feature 012 的 I1–I11 全部納入；feature 013 的 I1–I4、014 的 I1、015 的 I1–I2、016 的 I1–I2、017 的 I1–I3、018 的 I1–I2、019 的 I1–I4 全部納入；feature 020 的 I1–I3 中 I1、I2 納入、I3 不採用；feature 022 的 I1–I4、023 的 I1–I2、024 的 I1–I4 全部納入） |
+| 累計工時 | 52.1h（組員 B 23.1h、組員 A 29.0h） |
 
 
 ---
