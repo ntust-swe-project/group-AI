@@ -1,7 +1,7 @@
 ---
 feature: 017-audio
 owner: 組員 A
-status: approved       # draft | approved | done
+status: done           # draft | approved | done
 vision-refs: ["4.4"]
 ---
 
@@ -118,7 +118,7 @@ Owner：組員 A　日期：2026-12-24　結果：核准
 
 ## Gate B — merge 前
 
-PR：#__　Owner 自審日期：____　退回次數：__
+PR：#38、#40　Owner 自審日期：2026-12-24　退回次數：0
 
 ## 驗收結果
 

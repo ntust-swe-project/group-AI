@@ -1,7 +1,7 @@
 ---
 feature: 019-ui-style
 owner: 組員 A
-status: approved       # draft | approved | done
+status: done           # draft | approved | done
 vision-refs: ["3.3", "6"]
 ---
 
@@ -128,7 +128,7 @@ Owner：組員 A　日期：2026-12-24　結果：核准；加 R9 後同日重�
 
 ## Gate B — merge 前
 
-PR：#__　Owner 自審日期：____　退回次數：__
+PR：#44　Owner 自審日期：2026-12-24　退回次數：0
 
 ## 驗收結果
 
