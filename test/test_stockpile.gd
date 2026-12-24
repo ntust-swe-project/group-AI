@@ -2,17 +2,19 @@ extends GutTest
 
 # A1 of docs/specs/features/005-resources.md: the shared stock (R1, Q1).
 
+const Stock005 := preload("res://test/stock_005.gd")
 var stock: Stockpile
 
 
 func before_each():
-	stock = Stockpile.new()
+	stock = Stock005.pin(Stockpile.new())  # 6 food, 8 water, 30 materials (005 Q1)
 
 
-func test_a_new_game_starts_with_the_q1_stock():
-	assert_eq(stock.amount(Stockpile.Kind.FOOD), 6)
-	assert_eq(stock.amount(Stockpile.Kind.WATER), 8)
-	assert_eq(stock.amount(Stockpile.Kind.MATERIALS), 30)
+func test_a_new_game_starts_with_the_023_stock():
+	var fresh := Stockpile.new()  # 023 R2 (was 005 Q1: 6, 8, 30)
+	assert_eq(fresh.amount(Stockpile.Kind.FOOD), 20)
+	assert_eq(fresh.amount(Stockpile.Kind.WATER), 20)
+	assert_eq(fresh.amount(Stockpile.Kind.MATERIALS), 40)
 
 
 func test_add_raises_one_resource_only():

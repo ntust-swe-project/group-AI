@@ -4,6 +4,7 @@ extends GutTest
 # costs in the build menu, the production section of the facility panel and
 # production jobs in a colonist's list (R2, R4, R6, R8).
 
+const Stock005 := preload("res://test/stock_005.gd")
 const MainScene := preload("res://scenes/main.tscn")
 const FARM := FacilityCatalog.Kind.HYDROPONICS_BAY
 const RECYCLER := FacilityCatalog.Kind.WATER_RECYCLER
@@ -16,6 +17,7 @@ var menu: Control
 
 func before_each():
 	main = add_child_autofree(MainScene.instantiate())
+	Stock005.pin(main.stockpile)  # 6 food, 8 water, 30 materials (005 Q1)
 	main.start_game()  # past the start screen (feature 007, R1)
 	main.clock.paused = true
 	hud = main.get_node("Hud")

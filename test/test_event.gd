@@ -3,6 +3,7 @@ extends GutTest
 # A2-A4 of docs/specs/features/008-events.md: choices, costs and chances (R1,
 # R4), taking in a newcomer (R6) and the supply pod (R7).
 
+const Stock005 := preload("res://test/stock_005.gd")
 const MATERIALS := Stockpile.Kind.MATERIALS
 
 var rng: RandomNumberGenerator
@@ -14,7 +15,7 @@ func before_each():
 	rng = RandomNumberGenerator.new()
 	rng.seed = 11
 	colony = Colony.new()  # three colonists
-	stock = Stockpile.new()  # 30 materials, 6 food, 8 water
+	stock = Stock005.pin(Stockpile.new())  # 6 food, 8 water, 30 materials (005 Q1)
 
 
 ## An event with one choice: pays `cost` materials, then `outcomes`.

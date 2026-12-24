@@ -2,6 +2,7 @@ extends GutTest
 
 # A2 (R3) of docs/specs/features/005-resources.md: supply points draw on the stockpile.
 
+const Stock005 := preload("res://test/stock_005.gd")
 var grid: StationGrid
 var board: AssignmentBoard
 var points: SupplyPoints
@@ -22,7 +23,7 @@ func before_each():
 		&"thirst": Vector2i(4, 1),
 	})
 	colony = Colony.new()
-	stock = Stockpile.new()
+	stock = Stock005.pin(Stockpile.new())  # 6 food, 8 water, 30 materials (005 Q1)
 	care = ColonistCare.new(board, points, colony, stock)
 	ann = colony.colonists[0]
 	walker = _place(ann, Vector2i(2, 1))
@@ -207,7 +208,7 @@ func test_hygiene_stalls_and_sleep_pods_never_touch_the_stock():
 	assert_gt(ann.physiology.relief, 60.0, "used the stall")
 	assert_eq(ann.physiology.stamina, Physiology.FULL, "slept in the pod")
 	for kind in [Stockpile.Kind.FOOD, Stockpile.Kind.WATER, Stockpile.Kind.MATERIALS]:
-		assert_eq(stock.amount(kind), Stockpile.START[kind])
+		assert_eq(stock.amount(kind), Stock005.AMOUNTS[kind])
 
 
 func test_without_a_stockpile_supplies_are_free_as_in_003():

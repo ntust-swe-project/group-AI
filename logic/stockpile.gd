@@ -8,7 +8,7 @@ extends RefCounted
 enum Kind { FOOD, WATER, MATERIALS }
 
 ## Q1: what a new game starts with.
-const START := {Kind.FOOD: 6, Kind.WATER: 8, Kind.MATERIALS: 30}
+const START := {Kind.FOOD: 20, Kind.WATER: 20, Kind.MATERIALS: 40}  # 023 R2 (was 005 Q1: 6, 8, 30)
 
 var _amounts := START.duplicate()
 

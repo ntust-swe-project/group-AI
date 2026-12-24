@@ -83,7 +83,7 @@ vision-refs: ["3.3", "4.4"]
 
 ### Tasks
 
-- [ ] **T1** — 兩個常數；Q1 的測試修改與 `test/stock_005.gd`；005 changelog ／ 驗收：A1、A2、A3
+- [x] **T1** — 兩個常數；Q1 的測試修改與 `test/stock_005.gd`；005 changelog ／ 驗收：A1、A2、A3
 
 ## Gate A — 實作前核准
 

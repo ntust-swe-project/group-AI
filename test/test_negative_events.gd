@@ -5,6 +5,7 @@ extends GutTest
 # breakdown (R3), which leaves a broken facility to repair (R8), and the solar
 # storm (R4), which lowers integrity (R7); and when each can happen (R1).
 
+const Stock005 := preload("res://test/stock_005.gd")
 const FOOD := Stockpile.Kind.FOOD
 const WATER := Stockpile.Kind.WATER
 const MATERIALS := Stockpile.Kind.MATERIALS
@@ -24,7 +25,7 @@ func before_each():
 	rng = RandomNumberGenerator.new()
 	rng.seed = 23
 	colony = Colony.new()  # three colonists
-	stock = Stockpile.new()  # 6 food, 8 water, 30 materials
+	stock = Stock005.pin(Stockpile.new())  # 6 food, 8 water, 30 materials (005 Q1)
 	station = Station.new()
 	# One open room, cells 1..16 x 1..6, with the colonists in it.
 	grid = StationGrid.new(Vector2i(18, 8))
