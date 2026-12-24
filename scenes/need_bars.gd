@@ -63,7 +63,7 @@ func _draw() -> void:
 		var row: Dictionary = _rows[i]
 		var middle := top + i * (line_height + spacing) + line_height * 0.5
 		var track := Rect2(0.0, middle - BAR_HEIGHT * 0.5, BAR_WIDTH, BAR_HEIGHT)
-		_draw_bar(track, Palette.PANEL_EDGE)
+		_draw_bar(track, Palette.BAR_TRACK)
 		var color := Palette.WARNING if row.warning else Palette.OK
 		var filled := Rect2(track.position, Vector2(BAR_WIDTH * bar_fraction(row.value), BAR_HEIGHT))
 		if filled.size.x > 0.0:

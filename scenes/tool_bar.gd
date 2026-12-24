@@ -33,6 +33,7 @@ func _ready() -> void:
 		var button := Button.new()
 		button.text = LABELS[tool]
 		button.toggle_mode = true
+		button.theme_type_variation = UiTheme.TOOL_BUTTON  # 019 R3: the chosen one is lit
 		button.button_group = _group
 		button.focus_mode = Control.FOCUS_NONE
 		button.toggled.connect(func(_on: bool): tool_changed.emit(current()))

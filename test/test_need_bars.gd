@@ -165,7 +165,9 @@ func test_the_overlay_panels_use_the_ui_style():
 		assert_gt(labels.size(), 0, "%s has a label" % panel_name)
 		if buttons.is_empty() or labels.is_empty():
 			continue
-		var button: Button = buttons[0]
+		# Feature 019, I1: skip 開始遊戲 and 再玩一次, which wear the accent.
+		var plain := buttons.filter(func(b: Button) -> bool: return b.theme_type_variation == &"")
+		var button: Button = plain[0]
 		var box: StyleBox = button.get_theme_stylebox("normal")
 		assert_true(box is StyleBoxFlat and box.bg_color == Palette.BUTTON, "%s buttons are styled" % panel_name)
 		var label: Label = labels[0]
