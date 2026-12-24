@@ -27,9 +27,9 @@ anchor_top = 0.5
 anchor_right = 0.5
 anchor_bottom = 0.5
 offset_left = -240.0
-offset_top = -170.0
+offset_top = -195.0
 offset_right = 240.0
-offset_bottom = 170.0
+offset_bottom = 195.0
 grow_horizontal = 2
 grow_vertical = 2
 
@@ -87,17 +87,17 @@ layout_mode = 2
 focus_mode = 0
 theme_override_font_sizes/font_size = 18
 
-[node name="VolumeLabel" type="Label" parent="Panel/Box/Grid"]
+[node name="MusicLabel" type="Label" parent="Panel/Box/Grid"]
 layout_mode = 2
 theme_override_font_sizes/font_size = 20
-text = "音量"
+text = "音樂"
 
-[node name="VolumeRow" type="HBoxContainer" parent="Panel/Box/Grid"]
+[node name="MusicRow" type="HBoxContainer" parent="Panel/Box/Grid"]
 custom_minimum_size = Vector2(220, 40)
 layout_mode = 2
 theme_override_constants/separation = 12
 
-[node name="VolumeSlider" type="HSlider" parent="Panel/Box/Grid/VolumeRow"]
+[node name="MusicSlider" type="HSlider" parent="Panel/Box/Grid/MusicRow"]
 unique_name_in_owner = true
 layout_mode = 2
 size_flags_horizontal = 3
@@ -105,7 +105,32 @@ size_flags_vertical = 4
 focus_mode = 0
 step = 1.0
 
-[node name="VolumeValue" type="Label" parent="Panel/Box/Grid/VolumeRow"]
+[node name="MusicValue" type="Label" parent="Panel/Box/Grid/MusicRow"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(40, 0)
+layout_mode = 2
+theme_override_font_sizes/font_size = 18
+horizontal_alignment = 2
+
+[node name="SfxLabel" type="Label" parent="Panel/Box/Grid"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 20
+text = "音效"
+
+[node name="SfxRow" type="HBoxContainer" parent="Panel/Box/Grid"]
+custom_minimum_size = Vector2(220, 40)
+layout_mode = 2
+theme_override_constants/separation = 12
+
+[node name="SfxSlider" type="HSlider" parent="Panel/Box/Grid/SfxRow"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 4
+focus_mode = 0
+step = 1.0
+
+[node name="SfxValue" type="Label" parent="Panel/Box/Grid/SfxRow"]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(40, 0)
 layout_mode = 2

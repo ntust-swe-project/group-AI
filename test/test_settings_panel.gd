@@ -3,7 +3,8 @@ extends GutTest
 # A2 and A3 of docs/specs/features/016-settings.md: the start screen's three
 # buttons (R1), the settings panel and its four settings (R4-R8), saving
 # (R9), keeping clicks off the start screen (R10), the starting speed and the
-# volume taking effect, and both 退出 buttons (R2, R3).
+# volume taking effect, and both 退出 buttons (R2, R3). Feature 017, R5:
+# the volume is two, 音樂 and 音效, each on its own bus.
 # The test run reads and writes its own settings file (test/hooks/pre_run.gd).
 
 const MainScene := preload("res://scenes/main.tscn")
@@ -55,16 +56,20 @@ func test_settings_opens_the_panel_with_the_current_values():
 	assert_eq(panel.get_node("%ResolutionOption").get_item_text(panel.get_node("%ResolutionOption").selected), "1920 × 1080")
 	assert_false(panel.get_node("%ResolutionOption").disabled)
 	assert_eq(panel.get_node("%SpeedOption").get_item_text(panel.get_node("%SpeedOption").selected), "1.0×")
-	assert_eq(panel.get_node("%VolumeSlider").value, 80.0)
-	assert_eq(panel.get_node("%VolumeValue").text, "80")
+	assert_eq(panel.get_node("%MusicSlider").value, 80.0)
+	assert_eq(panel.get_node("%MusicValue").text, "80")
+	assert_eq(panel.get_node("%SfxSlider").value, 80.0)
+	assert_eq(panel.get_node("%SfxValue").text, "80")
 
 
 func test_the_panel_offers_every_choice():
 	assert_eq(panel.get_node("%ModeOption").item_count, 2)
 	assert_eq(panel.get_node("%ResolutionOption").item_count, 3)
 	assert_eq(panel.get_node("%SpeedOption").item_count, 8)
-	assert_eq(panel.get_node("%VolumeSlider").min_value, 0.0)
-	assert_eq(panel.get_node("%VolumeSlider").max_value, 100.0)
+	assert_eq(panel.get_node("%MusicSlider").min_value, 0.0)
+	assert_eq(panel.get_node("%MusicSlider").max_value, 100.0)
+	assert_eq(panel.get_node("%SfxSlider").min_value, 0.0)
+	assert_eq(panel.get_node("%SfxSlider").max_value, 100.0)
 
 
 func test_full_screen_greys_out_the_resolution_and_is_saved():
@@ -80,12 +85,14 @@ func test_every_change_is_saved():
 	_open()
 	panel.get_node("%ResolutionOption").item_selected.emit(0)
 	panel.get_node("%SpeedOption").item_selected.emit(3)
-	panel.get_node("%VolumeSlider").value = 35
+	panel.get_node("%MusicSlider").value = 35
+	panel.get_node("%SfxSlider").value = 65
 	var read := GameSettings.load_from()
 	assert_eq(read.window_size(), Vector2i(1280, 720))
 	assert_eq(read.start_speed, 2.0)
-	assert_eq(read.volume, 35)
-	assert_eq(panel.get_node("%VolumeValue").text, "35")
+	assert_eq(read.music_volume, 35)
+	assert_eq(read.sfx_volume, 65)
+	assert_eq(panel.get_node("%MusicValue").text, "35")
 
 
 func test_back_closes_the_panel():
@@ -117,13 +124,21 @@ func test_a_saved_speed_is_used_by_the_next_game():
 	assert_eq(next.clock.speed, 3.0)
 
 
-func test_the_volume_sets_the_master_bus():
+func test_each_volume_sets_its_own_bus():
 	_open()
-	panel.get_node("%VolumeSlider").value = 50
-	assert_almost_eq(AudioServer.get_bus_volume_linear(SettingsApply.MASTER_BUS), 0.5, 0.001)
-	assert_false(AudioServer.is_bus_mute(SettingsApply.MASTER_BUS))
-	panel.get_node("%VolumeSlider").value = 0
-	assert_true(AudioServer.is_bus_mute(SettingsApply.MASTER_BUS), "0 is silent")
+	var music := AudioServer.get_bus_index(&"Music")
+	var sfx := AudioServer.get_bus_index(&"SFX")
+	panel.get_node("%MusicSlider").value = 50
+	panel.get_node("%SfxSlider").value = 20
+	assert_almost_eq(AudioServer.get_bus_volume_linear(music), 0.5, 0.001)
+	assert_almost_eq(AudioServer.get_bus_volume_linear(sfx), 0.2, 0.001)
+	assert_false(AudioServer.is_bus_mute(music))
+	assert_almost_eq(AudioServer.get_bus_volume_linear(0), 1.0, 0.001, "Master is left alone")
+	panel.get_node("%MusicSlider").value = 0
+	assert_true(AudioServer.is_bus_mute(music), "0 is silent")
+	assert_false(AudioServer.is_bus_mute(sfx), "the other bus plays on")
+	panel.get_node("%SfxSlider").value = 0
+	assert_true(AudioServer.is_bus_mute(sfx))
 
 
 func test_both_quit_buttons_quit():

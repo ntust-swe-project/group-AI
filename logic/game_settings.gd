@@ -1,6 +1,6 @@
 class_name GameSettings
 extends RefCounted
-## The player's settings (feature 016, R5-R9). Pure logic: the values, their
+## The player's settings (feature 016, R5-R9; feature 017, R5, R6). Pure logic: the values, their
 ## ranges and the file they are kept in. Applying them to the window and the
 ## audio is the scene layer's job (settings_apply.gd).
 ##
@@ -30,10 +30,13 @@ var resolution := DEFAULT_RESOLUTION:
 var start_speed := DEFAULT_SPEED:
 	set(value):
 		start_speed = clampf(snappedf(value, DayClock.SPEED_STEP), DayClock.MIN_SPEED, DayClock.MAX_SPEED)
-## 0-100 (R8).
-var volume := DEFAULT_VOLUME:
+## 0-100 each, the Music and SFX buses (feature 017, R5; replaces 016 R8).
+var music_volume := DEFAULT_VOLUME:
 	set(value):
-		volume = clampi(value, 0, MAX_VOLUME)
+		music_volume = clampi(value, 0, MAX_VOLUME)
+var sfx_volume := DEFAULT_VOLUME:
+	set(value):
+		sfx_volume = clampi(value, 0, MAX_VOLUME)
 
 
 ## The window size picked.
@@ -81,7 +84,10 @@ static func load_from(path: String = "") -> GameSettings:
 	settings.fullscreen = _read(file, "fullscreen", settings.fullscreen, TYPE_BOOL)
 	settings.resolution = _read(file, "resolution", settings.resolution, TYPE_INT)
 	settings.start_speed = _read(file, "start_speed", settings.start_speed, TYPE_FLOAT)
-	settings.volume = _read(file, "volume", settings.volume, TYPE_INT)
+	# A file from before feature 017 has one volume: both take it (017 R6).
+	var old: Variant = _read(file, "volume", settings.music_volume, TYPE_INT)
+	settings.music_volume = _read(file, "music_volume", old, TYPE_INT)
+	settings.sfx_volume = _read(file, "sfx_volume", old, TYPE_INT)
 	return settings
 
 
@@ -91,7 +97,8 @@ func save_to(path: String = "") -> Error:
 	file.set_value(SECTION, "fullscreen", fullscreen)
 	file.set_value(SECTION, "resolution", resolution)
 	file.set_value(SECTION, "start_speed", start_speed)
-	file.set_value(SECTION, "volume", volume)
+	file.set_value(SECTION, "music_volume", music_volume)
+	file.set_value(SECTION, "sfx_volume", sfx_volume)
 	return file.save(path if path else file_path)
 
 

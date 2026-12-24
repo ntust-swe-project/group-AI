@@ -1,9 +1,8 @@
 class_name SettingsApply
-## Puts GameSettings into effect (feature 016, R5, R6, R8): the window and the
-## master bus. Scene-layer helpers, not a node; the values themselves are
+## Puts GameSettings into effect (feature 016, R5, R6; feature 017, R5): the
+## window and the Music and SFX buses. Scene-layer helpers, not a node; the values themselves are
 ## GameSettings' (pure logic).
 
-const MASTER_BUS := 0
 const SETTLE_FRAMES := 3  # frames to wait after leaving full screen
 ## A Windows title bar and borders as measured (1936 x 1119 around 1920 x 1080);
 ## used when there are none to measure, in full screen.
@@ -64,10 +63,31 @@ static func _frame() -> Vector2i:
 	return measured if measured != Vector2i.ZERO else FRAME_GUESS
 
 
-## The master bus at volume / 100, muted at 0 (R8).
+## Feature 017: the Music and SFX buses, made at run time (no bus layout file,
+## so project.godot is not touched), both sending to Master.
+const BUSES: Array[StringName] = [&"Music", &"SFX"]
+
+
+static func ensure_buses() -> void:
+	for bus in BUSES:
+		if AudioServer.get_bus_index(bus) == -1:
+			AudioServer.add_bus()
+			var index := AudioServer.bus_count - 1
+			AudioServer.set_bus_name(index, bus)
+			AudioServer.set_bus_send(index, &"Master")
+
+
+## The Music and SFX buses at their volume / 100, muted at 0 (017 R5).
 static func apply_volume(settings: GameSettings) -> void:
-	AudioServer.set_bus_volume_linear(MASTER_BUS, settings.volume / float(GameSettings.MAX_VOLUME))
-	AudioServer.set_bus_mute(MASTER_BUS, settings.volume == 0)
+	ensure_buses()
+	_set_bus(&"Music", settings.music_volume)
+	_set_bus(&"SFX", settings.sfx_volume)
+
+
+static func _set_bus(bus: StringName, volume: int) -> void:
+	var index := AudioServer.get_bus_index(bus)
+	AudioServer.set_bus_volume_linear(index, volume / float(GameSettings.MAX_VOLUME))
+	AudioServer.set_bus_mute(index, volume == 0)
 
 
 static var _applied := false

@@ -22,7 +22,7 @@ vision-refs: ["4.4"]
 | R1 | 一般音樂 `normal.mp3` 從開始畫面就循環播放，遊戲中、結算畫面都是它 | 組員 A 2026-12-24 |
 | R2 | 一波隕石落下時切到危機音樂 `danger.mp3`（循環）；最後一波落下後過 30 秒（真實時間，Q2）切回一般音樂。期間再來一波就重新計時。隕石落下前不切，不預告（SC3） | 組員 A 2026-12-24；007 R3 |
 | R3 | 換曲時淡出淡入約 1 秒，不會突然斷掉 | INV（I1） |
-| R4 | 音效：按鈕點擊、放下藍圖、設施蓋好、隕石撞擊、事件跳出、殖民者倒下、勝利、失敗。用 Kenney 的 CC0 音效，挑哪幾個見 Q3 | 組員 A 2026-12-24 |
+| R4 | 音效：按鈕點擊、放下藍圖、設施蓋好、隕石撞擊、事件跳出、殖民者倒下、勝利、失敗。用 Kenney 的 CC0 音效，挑哪幾個見 Q3、`audio/CREDITS.md` | 組員 A 2026-12-24 |
 | R5 | 設定面板的「音量」換成「音樂」「音效」兩條 0–100 的滑桿，各管一個音軌，預設都是 80；0 時那個音軌靜音。取代 016 R8 | 組員 A 2026-12-24 |
 | R6 | 舊的設定檔只有一個 `volume` 時，兩條都用那個值 | 016 R9 |
 | R7 | 每個音檔的來源和授權寫在 `audio/CREDITS.md` | VISION §10 |
@@ -51,7 +51,7 @@ vision-refs: ["4.4"]
 | --- | --- | --- | --- |
 | Q1 | `danger.mp3`、`normal.mp3` 的來源網址或作者、授權名稱（寫進 CREDITS） | 組員 A | 已答：Pixabay Content License。`normal.mp3` = 〈Centering - Heavy Ambiance〉Tim_Kulig_Free_Music（pixabay.com/music/ambient-centering-heavy-ambiance-635227）；`danger.mp3` = 〈Countdown Trailer (60sec)〉AudioDollar（pixabay.com/music/action-countdown-trailer-60sec-651143）。不需標示作者；禁止「原樣單獨散布」，repo 是公開的，原檔放進 repo 是否算單獨散布見 I3 |
 | Q2 | 最後一波隕石後，危機音樂播多久才切回？（AI 建議 30 秒真實時間；一天 300 秒，一天 3 波） | 組員 A | 已答：30 秒（R2） |
-| Q3 | 用 Kenney 哪幾包？（AI 建議 Interface Sounds、Impact Sounds、Sci-fi Sounds，都是 CC0。請下載 zip 放到一個新的空資料夾，告訴我路徑；我挑好八個再給你聽） | 組員 A | 延後到 T3 開工前 |
+| Q3 | 用 Kenney 哪幾包？（AI 建議 Interface Sounds、Impact Sounds、Sci-fi Sounds，都是 CC0。請下載 zip 放到一個新的空資料夾，告訴我路徑；我挑好八個再給你聽） | 組員 A | 已答：Interface Sounds、Sci-fi Sounds，另加 Music Jingles（事件 STEEL12、失敗 NES13）；組員 A 試聽選定，清單見 `audio/CREDITS.md`。勝利用 Pixabay 的 brass fanfare（u_ss015dykrt，Pixabay Content License，同 Q1、I3） |
 
 ### AI 提出、待人類決定
 
@@ -98,9 +98,9 @@ vision-refs: ["4.4"]
 
 ### Tasks
 
-- [ ] **T1** — 音樂檔、`MusicDirector`、音樂播放與淡入淡出、CREDITS ／ 驗收：A1、A2、A5
-- [ ] **T2** — 音樂、音效兩條音量 ／ 驗收：A4
-- [ ] **T3** — 音效（等 Q3 的檔案） ／ 驗收：A3
+- [x] **T1** — 音樂檔、`MusicDirector`、音樂播放與淡入淡出、CREDITS ／ 驗收：A1、A2、A5
+- [x] **T2** — 音樂、音效兩條音量 ／ 驗收：A4
+- [x] **T3** — 音效（等 Q3 的檔案） ／ 驗收：A3
 
 ## Gate A — 實作前核准
 
@@ -124,9 +124,14 @@ PR：#__　Owner 自審日期：____　退回次數：__
 
 | 驗收條件 | 過 | 怎麼驗的 |
 | --- | --- | --- |
+| A1、A2、A4 | ✅ | GUT 839/839；S3 Verifier 兩輪（`1dcd534`、`bc9b60c`）各跑兩次全過；其指出一般音樂回來時從頭播、結算畫面可能播危機音樂，已於 `26f9016` 修正 |
+| A3 | ✅ | GUT（`test_sfx.gd`）；S3 Verifier 實際載入 main 確認 30 個按鈕都有點擊聲；其指出「再玩一次」的點擊聲報錯，已修正 |
+| A5 | ✅ | S3 Verifier 對過 `audio/` 下 10 個音檔與 `audio/CREDITS.md` |
+| A6 | ✅ | 組員 A 於 Godot 手動驗收（2026-12-24） |
 
 ## Changelog
 
 | 日期 | 改了什麼 | 為什麼 |
 | --- | --- | --- |
 | 2026-12-24 | 初版 | 組員 A 要求加音樂與音效，音量分成兩條 |
+| 2026-12-24 | Q3 已答；多用一包 Kenney Music Jingles（事件、失敗） | 組員 A 試聽後覺得勝利、失敗的介面音太短 |

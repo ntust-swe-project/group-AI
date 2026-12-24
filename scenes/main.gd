@@ -9,6 +9,9 @@ const DEBUG_MATERIALS := 100  # what 材料 +100 adds (feature 007, R14)
 var clock := DayClock.new()
 ## The player's settings (feature 016), read when the scene loads, so again on 再玩一次.
 var settings := GameSettings.load_from()
+## Feature 017: the music, from the start screen on, and the sound effects.
+var music := MusicPlayer.new()
+var sfx := Sfx.new()
 var grid := StationGrid.make_hall()
 var colony := Colony.new()
 var wanderers := {}  # colonist id -> Wanderer
@@ -75,6 +78,10 @@ func _ready() -> void:
 	start_panel.quit_requested.connect(quit)
 	summary_panel.quit_requested.connect(quit)
 	SettingsApply.apply_once(settings)
+	music.name = "Music"
+	add_child(music)
+	sfx.name = "Sfx"
+	add_child(sfx)
 	summary_panel.play_again_requested.connect(func(): get_tree().reload_current_scene())
 	event_panel.choice_picked.connect(_on_event_choice_picked)
 	hud.trigger_event_requested.connect(_on_trigger_event_requested)
@@ -100,7 +107,10 @@ func _process(delta: float) -> void:
 	for id in care.advance(game_seconds):
 		_forget_colonist(id)
 	# Building counts game time too, so nothing is built while paused (004 A4).
+	var building := construction.blueprints()
 	construction.advance(game_seconds)
+	if building.any(func(f: Facility) -> bool: return f.built):
+		sfx.play(&"built")  # feature 017, R4
 	construction.assign_builders()
 	# Production counts game time too; then idle colonists pick up its jobs (005 R5).
 	production.advance(game_seconds)
@@ -127,6 +137,7 @@ func _show_event(event: Event) -> void:
 	if event == null:
 		return
 	_event = event
+	sfx.play(&"event")  # feature 017, R4
 	_close_menus()
 	_stop_placing()
 	_leave_tool()
@@ -183,12 +194,17 @@ func _check_ending() -> void:
 	_stop_placing()
 	_leave_tool()
 	hud.refresh()
+	music.calm()  # normal music on the summary screen (017 R1)
+	sfx.play(&"victory" if summary.won else &"defeat")
 	summary_panel.show_summary(summary)
 
 
 func _mark_waves(waves: Array[Dictionary]) -> void:
 	for wave in waves:
 		station_map.show_impact(wave.cells, wave.blocked)
+	if not waves.is_empty():
+		music.on_wave()  # only once it has landed, never before (017 R2, SC3)
+		sfx.play(&"impact")
 
 
 ## Debug: 下一天 (feature 001, R10). The waves of the day being skipped that
@@ -280,6 +296,7 @@ func _select(id: int) -> void:
 ## the info panel if it was showing them. The colony and the board already let go.
 func _forget_colonist(id: int) -> void:
 	_fallen.append(FailureCondition.snapshot_of(_views[id].colonist, true))  # feature 007, SC5
+	sfx.play(&"fallen")  # feature 017, R4
 	wanderers.erase(id)
 	var view: Node = _views[id]
 	_views.erase(id)
@@ -358,7 +375,8 @@ func _handle_placing_input(event: InputEvent) -> bool:
 		return true
 	if click.button_index == MOUSE_BUTTON_LEFT:
 		var cell := _cell_at(station_map.to_local(click.position))
-		construction.place(_placing as FacilityCatalog.Kind, cell)
+		if construction.place(_placing as FacilityCatalog.Kind, cell):
+			sfx.play(&"place")  # feature 017, R4
 		_update_ghost(cell)
 		return true
 	return false
