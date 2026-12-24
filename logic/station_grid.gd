@@ -172,10 +172,12 @@ func walkable_cells() -> Array[Vector2i]:
 ## True if also blocking `cells` would leave some walkable floor cut off from
 ## the rest of the floor it can reach now. Cells already blocked are ignored.
 ## Floor that was never joined (two rooms with no corridor) is not a split.
+## Cracked floor counts as floor here (feature 021): a crack is mended in the
+## end, and one walled in by facilities could never be reached to mend it.
 func would_split(cells: Array[Vector2i]) -> bool:
 	var removed := {}
 	for cell in cells:
-		if is_walkable(cell):
+		if _is_open(cell):
 			removed[cell] = true
 	if removed.is_empty():
 		return false
@@ -212,7 +214,12 @@ func find_path(from: Vector2i, to: Vector2i) -> Array[Vector2i]:
 	return _astar.get_id_path(from, to)
 
 
-## Walkable cells reachable from `start` moving sideways, skipping `skip`.
+## Floor nothing is built on, cracked or not (would_split's floor).
+func _is_open(cell: Vector2i) -> bool:
+	return is_floor(cell) and not is_blocked(cell)
+
+
+## Open cells reachable from `start` moving sideways, skipping `skip`.
 func _reachable_from(start: Vector2i, skip: Dictionary) -> Dictionary:
 	var seen := {start: true}
 	var todo: Array[Vector2i] = [start]
@@ -220,7 +227,7 @@ func _reachable_from(start: Vector2i, skip: Dictionary) -> Dictionary:
 		var cell: Vector2i = todo.pop_back()
 		for d in _SIDES:
 			var next := cell + d
-			if not seen.has(next) and not skip.has(next) and is_walkable(next):
+			if not seen.has(next) and not skip.has(next) and _is_open(next):
 				seen[next] = true
 				todo.append(next)
 	return seen

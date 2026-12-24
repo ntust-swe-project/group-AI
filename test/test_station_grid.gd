@@ -287,8 +287,18 @@ func test_unblocking_a_cracked_cell_leaves_it_cracked():
 
 
 func test_cracks_may_split_the_floor():
+	var grid := _open_grid(Vector2i(5, 1))
+	grid.set_cracked(Vector2i(2, 0), true)
+	assert_true(grid.find_path(Vector2i(0, 0), Vector2i(4, 0)).is_empty(), "cut in two for now")
+	var far_end: Array[Vector2i] = [Vector2i(4, 0)]
+	assert_false(grid.would_split(far_end), "building at the far end cuts nothing more")
+	assert_eq(grid.nearest_walkable(Vector2i(2, 0)), Vector2i(1, 0))
+
+
+func test_walling_in_a_crack_counts_as_a_split():
+	# Building on (1, 0) would leave the crack at (0, 0) with no walkable side,
+	# so nobody could ever mend it (S3 of 021).
 	var grid := _open_grid(Vector2i(3, 1))
-	grid.set_cracked(Vector2i(1, 0), true)
-	var left: Array[Vector2i] = [Vector2i(0, 0)]
-	assert_false(grid.would_split(left), "the cracked cell already cut it")
-	assert_eq(grid.nearest_walkable(Vector2i(1, 0)), Vector2i(0, 0))
+	grid.set_cracked(Vector2i(0, 0), true)
+	var middle: Array[Vector2i] = [Vector2i(1, 0)]
+	assert_true(grid.would_split(middle))

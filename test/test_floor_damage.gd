@@ -596,3 +596,25 @@ func test_a_crack_under_a_blueprint_by_the_wall_can_still_be_mended():
 	assert_false(grid.is_cracked(Vector2i(4, 1)), "mended from a blueprint cell beside it")
 	assert_false(construction.is_stalled(blueprint))
 	assert_not_null(bay)
+	stock.add(Stockpile.Kind.MATERIALS, 50)
+	for i in 600:
+		if blueprint.built:
+			break
+		construction.assign_builders()
+		construction.advance(0.5)
+		_run(0.5)
+	assert_true(blueprint.built, "and then built as usual (A4)")
+
+
+func test_a_facility_may_not_wall_in_a_crack():
+	# S3 of 021: a crack with no walkable side could never be mended, nor its
+	# meteor's integrity given back.
+	damage.strike(Rect2i(16, 6, 1, 1))  # the hall's bottom-right corner
+	assert_true(grid.is_cracked(Vector2i(16, 6)))
+	assert_true(construction.can_place(STALL, Vector2i(15, 6)), "one side closed is fine")
+	assert_not_null(_built(STALL, Vector2i(15, 6)))
+	assert_false(construction.can_place(STALL, Vector2i(16, 5)), "not the last open side")
+	damage.order([Vector2i(16, 6)] as Array[Vector2i])
+	_add(0, Vector2i(10, 3))
+	_run(40.0)
+	assert_false(grid.is_cracked(Vector2i(16, 6)), "mended from its last open side")
