@@ -35,6 +35,15 @@ const GHOST_BAD_COLOR := Palette.MAP_WARNING
 ## How a facility's image is tinted, by state; fill_color_of() reports it.
 ## A blueprint is the image made see-through (facility_alpha()).
 const FACILITY_COLOR := Palette.IMAGE_AS_IS
+## A blueprint's progress bar (feature 013, R9, I4): along the bottom,
+## inside the frame; dark where unbuilt, green where built.
+const PROGRESS_HEIGHT := 4.0
+const PROGRESS_INSET := 3.0
+const PROGRESS_BACK_COLOR := Palette.FACILITY_EDGE
+const PROGRESS_FILL_COLOR := Palette.MAP_OK
+## The toolbar's box (feature 013, R2, R4): blue, red when a repair cannot be paid for.
+const TOOL_BOX_COLOR := Palette.MARK
+const TOOL_BOX_WARNING_COLOR := Palette.MAP_WARNING
 ## A broken facility (feature 009, R8): its image tinted red, in a red frame.
 const BROKEN_COLOR := Palette.BROKEN_TINT
 const BROKEN_EDGE_COLOR := Palette.MAP_WARNING
@@ -61,9 +70,11 @@ var construction: Construction  # blueprints and facilities to draw (feature 004
 
 var _highlighted: TaskQueue  # the selected colonist's tasks, or null
 var _ghost := {}  # {kind, cell, valid} while placing (feature 004, R2), else empty
+var _tool_box := {}  # {rect: Rect2i in cells, warning} while dragging a tool (feature 013), else empty
 var _drawn := []  # drawn_facilities() as of the last redraw
 var _drawn_broken := []  # ids of the broken facilities as of the last redraw (009 R8)
 var _drawn_fills := {}  # facility id -> the fill it was last drawn with
+var _drawn_progress := []  # [{id, progress}] of the bars drawn last (feature 013, R9)
 var _markers := Node2D.new()  # drawn above the floor, below the colonists
 var _impacts := []  # {rect: Rect2i in cells, blocked, left: real seconds}
 
@@ -86,7 +97,8 @@ func _process(delta: float) -> void:
 	_impacts = _impacts.filter(func(impact: Dictionary) -> bool: return impact.left > 0.0)
 	var drawn := drawn_facilities()
 	var broken := _broken_ids()
-	if _highlighted or drawn != _drawn or broken != _drawn_broken or had_impacts:
+	if _highlighted or drawn != _drawn or broken != _drawn_broken or had_impacts \
+			or _blueprint_progress() != _drawn_progress:
 		_drawn = drawn
 		_drawn_broken = broken
 		_markers.queue_redraw()
@@ -127,12 +139,43 @@ func clear_ghost() -> void:
 	_markers.queue_redraw()
 
 
+## While dragging a tool: a dashed box over the cells it covers, red when
+## `warning` (feature 013, R2, R4).
+func set_tool_box(rect: Rect2i, warning: bool) -> void:
+	_tool_box = {"rect": rect, "warning": warning}
+	_markers.queue_redraw()
+
+
+func clear_tool_box() -> void:
+	_tool_box = {}
+	_markers.queue_redraw()
+
+
+## {rect, warning}, or empty when no box is shown.
+func tool_box() -> Dictionary:
+	return _tool_box.duplicate()
+
+
 ## What is drawn for each blueprint and facility, in placing order: [{id, built}].
 func drawn_facilities() -> Array:
 	var drawn := []
 	for facility in _facilities():
 		drawn.append({"id": facility.id, "built": facility.built})
 	return drawn
+
+
+## The progress bars drawn last, one per blueprint in placing order:
+## [{id, progress}] (feature 013, R9).
+func progress_bars() -> Array:
+	return _drawn_progress.duplicate(true)
+
+
+func _blueprint_progress() -> Array:
+	var bars := []
+	for facility in _facilities():
+		if not facility.built:
+			bars.append({"id": facility.id, "progress": construction.progress_of(facility.id)})
+	return bars
 
 
 ## The fill a blueprint or facility was last drawn with; transparent if it
@@ -337,6 +380,7 @@ func _draw_markers() -> void:
 	_draw_facilities()
 	_draw_impacts()
 	_draw_ghost()
+	_draw_tool_box()
 	for mark in marked_cells():
 		var rect := _cell_rect(mark.cell).grow(-2.0)
 		if mark.current:
@@ -367,6 +411,13 @@ func _draw_ghost() -> void:
 	_draw_dashed_rect(rect.grow(-1.0), GHOST_OK_COLOR if _ghost.valid else GHOST_BAD_COLOR)
 
 
+func _draw_tool_box() -> void:
+	if _tool_box.is_empty():
+		return
+	var rect := Rect2(Vector2(_tool_box.rect.position) * CELL_SIZE, Vector2(_tool_box.rect.size) * CELL_SIZE)
+	_draw_dashed_rect(rect.grow(-1.0), TOOL_BOX_WARNING_COLOR if _tool_box.warning else TOOL_BOX_COLOR)
+
+
 func _draw_dashed_rect(rect: Rect2, color: Color) -> void:
 	var corners := [rect.position, Vector2(rect.end.x, rect.position.y), rect.end, Vector2(rect.position.x, rect.end.y)]
 	for i in 4:
@@ -378,6 +429,7 @@ func _draw_dashed_rect(rect: Rect2, color: Color) -> void:
 ## one is tinted red in a red frame (feature 009, R8).
 func _draw_facilities() -> void:
 	_drawn_fills.clear()
+	_drawn_progress = []
 	for facility in _facilities():
 		var rect := Rect2(Vector2(facility.origin) * CELL_SIZE, Vector2(FacilityCatalog.size_of(facility.kind)) * CELL_SIZE)
 		var tint := _tint_of(facility)
@@ -385,5 +437,17 @@ func _draw_facilities() -> void:
 		_markers.draw_texture_rect(Art.facility(facility.kind), rect, false, tint)
 		if not facility.built:
 			_draw_dashed_rect(rect.grow(-1.0), BLUEPRINT_EDGE_COLOR)
+			_draw_progress(facility, rect)
 		elif facility.broken:
 			_markers.draw_rect(rect.grow(-1.0), BROKEN_EDGE_COLOR, false, BROKEN_EDGE_WIDTH)
+
+
+## Feature 013, R9: the blueprint's build progress as a bar along its bottom.
+func _draw_progress(blueprint: Facility, rect: Rect2) -> void:
+	var progress := clampf(construction.progress_of(blueprint.id), 0.0, 1.0)
+	_drawn_progress.append({"id": blueprint.id, "progress": progress})
+	var back := Rect2(rect.position.x + PROGRESS_INSET, rect.end.y - PROGRESS_INSET - PROGRESS_HEIGHT,
+			rect.size.x - 2.0 * PROGRESS_INSET, PROGRESS_HEIGHT)
+	_markers.draw_rect(back, PROGRESS_BACK_COLOR)
+	if progress > 0.0:
+		_markers.draw_rect(Rect2(back.position, Vector2(back.size.x * progress, back.size.y)), PROGRESS_FILL_COLOR)

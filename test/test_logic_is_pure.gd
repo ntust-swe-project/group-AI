@@ -116,3 +116,12 @@ func test_feature_009_events_are_not_nodes():
 	var construction := Construction.new(grid, board, stock)
 	construction.place(FacilityCatalog.Kind.FABRICATOR, Vector2i(1, 1)).built = true
 	_assert_pure(EventCatalog.breakdown(construction, Production.new(construction, board, grid, stock), rng))
+
+
+func test_feature_013_tool_is_not_a_node():
+	# A5 of docs/specs/features/013-toolbar.md (R7)
+	var grid := StationGrid.new(Vector2i(3, 3))
+	var board := AssignmentBoard.new(grid)
+	var stock := Stockpile.new()
+	var construction := Construction.new(grid, board, stock)
+	_assert_pure(FacilityTool.new(construction, Production.new(construction, board, grid, stock), stock))

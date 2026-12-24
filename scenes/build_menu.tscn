@@ -3,29 +3,20 @@
 [ext_resource type="Script" path="res://scenes/build_menu.gd" id="1_build"]
 
 [node name="BuildMenu" type="Control"]
+custom_minimum_size = Vector2(120, 36)
 layout_mode = 3
-anchors_preset = 15
-anchor_right = 1.0
-anchor_bottom = 1.0
-grow_horizontal = 2
-grow_vertical = 2
+anchors_preset = 0
 mouse_filter = 2
 script = ExtResource("1_build")
 
 [node name="BuildButton" type="Button" parent="."]
 unique_name_in_owner = true
 layout_mode = 1
-anchors_preset = 3
-anchor_left = 1.0
-anchor_top = 1.0
+anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
-offset_left = -144.0
-offset_top = -56.0
-offset_right = -24.0
-offset_bottom = -16.0
-grow_horizontal = 0
-grow_vertical = 0
+grow_horizontal = 2
+grow_vertical = 2
 focus_mode = 0
 text = "建造"
 
@@ -33,16 +24,9 @@ text = "建造"
 unique_name_in_owner = true
 visible = false
 layout_mode = 1
-anchors_preset = 3
-anchor_left = 1.0
-anchor_top = 1.0
-anchor_right = 1.0
-anchor_bottom = 1.0
-offset_left = -144.0
-offset_top = -64.0
-offset_right = -24.0
-offset_bottom = -64.0
-grow_horizontal = 0
+offset_top = -8.0
+offset_right = 120.0
+offset_bottom = -8.0
 grow_vertical = 0
 alignment = 2
 
@@ -50,15 +34,9 @@ alignment = 2
 unique_name_in_owner = true
 visible = false
 layout_mode = 1
-anchors_preset = 3
-anchor_left = 1.0
-anchor_top = 1.0
-anchor_right = 1.0
-anchor_bottom = 1.0
-offset_left = -272.0
-offset_top = -64.0
-offset_right = -152.0
-offset_bottom = -64.0
-grow_horizontal = 0
+offset_left = 128.0
+offset_top = -8.0
+offset_right = 248.0
+offset_bottom = -8.0
 grow_vertical = 0
 alignment = 2

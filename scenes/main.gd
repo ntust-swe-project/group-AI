@@ -18,6 +18,7 @@ var facility_use := FacilityUse.new(construction, grid, board)  # hygiene stalls
 var care := ColonistCare.new(board, points, colony, stockpile, facility_use)
 var production := Production.new(construction, board, grid, stockpile, colony)
 var station := Station.new()  # integrity (feature 007, R2)
+var tools := FacilityTool.new(construction, production, stockpile)  # the bottom toolbar (feature 013)
 var crisis := Crisis.new(station, construction, grid, _random_rng())  # meteor waves (R3-R6)
 ## One event a day from day 2 (feature 008, R2), resource or negative (009 R1).
 var events := EventDirector.new(
@@ -31,15 +32,17 @@ var _views := {}  # colonist id -> colonist view node
 var _selected_id := -1  # the colonist in the info panel, or -1
 var _rng := RandomNumberGenerator.new()
 var _placing := -1  # the FacilityCatalog.Kind being placed, or -1 (feature 004, R2)
+var _tool := FacilityTool.NONE  # the toolbar tool chosen (feature 013, R1)
+var _drag_from := Vector2i.ZERO  # where the left button went down with a tool (R2)
+var _dragging := false
 var _started := false  # 開始遊戲 pressed (feature 007, R1)
 var _fallen: Array[Dictionary] = []  # snapshots of the dead, for the summary (SC5)
 var _event: Event  # the event on screen until a choice is made (feature 008)
 
 @onready var station_map: Node2D = $StationMap
 @onready var hud: CanvasLayer = $Hud
-@onready var assign_menu: Control = $Hud/%AssignMenu
-@onready var context_menu: Control = $Hud/%ContextMenu
 @onready var build_menu: Control = $Hud/%BuildMenu
+@onready var tool_bar: Control = $Hud/%ToolBar
 @onready var start_panel: Control = $Overlay/StartPanel
 @onready var summary_panel: Control = $Overlay/SummaryPanel
 @onready var event_panel: Control = $Overlay/EventPanel
@@ -51,13 +54,9 @@ func _ready() -> void:
 	construction.reserve_cells(points.cells())  # nothing may be built on them (003 R12)
 	hud.clock = clock
 	hud.add_colonist_requested.connect(_on_add_colonist_requested)
-	context_menu.assign_chosen.connect(_on_assign_chosen)
-	assign_menu.assign_requested.connect(_on_assign_requested)
 	hud.cancel_task_requested.connect(_on_cancel_task_requested)
 	build_menu.kind_chosen.connect(_start_placing)
-	build_menu.opened.connect(func():
-		context_menu.close()
-		assign_menu.close())
+	build_menu.opened.connect(_leave_tool)  # 建造 leaves a tool (feature 013, R1)
 	station_map.construction = construction
 	hud.construction = construction
 	hud.stockpile = stockpile
@@ -73,12 +72,8 @@ func _ready() -> void:
 	event_panel.choice_picked.connect(_on_event_choice_picked)
 	hud.trigger_event_requested.connect(_on_trigger_event_requested)
 	build_menu.construction = construction
-	hud.facility_priority_requested.connect(_on_facility_priority_requested)
 	hud.facility_pause_requested.connect(production.set_paused)
-	hud.facility_cancel_requested.connect(_on_facility_cancel_requested)
-	hud.facility_demolish_requested.connect(_on_facility_demolish_requested)
-	hud.facility_repair_requested.connect(_on_facility_repair_requested)
-	hud.facility_repair_cancel_requested.connect(_on_facility_repair_cancel_requested)
+	tool_bar.tool_changed.connect(_on_tool_changed)
 	hud.refresh()
 	station_map.position = ((get_viewport_rect().size - station_map.pixel_size()) / 2.0).round()
 	for colonist in colony.colonists:
@@ -127,6 +122,7 @@ func _show_event(event: Event) -> void:
 	_event = event
 	_close_menus()
 	_stop_placing()
+	_leave_tool()
 	event_panel.show_event(event)
 
 
@@ -172,6 +168,7 @@ func _check_ending() -> void:
 		return
 	_close_menus()
 	_stop_placing()
+	_leave_tool()
 	hud.refresh()
 	summary_panel.show_summary(summary)
 
@@ -197,7 +194,6 @@ func _on_next_day_requested() -> void:
 
 
 func _on_add_colonist_requested() -> void:
-	_close_menus()  # the assignment menu's colonist list would be out of date
 	_show_colonist(colony.add_colonist())
 
 
@@ -205,14 +201,14 @@ func _unhandled_input(event: InputEvent) -> void:
 	if _placing != -1 and _handle_placing_input(event):
 		get_viewport().set_input_as_handled()
 		return
+	if _tool != FacilityTool.NONE and _handle_tool_input(event):
+		get_viewport().set_input_as_handled()
+		return
 	var click := event as InputEventMouseButton
 	if click == null or not click.pressed:
 		return
 	var map_point := station_map.to_local(click.position)
-	if click.button_index == MOUSE_BUTTON_RIGHT:
-		_open_context_menu(_cell_at(map_point), click.position)
-		get_viewport().set_input_as_handled()
-		return
+	# Feature 013, R6: right click opens nothing; it only leaves placing or a tool.
 	if click.button_index != MOUSE_BUTTON_LEFT:
 		return
 	_close_menus()
@@ -267,12 +263,10 @@ func _select(id: int) -> void:
 		_views[view_id].selected = view_id == id
 
 
-## A colonist died (feature 003, R9): take their dot off the map, close the
-## menus (their colonist list would be out of date) and the info panel if it
-## was showing them. The colony and the board already let go.
+## A colonist died (feature 003, R9): take their dot off the map and close
+## the info panel if it was showing them. The colony and the board already let go.
 func _forget_colonist(id: int) -> void:
 	_fallen.append(FailureCondition.snapshot_of(_views[id].colonist, true))  # feature 007, SC5
-	_close_menus()
 	wanderers.erase(id)
 	var view: Node = _views[id]
 	_views.erase(id)
@@ -297,37 +291,11 @@ func _free_floor_cell() -> Vector2i:
 
 
 # --- feature 002: assignments ---
-
-## Right-click: the context menu opens where at least one of its actions
-## applies. Its only action, 指派工作, needs floor someone can reach (R6).
-func _open_context_menu(cell: Vector2i, screen_position: Vector2) -> void:
-	_close_menus()
-	if board.can_assign_at(cell):
-		context_menu.open(cell, screen_position)
-
+# The right-click menu and the assignment menu are gone (feature 013, R6); the
+# board still carries build, production, repair and supply work.
 
 func _close_menus() -> void:
-	context_menu.close()
-	assign_menu.close()
 	build_menu.close()
-
-
-func _on_assign_chosen() -> void:
-	_open_assign_menu(context_menu.cell, context_menu.opened_at)
-
-
-func _open_assign_menu(cell: Vector2i, screen_position: Vector2) -> void:
-	if not board.can_assign_at(cell):
-		assign_menu.close()
-		return
-	var reachable := board.who_can_reach(cell)
-	var people: Array[Colonist] = colony.colonists.filter(func(c): return reachable.has(c.id))
-	assign_menu.open(cell, screen_position, people)
-
-
-func _on_assign_requested(colonist_id: int, priority: int) -> void:
-	board.create(colonist_id, assign_menu.cell, priority)
-	assign_menu.close()
 
 
 func _on_cancel_task_requested(assignment_id: int) -> void:
@@ -335,44 +303,7 @@ func _on_cancel_task_requested(assignment_id: int) -> void:
 
 
 # --- feature 004: placing blueprints ---
-
-func _on_facility_cancel_requested(facility_id: int) -> void:
-	construction.cancel(facility_id)
-	hud.hide_info()
-
-
-func _on_facility_demolish_requested(facility_id: int) -> void:
-	production.demolish(facility_id)  # also lets go of its producer (feature 005, R6)
-	hud.hide_info()
-
-
-## Feature 011, R1 (009 R8): pays for a repair order; the panel and the
-## resource bar show it at once.
-func _on_facility_repair_requested(facility_id: int) -> void:
-	if production.repair(facility_id):
-		hud.show_facility(facility_id)
-		hud.refresh()
-
-
-## Feature 011, R4: calls the repair off and gives the materials back.
-func _on_facility_repair_cancel_requested(facility_id: int) -> void:
-	if production.cancel_repair(facility_id):
-		hud.show_facility(facility_id)
-		hud.refresh()
-
-
-## A facility under repair has a repair priority (feature 011, R2); otherwise
-## a built facility keeps its production priority, a blueprint its build
-## priority (feature 005, R6).
-func _on_facility_priority_requested(facility_id: int, priority: int) -> void:
-	var facility := construction.find(facility_id)
-	if facility and facility.broken and facility.repair_ordered:
-		production.set_repair_priority(facility_id, priority)
-	elif facility and facility.built:
-		production.set_priority(facility_id, priority)
-	else:
-		construction.set_priority(facility_id, priority)
-
+# Cancelling, demolishing, repairing and priorities are the toolbar's (feature 013).
 
 ## The kind being placed, or -1 when not placing.
 func placing_kind() -> int:
@@ -381,6 +312,7 @@ func placing_kind() -> int:
 
 func _start_placing(kind: FacilityCatalog.Kind) -> void:
 	_close_menus()
+	_leave_tool()  # placing and a tool never go together (feature 013, R1)
 	_select(-1)  # the info panel closes, so nobody stays selected (012 R7)
 	hud.hide_info()
 	station_map.highlight(null)
@@ -422,6 +354,80 @@ func _handle_placing_input(event: InputEvent) -> bool:
 func _update_ghost(cell: Vector2i) -> void:
 	var kind := _placing as FacilityCatalog.Kind
 	station_map.set_ghost(kind, cell, construction.can_place(kind, cell))
+
+
+# --- feature 013: the bottom toolbar ---
+
+## The tool chosen now, or FacilityTool.NONE.
+func current_tool() -> int:
+	return _tool
+
+
+## R1: choosing a tool folds the build menu, stops placing and closes the info
+## panel; letting go of it (pressing it again) leaves the tool.
+func _on_tool_changed(tool: int) -> void:
+	if tool == FacilityTool.NONE:
+		_leave_tool()
+		return
+	_close_menus()
+	_stop_placing()
+	_select(-1)
+	hud.hide_info()
+	station_map.highlight(null)
+	_tool = tool
+	_dragging = false
+	station_map.clear_tool_box()
+
+
+func _leave_tool() -> void:
+	_tool = FacilityTool.NONE
+	_dragging = false
+	tool_bar.clear()
+	station_map.clear_tool_box()
+
+
+## R2: left button down starts a box, moving stretches it, letting go applies
+## the tool to it and keeps the tool; right click or Esc leaves the tool.
+## While a tool is chosen a left click selects nothing. Returns true when the
+## event was used.
+func _handle_tool_input(event: InputEvent) -> bool:
+	var key := event as InputEventKey
+	if key:
+		if key.pressed and not key.echo and key.keycode == KEY_ESCAPE:
+			_leave_tool()
+			return true
+		return false
+	if event is InputEventMouseMotion:
+		if _dragging:
+			_update_tool_box(_cell_at(station_map.to_local(event.position)))
+		return false
+	var click := event as InputEventMouseButton
+	if click == null:
+		return false
+	if click.button_index == MOUSE_BUTTON_RIGHT and click.pressed:
+		_leave_tool()
+		return true
+	if click.button_index != MOUSE_BUTTON_LEFT:
+		return false
+	var cell := _cell_at(station_map.to_local(click.position))
+	if click.pressed:
+		_dragging = true
+		_drag_from = cell
+		_update_tool_box(cell)
+		return true
+	if not _dragging:
+		return false
+	_dragging = false
+	station_map.clear_tool_box()
+	tools.apply(_tool as FacilityTool.Tool, FacilityTool.box(_drag_from, cell), tool_bar.priority())
+	hud.refresh()
+	return true
+
+
+## R4: the box turns red when a repair over it cannot be paid for in full.
+func _update_tool_box(cell: Vector2i) -> void:
+	var rect := FacilityTool.box(_drag_from, cell)
+	station_map.set_tool_box(rect, not tools.can_apply(_tool as FacilityTool.Tool, rect))
 
 
 ## Debug (feature 007, R14): meteors stop costing integrity, or start again.

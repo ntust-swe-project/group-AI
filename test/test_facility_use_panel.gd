@@ -106,7 +106,6 @@ func test_the_stall_panel_shows_its_user_and_the_line():
 	_click(stall.origin)
 	assert_eq(hud.get_node("%InfoTitle").text, "設施")
 	assert_eq(hud.get_node("%FacilityState").text, "使用中：無 · 排隊 0 人")
-	assert_true(hud.get_node("%FacilityDemolish").visible)
 	assert_false(hud.get_node("%PriorityRow").visible, "no priority: nobody is sent to it")
 	# Put two colonists by it, both in need: one uses it, the other waits.
 	var spots: Array[Vector2i] = []

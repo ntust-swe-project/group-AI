@@ -4,7 +4,7 @@ extends GutTest
 
 const MainScene := preload("res://scenes/main.tscn")
 ## The top HUD controls that must share one style (R9), by unique name.
-const STYLED := ["TimeBarPanel", "InfoPanel", "DebugBarPanel", "BuildMenu", "AssignMenu", "ContextMenu"]
+const STYLED := ["TimeBarPanel", "InfoPanel", "DebugBarPanel", "BuildMenu", "ToolBar"]
 
 var main: Node
 var hud: CanvasLayer
@@ -143,7 +143,7 @@ func test_the_top_controls_share_one_theme():
 
 
 func test_panels_and_buttons_are_opaque():
-	for unique_name in ["TimeBarPanel", "InfoPanel", "DebugBarPanel", "AssignMenu", "ContextMenu"]:
+	for unique_name in ["TimeBarPanel", "InfoPanel", "DebugBarPanel", "ToolBar"]:
 		var box: StyleBox = hud.get_node("%" + unique_name).get_theme_stylebox("panel")
 		assert_true(box is StyleBoxFlat, "%s has a flat panel" % unique_name)
 		if box is StyleBoxFlat:

@@ -10,12 +10,7 @@ signal invincible_toggle_requested  # debug (feature 007, R14)
 signal add_materials_requested  # debug (feature 007, R14)
 signal trigger_event_requested  # debug (feature 008, R9)
 signal cancel_task_requested(task_id: int)
-signal facility_priority_requested(facility_id: int, priority: int)
-signal facility_cancel_requested(facility_id: int)
-signal facility_demolish_requested(facility_id: int)
 signal facility_pause_requested(facility_id: int, paused: bool)
-signal facility_repair_requested(facility_id: int)  # feature 009, R8
-signal facility_repair_cancel_requested(facility_id: int)  # feature 011, R4
 
 const TASK_FONT_SIZE := 14
 
@@ -29,7 +24,7 @@ const SUPPLY_NAMES := {&"hunger": "食物補給站", &"thirst": "水補給站"}
 ## What a production facility makes, by Stockpile.Kind (feature 005, R6).
 const PRODUCT_NAMES := {Stockpile.Kind.FOOD: "食物", Stockpile.Kind.WATER: "水", Stockpile.Kind.MATERIALS: "材料"}
 ## The top controls that share the UI style (feature 012, R9), by unique name.
-const STYLED := [&"TimeBarPanel", &"InfoPanel", &"DebugBarPanel", &"BuildMenu", &"AssignMenu", &"ContextMenu"]
+const STYLED := [&"TimeBarPanel", &"InfoPanel", &"DebugBarPanel", &"BuildMenu", &"ToolBar"]
 
 var clock: DayClock
 var construction: Construction  # for the facility section and build job names (feature 004)
@@ -57,21 +52,25 @@ func _ready() -> void:
 	%InvincibleButton.pressed.connect(invincible_toggle_requested.emit)
 	%AddMaterialsButton.pressed.connect(add_materials_requested.emit)
 	%TriggerEventButton.pressed.connect(trigger_event_requested.emit)
-	for level in range(Assignment.MIN_PRIORITY, Assignment.MAX_PRIORITY + 1):
-		%FacilityPriority.add_item(str(level), level)
-	%FacilityPriority.item_selected.connect(_on_facility_priority_selected)
-	%FacilityCancel.pressed.connect(func(): facility_cancel_requested.emit(_shown_facility))
-	%FacilityDemolish.pressed.connect(func(): facility_demolish_requested.emit(_shown_facility))
 	%FacilityPause.pressed.connect(_on_pause_production_pressed)
 	%InfoStatus.add_theme_color_override("font_color", Palette.WARNING)
+	_put_build_menu_in_the_toolbar()
 	var ui_theme := UiTheme.build()
 	for unique_name in STYLED:
 		get_node("%" + unique_name).theme = ui_theme
 	%InfoBodyBars.label = %InfoBody
 	%InfoMindBars.label = %InfoMind
-	%FacilityRepair.text = "修理（材料 %d）" % Production.REPAIR_COST
-	%FacilityRepair.pressed.connect(func(): facility_repair_requested.emit(_shown_facility))
-	%FacilityCancelRepair.pressed.connect(func(): facility_repair_cancel_requested.emit(_shown_facility))
+
+
+## Feature 013, R8: 建造 is the toolbar's first slot. It stays owned by this
+## scene, so %BuildMenu still finds it.
+func _put_build_menu_in_the_toolbar() -> void:
+	var menu: Control = %BuildMenu
+	var row: HBoxContainer = %ToolBar.row()
+	menu.reparent(row, false)
+	if menu.owner != self:
+		menu.owner = self
+	row.move_child(menu, 0)
 
 
 func _process(_delta: float) -> void:
@@ -137,8 +136,9 @@ func hide_info() -> void:
 	%InfoPanel.visible = false
 
 
-## Info panel for a blueprint or facility (feature 004, R4, R8): a blueprint
-## shows its progress, a priority picker and 取消藍圖; a facility shows 拆除.
+## Info panel for a blueprint or facility (feature 004, R4, R8): its state
+## and, where it has one, its priority as text. Cancelling, demolishing,
+## repairing and changing priority are the toolbar's (feature 013, R5).
 func show_facility(facility_id: int) -> void:
 	var facility := construction.find(facility_id) if construction else null
 	if facility == null:
@@ -167,7 +167,7 @@ func _update_facility() -> void:
 	elif facility.broken and facility.repair_ordered:
 		%FacilityState.text = _repair_text(facility)
 	elif facility.broken:
-		%FacilityRepair.disabled = production == null or not production.can_repair(facility.id)  # the stock changes
+		pass  # nothing on it changes until a repair is ordered
 	elif not facility.built:
 		%FacilityState.text = _progress_text(facility)
 	elif _produces(facility):
@@ -175,6 +175,7 @@ func _update_facility() -> void:
 		%FacilityPause.text = _pause_text(facility)
 	elif _is_used(facility):
 		%FacilityState.text = _use_text(facility)
+	_show_priority(facility)  # the toolbar can change it at any time (013 R5)
 
 
 func _lay_out_facility(facility: Facility) -> void:
@@ -183,7 +184,7 @@ func _lay_out_facility(facility: Facility) -> void:
 	_shown_ordered = facility.repair_ordered
 	%InfoTitle.text = "設施" if facility.built else "藍圖"
 	var broken := facility.built and facility.broken
-	var repairing := broken and facility.repair_ordered  # 011 R5: progress, priority, 取消修理
+	var repairing := broken and facility.repair_ordered  # 011 R5: progress and priority
 	var producing := _produces(facility) and not broken  # 009 R8: no pause or priority while broken
 	if not facility.built:
 		%FacilityState.text = _progress_text(facility)
@@ -198,21 +199,22 @@ func _lay_out_facility(facility: Facility) -> void:
 	else:
 		%FacilityState.text = "已完工"
 	%PriorityRow.visible = not facility.built or producing or repairing
-	%FacilityCancel.visible = not facility.built
-	%FacilityDemolish.visible = facility.built
 	%FacilityPause.visible = producing
-	%FacilityRepair.visible = broken and not repairing
-	%FacilityCancelRepair.visible = repairing
-	if broken and not repairing:
-		%FacilityRepair.disabled = production == null or not production.can_repair(facility.id)
-	if repairing:
-		%FacilityPriority.select(%FacilityPriority.get_item_index(facility.repair_priority))
-	elif producing:
-		%FacilityPriority.select(%FacilityPriority.get_item_index(facility.production_priority))
+	if producing:
 		%FacilityPause.text = _pause_text(facility)
-	elif not facility.built:
-		%FacilityPriority.select(%FacilityPriority.get_item_index(facility.priority))
+	_show_priority(facility)
 	%InfoPanel.reset_size()
+
+
+## Feature 013, R5: 「優先度 N」 as read-only text, the repair's, the
+## production's or the build's priority as the facility's state says.
+func _show_priority(facility: Facility) -> void:
+	var level := facility.priority
+	if facility.built and facility.broken and facility.repair_ordered:
+		level = facility.repair_priority
+	elif facility.built:
+		level = facility.production_priority
+	%PriorityLabel.text = "優先度 %d" % level
 
 
 ## A finished facility that makes something (feature 005, R6).
@@ -265,10 +267,6 @@ func _repair_text(facility: Facility) -> String:
 
 func _progress_text(facility: Facility) -> String:
 	return "建造中 %d%%" % floori(construction.progress_of(facility.id) * 100.0)
-
-
-func _on_facility_priority_selected(index: int) -> void:
-	facility_priority_requested.emit(_shown_facility, %FacilityPriority.get_item_id(index))
 
 
 ## The task rows as plain text, one line each (for tests and debugging).
