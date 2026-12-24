@@ -1,7 +1,8 @@
 extends PanelContainer
 
 ## The toolbar at the bottom centre (feature 013, R1): 拆除, 取消藍圖, 修理,
-## 取消修理 and 優先度 with its 1-5 picker. At most one tool is chosen;
+## 取消修理 and 優先度 with its 1-5 picker. The HUD puts 建造 in front of
+## them (R8). At most one tool is chosen;
 ## pressing it again lets go of it. What a tool does is FacilityTool's.
 
 ## The tool now chosen, or FacilityTool.NONE when none is.
@@ -20,11 +21,12 @@ const LABELS := {
 var _group := ButtonGroup.new()
 var _buttons := {}  # Tool -> Button
 var _picker := OptionButton.new()
+var _row := HBoxContainer.new()
 
 
 func _ready() -> void:
 	_group.allow_unpress = true
-	var row := HBoxContainer.new()
+	var row := _row
 	row.add_theme_constant_override("separation", 8)
 	add_child(row)
 	for tool in LABELS:
@@ -73,3 +75,8 @@ func button_of(tool: Tool) -> Button:
 
 func picker() -> OptionButton:
 	return _picker
+
+
+## The row the buttons sit in, left to right.
+func row() -> HBoxContainer:
+	return _row

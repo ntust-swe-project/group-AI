@@ -54,11 +54,23 @@ func _ready() -> void:
 	%TriggerEventButton.pressed.connect(trigger_event_requested.emit)
 	%FacilityPause.pressed.connect(_on_pause_production_pressed)
 	%InfoStatus.add_theme_color_override("font_color", Palette.WARNING)
+	_put_build_menu_in_the_toolbar()
 	var ui_theme := UiTheme.build()
 	for unique_name in STYLED:
 		get_node("%" + unique_name).theme = ui_theme
 	%InfoBodyBars.label = %InfoBody
 	%InfoMindBars.label = %InfoMind
+
+
+## Feature 013, R8: 建造 is the toolbar's first slot. It stays owned by this
+## scene, so %BuildMenu still finds it.
+func _put_build_menu_in_the_toolbar() -> void:
+	var menu: Control = %BuildMenu
+	var row: HBoxContainer = %ToolBar.row()
+	menu.reparent(row, false)
+	if menu.owner != self:
+		menu.owner = self
+	row.move_child(menu, 0)
 
 
 func _process(_delta: float) -> void:

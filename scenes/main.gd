@@ -56,6 +56,7 @@ func _ready() -> void:
 	hud.add_colonist_requested.connect(_on_add_colonist_requested)
 	hud.cancel_task_requested.connect(_on_cancel_task_requested)
 	build_menu.kind_chosen.connect(_start_placing)
+	build_menu.opened.connect(_leave_tool)  # 建造 leaves a tool (feature 013, R1)
 	station_map.construction = construction
 	hud.construction = construction
 	hud.stockpile = stockpile
