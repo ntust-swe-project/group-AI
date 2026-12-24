@@ -12,8 +12,8 @@ const NEEDS: Array[StringName] = [&"hunger", &"thirst"]
 ## Where they stand in the default hall: left and middle of its centre row (Q5).
 ## The tests check they are floor.
 const HALL_CELLS := {
-	&"hunger": Vector2i(14, 15),
-	&"thirst": Vector2i(28, 15),
+	&"hunger": Vector2i(9, 10),  # feature 015, R4: the 36 x 20 hall
+	&"thirst": Vector2i(18, 10),
 }
 
 var _cells: Dictionary
