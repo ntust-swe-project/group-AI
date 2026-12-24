@@ -16,6 +16,10 @@ const DEFAULT_SPEED := 1.0
 const MAX_VOLUME := 100
 const DEFAULT_VOLUME := 80  # Q1
 
+## Where the game reads and writes them. The test run points it at a file of
+## its own (test/hooks/pre_run.gd), so a player's settings never reach a test.
+static var file_path := DEFAULT_PATH
+
 ## Borderless full screen when true, a window when false (R5, I1).
 var fullscreen := false
 ## Index into RESOLUTIONS (R6).
@@ -47,12 +51,12 @@ static func speeds() -> Array[float]:
 	return all
 
 
-## Settings read from `path`. A missing or broken file, or a missing or
-## wrongly typed value, gives the default (R9).
-static func load_from(path: String = DEFAULT_PATH) -> GameSettings:
+## Settings read from `path` (file_path when empty). A missing or broken
+## file, or a missing or wrongly typed value, gives the default (R9).
+static func load_from(path: String = "") -> GameSettings:
 	var settings := GameSettings.new()
 	var file := ConfigFile.new()
-	if file.load(path) != OK:
+	if file.load(path if path else file_path) != OK:
 		return settings
 	settings.fullscreen = _read(file, "fullscreen", settings.fullscreen, TYPE_BOOL)
 	settings.resolution = _read(file, "resolution", settings.resolution, TYPE_INT)
@@ -61,14 +65,14 @@ static func load_from(path: String = DEFAULT_PATH) -> GameSettings:
 	return settings
 
 
-## Writes the settings to `path`; returns OK or the error.
-func save_to(path: String = DEFAULT_PATH) -> Error:
+## Writes the settings to `path` (file_path when empty); returns OK or the error.
+func save_to(path: String = "") -> Error:
 	var file := ConfigFile.new()
 	file.set_value(SECTION, "fullscreen", fullscreen)
 	file.set_value(SECTION, "resolution", resolution)
 	file.set_value(SECTION, "start_speed", start_speed)
 	file.set_value(SECTION, "volume", volume)
-	return file.save(path)
+	return file.save(path if path else file_path)
 
 
 static func _read(file: ConfigFile, key: String, fallback: Variant, type: int) -> Variant:

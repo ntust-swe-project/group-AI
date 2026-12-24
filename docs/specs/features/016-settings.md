@@ -65,7 +65,7 @@ vision-refs: ["4.4"]
 - **邏輯** `logic/game_settings.gd`（`GameSettings`，`RefCounted`）：`fullscreen: bool`、`resolution: int`（`RESOLUTIONS` 的索引）、`start_speed: float`、`volume: int`，setter 負責拉回範圍；`load_from(path)`、`save_to(path)` 用 `ConfigFile`，`DEFAULT_PATH := "user://settings.cfg"`。
 - **套用** `scenes/settings_apply.gd`（場景層、不掛節點的 static 函式）：`DisplayServer.window_set_mode`、`window_set_size` 後置中；`AudioServer.set_bus_volume_linear(0, v / 100)`，0 時 `set_bus_mute`。headless 測試裡視窗呼叫不生效，只驗音量和設定值；視窗手動驗（A4）。
 - **面板** `scenes/settings_panel.tscn`：全螢幕 Control 擋滑鼠、半透明遮罩、置中 PanelContainer、`UiTheme`；顯示模式和解析度用 `OptionButton`，速度用 `OptionButton`（0.5×–4×），音量用 `HSlider` 加數字。放在 `main.tscn` 的 Overlay、開始畫面之後。
-- **main**：`_ready` 讀設定並套用；`start_game` 設 `clock.speed = settings.start_speed`；接兩個畫面的 `quit_requested` 到 `get_tree().quit()`。「再玩一次」重載場景時照樣讀設定。
+- **main**：`_ready` 讀設定並套用（視窗只在開遊戲時套一次，「再玩一次」不再移動視窗；音量每次都套）；`start_game` 設 `clock.speed = settings.start_speed`；接兩個畫面的 `quit_requested` 到 `get_tree().quit()`。「再玩一次」重載場景時照樣讀設定。
 - 考慮過但沒採用：存進 `project.godot` 的 override（共用欄位）；設定做成 autoload（目前只有 main 用）。
 
 ### 要動的檔案
@@ -77,6 +77,7 @@ vision-refs: ["4.4"]
 | `scenes/start_panel.gd`、`.tscn`、`scenes/summary_panel.gd`、`.tscn` | 修改 | R1–R3 |
 | `scenes/main.gd`、`main.tscn` | 修改 | 讀設定、開局速度、退出 |
 | `test/test_game_settings.gd`、`test/test_settings_panel.gd`、`test_logic_is_pure.gd` | 新增／修改 | A1–A3 |
+| `test/hooks/pre_run.gd`、`.gutconfig.json` | 新增／修改 | 測試改讀自己的設定檔（`GameSettings.file_path`），玩家的設定不影響測試 |
 
 動到 `project.godot` 共用欄位嗎：否
 
@@ -93,9 +94,9 @@ vision-refs: ["4.4"]
 
 ### Tasks
 
-- [ ] **T1** — `GameSettings` 與存讀檔；純度測試 ／ 驗收：A1
-- [ ] **T2** — 設定面板、套用；開始畫面三個鈕 ／ 驗收：A2
-- [ ] **T3** — main 讀設定、開局速度、音量、兩個「退出」 ／ 驗收：A3
+- [x] **T1** — `GameSettings` 與存讀檔；純度測試 ／ 驗收：A1
+- [x] **T2** — 設定面板、套用；開始畫面三個鈕 ／ 驗收：A2
+- [x] **T3** — main 讀設定、開局速度、音量、兩個「退出」 ／ 驗收：A3
 
 ## Gate A — 實作前核准
 
@@ -125,3 +126,4 @@ PR：#__　Owner 自審日期：____　退回次數：__
 | 日期 | 改了什麼 | 為什麼 |
 | --- | --- | --- |
 | 2026-12-24 | 初版 | 組員 A 要求開始畫面加設定與退出 |
+| 2026-12-24 | Plan 補上 GUT 的 pre-run hook 與 `.gutconfig.json`；視窗設定只在開遊戲時套一次 | 實作時發現主場景會讀 `user://settings.cfg`，玩家改過設定後測試會跟著變；「再玩一次」重載場景時不該把玩家移過的視窗移回中間 |
