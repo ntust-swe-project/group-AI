@@ -75,7 +75,7 @@ func _ready() -> void:
 	hud.facility_pause_requested.connect(production.set_paused)
 	tool_bar.tool_changed.connect(_on_tool_changed)
 	hud.refresh()
-	station_map.position = ((get_viewport_rect().size - station_map.pixel_size()) / 2.0).round()
+	station_map.position = ((get_viewport_rect().size - station_map.screen_size()) / 2.0).round()
 	for colonist in colony.colonists:
 		_show_colonist(colonist)
 

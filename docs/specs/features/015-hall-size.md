@@ -58,7 +58,7 @@ vision-refs: ["4.1"]
 
 - `StationGrid.DEFAULT_HALL_SIZE` 改為 `Vector2i(36, 20)`；`SupplyPoints.HALL_CELLS` 改為 (9, 10)、(18, 10)。
 - `station_map.gd` 加 `const MAP_SCALE := 46.0 / CELL_SIZE`；`main.gd` 在 `_ready` 設 `station_map.scale = Vector2.ONE * MAP_SCALE`，置中改用 `pixel_size() * MAP_SCALE`。滑鼠換算都已用 `to_local`，不用改。
-- 格線用 `draw_line(..., -1.0)`，在任何縮放下都是 1 px（001 T9），不變。地圖上的字（優先度數字、標記）在放大後要確認不糊：手動 A4，若糊就改成把字型大小乘上倍率、畫的時候再縮回。
+- 格線用 `draw_line(..., -1.0)`，在任何縮放下都是 1 px（001 T9），不變。地圖上的字（優先度數字、標記、殖民者名字）放大後在 1920×1080 離屏截圖裡清楚不糊（Godot 會照縮放重新點陣化字型），不用另外處理；手動 A4 再看一次。
 - 寫死舊大廳座標的測試（`test_production_simulation.gd` 的 `LIVING`、`test_facility_use.gd` 的兩格、`test_main_scene.gd` 的 (28, 15)）改到新大廳中的空地。試跑過：只改尺寸時 771 個測試有 3 個失敗，都是這種座標。
 - 001 的 changelog 加一列，指向本 feature。
 - 考慮過但沒採用：改 `CELL_SIZE`（見 I1）；加鏡頭縮放（不在範圍）。
@@ -84,8 +84,8 @@ vision-refs: ["4.1"]
 
 ### Tasks
 
-- [ ] **T1** — 大廳 36×20、補給點、舊座標測試；`test_hall_size.gd` 的 A1 ／ 驗收：A1
-- [ ] **T2** — 地圖放大與置中；`test_hall_size.gd` 的 A2、A3 ／ 驗收：A2、A3
+- [x] **T1** — 大廳 36×20、補給點、舊座標測試；`test_hall_size.gd` 的 A1 ／ 驗收：A1
+- [x] **T2** — 地圖放大與置中；`test_hall_size.gd` 的 A2、A3 ／ 驗收：A2、A3
 
 ## Gate A — 實作前核准
 

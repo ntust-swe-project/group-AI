@@ -3,8 +3,11 @@ extends Node2D
 ## Draws the station: space around it, floor and wall cells, the facilities
 ## and supply points as images (feature 012, R2-R4), and the task marks.
 
-## Pixels per grid cell on screen. Placeholder until it is seen on screen (Q4).
+## Pixels per grid cell in the map's own coordinates (Q4).
 const CELL_SIZE := 32.0
+## Feature 015, R2: the whole map is drawn scaled, so a cell is 46 px on
+## screen; the colonists and the marks, children of the map, scale with it.
+const MAP_SCALE := 46.0 / CELL_SIZE
 
 const FLOOR_COLOR := Palette.FLOOR
 const FLOOR_SEAM_COLOR := Palette.FLOOR_SEAM
@@ -80,6 +83,7 @@ var _impacts := []  # {rect: Rect2i in cells, blocked, left: real seconds}
 
 
 func _ready() -> void:
+	scale = Vector2.ONE * MAP_SCALE
 	# The images are drawn at half their size or less; mipmaps keep them smooth.
 	texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 	_markers.draw.connect(_draw_markers)
@@ -232,6 +236,11 @@ func supply_labels() -> Dictionary:
 
 func pixel_size() -> Vector2:
 	return Vector2(grid.size) * CELL_SIZE if grid else Vector2.ZERO
+
+
+## The map's size on screen, scale included (feature 015, R3).
+func screen_size() -> Vector2:
+	return pixel_size() * scale
 
 
 ## Pixel position of a (possibly fractional) cell's centre, in map coordinates.
