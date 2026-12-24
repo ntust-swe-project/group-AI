@@ -11,6 +11,7 @@ const BACKDROP_ALPHA := 0.5
 const MODES := ["視窗", "全螢幕"]  # index 1 is full screen
 
 var settings: GameSettings
+var _fits: Array[int] = []  # the window sizes that fit the screen (I2)
 
 
 func _ready() -> void:
@@ -32,8 +33,10 @@ func _ready() -> void:
 
 
 ## Shows `with`'s values and opens the panel; changes are made to `with`.
-func open(with: GameSettings) -> void:
+## `fits` are the window sizes on offer, those that fit the screen (I2).
+func open(with: GameSettings, fits: Array[int] = SettingsApply.fitting()) -> void:
 	settings = with
+	_fits = fits
 	_show_values()
 	show()
 
@@ -45,7 +48,9 @@ func close() -> void:
 
 func _show_values() -> void:
 	%ModeOption.select(1 if settings.fullscreen else 0)
-	%ResolutionOption.select(settings.resolution)
+	for index in %ResolutionOption.item_count:
+		%ResolutionOption.set_item_disabled(index, index not in _fits)
+	%ResolutionOption.select(settings.resolution_for(_fits))
 	%ResolutionOption.disabled = settings.fullscreen  # R6
 	%SpeedOption.select(GameSettings.speeds().find(settings.start_speed))
 	%VolumeSlider.set_value_no_signal(settings.volume)

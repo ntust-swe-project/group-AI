@@ -4,6 +4,11 @@ class_name SettingsApply
 ## GameSettings' (pure logic).
 
 const MASTER_BUS := 0
+const SETTLE_FRAMES := 3  # frames to wait after leaving full screen
+## A Windows title bar and borders as measured (1936 x 1119 around 1920 x 1080);
+## used when there are none to measure, in full screen.
+const FRAME_GUESS := Vector2i(16, 39)
+const _HEADLESS_SCREEN := Vector2i(1 << 20, 1 << 20)  # every size fits
 
 
 ## Applies everything.
@@ -12,19 +17,51 @@ static func apply(settings: GameSettings) -> void:
 	apply_volume(settings)
 
 
-## Borderless full screen, or a window of the picked size centred on its
-## screen (R5, R6, I1). A headless run has no window, so nothing changes there.
+## The window sizes that fit the current screen (I2), as GameSettings.fitting().
+static func fitting() -> Array[int]:
+	return GameSettings.fitting(_usable().size, _frame())
+
+
+## Borderless full screen, or a window of the picked size, or the largest that
+## fits (I2), centred on its screen, title bar included (R5, R6, I1). A
+## headless run has no window, so nothing changes there.
 static func apply_window(settings: GameSettings) -> void:
 	if DisplayServer.get_name() == "headless":
 		return
 	if settings.fullscreen:
+		_was_fullscreen = true
 		DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_FULLSCREEN)
 		return
-	DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_WINDOWED)
-	var size := settings.window_size()
+	if _was_fullscreen or DisplayServer.window_get_mode() != DisplayServer.WINDOW_MODE_WINDOWED:
+		_was_fullscreen = false
+		DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_WINDOWED)
+		# Some window managers put the old window back a little after full
+		# screen, over a size set at once (016 S3): set it after that.
+		var tree := Engine.get_main_loop() as SceneTree
+		for frame in SETTLE_FRAMES:
+			await tree.process_frame
+	var size := GameSettings.RESOLUTIONS[settings.resolution_for(fitting())]
 	DisplayServer.window_set_size(size)
-	var screen := DisplayServer.screen_get_usable_rect(DisplayServer.window_get_current_screen())
-	DisplayServer.window_set_position(screen.position + (screen.size - size) / 2)
+	var frame := _frame()
+	var screen := _usable()
+	var outer := screen.position + ((screen.size - size - frame) / 2).maxi(0)
+	var inset := DisplayServer.window_get_position() - DisplayServer.window_get_position_with_decorations()
+	DisplayServer.window_set_position(outer + inset)
+
+
+## The current screen's room for windows, task bar left out.
+static func _usable() -> Rect2i:
+	if DisplayServer.get_name() == "headless":
+		return Rect2i(Vector2i.ZERO, _HEADLESS_SCREEN)
+	return DisplayServer.screen_get_usable_rect(DisplayServer.window_get_current_screen())
+
+
+## Title bar and borders around the window.
+static func _frame() -> Vector2i:
+	if DisplayServer.get_name() == "headless":
+		return Vector2i.ZERO
+	var measured := DisplayServer.window_get_size_with_decorations() - DisplayServer.window_get_size()
+	return measured if measured != Vector2i.ZERO else FRAME_GUESS
 
 
 ## The master bus at volume / 100, muted at 0 (R8).
@@ -34,6 +71,7 @@ static func apply_volume(settings: GameSettings) -> void:
 
 
 static var _applied := false
+static var _was_fullscreen := false  # window_get_mode() has been seen to say windowed in full screen
 
 
 ## Applies everything the first time the game loads (R9). 再玩一次 reloads the
