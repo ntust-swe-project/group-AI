@@ -17,6 +17,12 @@ const PLANET_SHADOW := Color("#34466b")
 const PLANET_RING := Color("#8d9fc4")
 const NEBULA_VIOLET := Color("#7a52b3")
 const NEBULA_TEAL := Color("#2f8f9d")
+## Feature 020, R3, R4: the small meteors (head and trail, dimmer than the
+## big ones) and the shuttle (hull, cockpit window, engine glow).
+const METEOR_SMALL := Color("#a8b0bf")
+const SHUTTLE_HULL := Color("#b4c0d4")
+const SHUTTLE_WINDOW := Color("#3d6fa8")
+const SHUTTLE_ENGINE := Color("#ffc66b")
 ## Station floor cells.
 const FLOOR := Color("#dde5ee")
 ## The darker seam round each floor tile, under the grid line.
