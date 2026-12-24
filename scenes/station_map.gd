@@ -35,6 +35,9 @@ const GHOST_BAD_COLOR := Palette.MAP_WARNING
 ## How a facility's image is tinted, by state; fill_color_of() reports it.
 ## A blueprint is the image made see-through (facility_alpha()).
 const FACILITY_COLOR := Palette.IMAGE_AS_IS
+## The toolbar's box (feature 013, R2, R4): blue, red when a repair cannot be paid for.
+const TOOL_BOX_COLOR := Palette.MARK
+const TOOL_BOX_WARNING_COLOR := Palette.MAP_WARNING
 ## A broken facility (feature 009, R8): its image tinted red, in a red frame.
 const BROKEN_COLOR := Palette.BROKEN_TINT
 const BROKEN_EDGE_COLOR := Palette.MAP_WARNING
@@ -61,6 +64,7 @@ var construction: Construction  # blueprints and facilities to draw (feature 004
 
 var _highlighted: TaskQueue  # the selected colonist's tasks, or null
 var _ghost := {}  # {kind, cell, valid} while placing (feature 004, R2), else empty
+var _tool_box := {}  # {rect: Rect2i in cells, warning} while dragging a tool (feature 013), else empty
 var _drawn := []  # drawn_facilities() as of the last redraw
 var _drawn_broken := []  # ids of the broken facilities as of the last redraw (009 R8)
 var _drawn_fills := {}  # facility id -> the fill it was last drawn with
@@ -125,6 +129,23 @@ func set_ghost(kind: FacilityCatalog.Kind, cell: Vector2i, valid: bool) -> void:
 func clear_ghost() -> void:
 	_ghost = {}
 	_markers.queue_redraw()
+
+
+## While dragging a tool: a dashed box over the cells it covers, red when
+## `warning` (feature 013, R2, R4).
+func set_tool_box(rect: Rect2i, warning: bool) -> void:
+	_tool_box = {"rect": rect, "warning": warning}
+	_markers.queue_redraw()
+
+
+func clear_tool_box() -> void:
+	_tool_box = {}
+	_markers.queue_redraw()
+
+
+## {rect, warning}, or empty when no box is shown.
+func tool_box() -> Dictionary:
+	return _tool_box.duplicate()
 
 
 ## What is drawn for each blueprint and facility, in placing order: [{id, built}].
@@ -337,6 +358,7 @@ func _draw_markers() -> void:
 	_draw_facilities()
 	_draw_impacts()
 	_draw_ghost()
+	_draw_tool_box()
 	for mark in marked_cells():
 		var rect := _cell_rect(mark.cell).grow(-2.0)
 		if mark.current:
@@ -365,6 +387,13 @@ func _draw_ghost() -> void:
 		return
 	var rect := Rect2(Vector2(_ghost.cell) * CELL_SIZE, Vector2(FacilityCatalog.size_of(_ghost.kind)) * CELL_SIZE)
 	_draw_dashed_rect(rect.grow(-1.0), GHOST_OK_COLOR if _ghost.valid else GHOST_BAD_COLOR)
+
+
+func _draw_tool_box() -> void:
+	if _tool_box.is_empty():
+		return
+	var rect := Rect2(Vector2(_tool_box.rect.position) * CELL_SIZE, Vector2(_tool_box.rect.size) * CELL_SIZE)
+	_draw_dashed_rect(rect.grow(-1.0), TOOL_BOX_WARNING_COLOR if _tool_box.warning else TOOL_BOX_COLOR)
 
 
 func _draw_dashed_rect(rect: Rect2, color: Color) -> void:

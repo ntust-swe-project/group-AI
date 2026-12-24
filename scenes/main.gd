@@ -18,6 +18,7 @@ var facility_use := FacilityUse.new(construction, grid, board)  # hygiene stalls
 var care := ColonistCare.new(board, points, colony, stockpile, facility_use)
 var production := Production.new(construction, board, grid, stockpile, colony)
 var station := Station.new()  # integrity (feature 007, R2)
+var tools := FacilityTool.new(construction, production, stockpile)  # the bottom toolbar (feature 013)
 var crisis := Crisis.new(station, construction, grid, _random_rng())  # meteor waves (R3-R6)
 ## One event a day from day 2 (feature 008, R2), resource or negative (009 R1).
 var events := EventDirector.new(
@@ -31,6 +32,9 @@ var _views := {}  # colonist id -> colonist view node
 var _selected_id := -1  # the colonist in the info panel, or -1
 var _rng := RandomNumberGenerator.new()
 var _placing := -1  # the FacilityCatalog.Kind being placed, or -1 (feature 004, R2)
+var _tool := FacilityTool.NONE  # the toolbar tool chosen (feature 013, R1)
+var _drag_from := Vector2i.ZERO  # where the left button went down with a tool (R2)
+var _dragging := false
 var _started := false  # 開始遊戲 pressed (feature 007, R1)
 var _fallen: Array[Dictionary] = []  # snapshots of the dead, for the summary (SC5)
 var _event: Event  # the event on screen until a choice is made (feature 008)
@@ -40,6 +44,7 @@ var _event: Event  # the event on screen until a choice is made (feature 008)
 @onready var assign_menu: Control = $Hud/%AssignMenu
 @onready var context_menu: Control = $Hud/%ContextMenu
 @onready var build_menu: Control = $Hud/%BuildMenu
+@onready var tool_bar: Control = $Hud/%ToolBar
 @onready var start_panel: Control = $Overlay/StartPanel
 @onready var summary_panel: Control = $Overlay/SummaryPanel
 @onready var event_panel: Control = $Overlay/EventPanel
@@ -79,6 +84,7 @@ func _ready() -> void:
 	hud.facility_demolish_requested.connect(_on_facility_demolish_requested)
 	hud.facility_repair_requested.connect(_on_facility_repair_requested)
 	hud.facility_repair_cancel_requested.connect(_on_facility_repair_cancel_requested)
+	tool_bar.tool_changed.connect(_on_tool_changed)
 	hud.refresh()
 	station_map.position = ((get_viewport_rect().size - station_map.pixel_size()) / 2.0).round()
 	for colonist in colony.colonists:
@@ -127,6 +133,7 @@ func _show_event(event: Event) -> void:
 	_event = event
 	_close_menus()
 	_stop_placing()
+	_leave_tool()
 	event_panel.show_event(event)
 
 
@@ -172,6 +179,7 @@ func _check_ending() -> void:
 		return
 	_close_menus()
 	_stop_placing()
+	_leave_tool()
 	hud.refresh()
 	summary_panel.show_summary(summary)
 
@@ -203,6 +211,9 @@ func _on_add_colonist_requested() -> void:
 
 func _unhandled_input(event: InputEvent) -> void:
 	if _placing != -1 and _handle_placing_input(event):
+		get_viewport().set_input_as_handled()
+		return
+	if _tool != FacilityTool.NONE and _handle_tool_input(event):
 		get_viewport().set_input_as_handled()
 		return
 	var click := event as InputEventMouseButton
@@ -381,6 +392,7 @@ func placing_kind() -> int:
 
 func _start_placing(kind: FacilityCatalog.Kind) -> void:
 	_close_menus()
+	_leave_tool()  # placing and a tool never go together (feature 013, R1)
 	_select(-1)  # the info panel closes, so nobody stays selected (012 R7)
 	hud.hide_info()
 	station_map.highlight(null)
@@ -422,6 +434,80 @@ func _handle_placing_input(event: InputEvent) -> bool:
 func _update_ghost(cell: Vector2i) -> void:
 	var kind := _placing as FacilityCatalog.Kind
 	station_map.set_ghost(kind, cell, construction.can_place(kind, cell))
+
+
+# --- feature 013: the bottom toolbar ---
+
+## The tool chosen now, or FacilityTool.NONE.
+func current_tool() -> int:
+	return _tool
+
+
+## R1: choosing a tool folds the build menu, stops placing and closes the info
+## panel; letting go of it (pressing it again) leaves the tool.
+func _on_tool_changed(tool: int) -> void:
+	if tool == FacilityTool.NONE:
+		_leave_tool()
+		return
+	_close_menus()
+	_stop_placing()
+	_select(-1)
+	hud.hide_info()
+	station_map.highlight(null)
+	_tool = tool
+	_dragging = false
+	station_map.clear_tool_box()
+
+
+func _leave_tool() -> void:
+	_tool = FacilityTool.NONE
+	_dragging = false
+	tool_bar.clear()
+	station_map.clear_tool_box()
+
+
+## R2: left button down starts a box, moving stretches it, letting go applies
+## the tool to it and keeps the tool; right click or Esc leaves the tool.
+## While a tool is chosen a left click selects nothing. Returns true when the
+## event was used.
+func _handle_tool_input(event: InputEvent) -> bool:
+	var key := event as InputEventKey
+	if key:
+		if key.pressed and not key.echo and key.keycode == KEY_ESCAPE:
+			_leave_tool()
+			return true
+		return false
+	if event is InputEventMouseMotion:
+		if _dragging:
+			_update_tool_box(_cell_at(station_map.to_local(event.position)))
+		return false
+	var click := event as InputEventMouseButton
+	if click == null:
+		return false
+	if click.button_index == MOUSE_BUTTON_RIGHT and click.pressed:
+		_leave_tool()
+		return true
+	if click.button_index != MOUSE_BUTTON_LEFT:
+		return false
+	var cell := _cell_at(station_map.to_local(click.position))
+	if click.pressed:
+		_dragging = true
+		_drag_from = cell
+		_update_tool_box(cell)
+		return true
+	if not _dragging:
+		return false
+	_dragging = false
+	station_map.clear_tool_box()
+	tools.apply(_tool as FacilityTool.Tool, FacilityTool.box(_drag_from, cell), tool_bar.priority())
+	hud.refresh()
+	return true
+
+
+## R4: the box turns red when a repair over it cannot be paid for in full.
+func _update_tool_box(cell: Vector2i) -> void:
+	var rect := FacilityTool.box(_drag_from, cell)
+	station_map.set_tool_box(rect, not tools.can_apply(_tool as FacilityTool.Tool, rect))
 
 
 ## Debug (feature 007, R14): meteors stop costing integrity, or start again.
