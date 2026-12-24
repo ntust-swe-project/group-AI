@@ -146,11 +146,9 @@ func test_the_panel_shows_a_production_facility():
 	assert_eq(hud.get_node("%InfoTitle").text, "設施")
 	assert_eq(hud.get_node("%FacilityState").text, "生產 食物 · 進度 0%")
 	assert_true(hud.get_node("%PriorityRow").visible)
-	assert_eq(hud.get_node("%FacilityPriority").get_selected_id(), farm.production_priority)
+	assert_eq(hud.get_node("%PriorityLabel").text, "優先度 %d" % farm.production_priority)
 	assert_true(hud.get_node("%FacilityPause").visible)
 	assert_eq(hud.get_node("%FacilityPause").text, "暫停生產")
-	assert_true(hud.get_node("%FacilityDemolish").visible)
-	assert_false(hud.get_node("%FacilityCancel").visible)
 
 
 func test_the_panel_follows_production_progress():
@@ -160,12 +158,13 @@ func test_the_panel_follows_production_progress():
 	assert_eq(hud.get_node("%FacilityState").text, "生產 食物 · 進度 50%")
 
 
-func test_the_priority_picker_sets_the_production_priority():
+func test_the_priority_tool_sets_the_production_priority():
+	# Feature 013: the toolbar changes it; the panel shows it.
 	var farm := _open_farm()
-	var picker: OptionButton = hud.get_node("%FacilityPriority")
-	picker.select(picker.get_item_index(5))
-	picker.item_selected.emit(picker.get_item_index(5))
+	main.tools.apply(FacilityTool.Tool.PRIORITY, FacilityTool.box(farm.origin, farm.origin), 5)
+	hud._process(0.0)
 	assert_eq(farm.production_priority, 5)
+	assert_eq(hud.get_node("%PriorityLabel").text, "優先度 5")
 
 
 func test_pause_releases_the_producer_and_resume_brings_one_back():
@@ -191,7 +190,8 @@ func test_demolishing_goes_through_production():
 	var farm := _open_farm()
 	main.clock.paused = false
 	main._process(0.1)
-	hud.get_node("%FacilityDemolish").pressed.emit()
+	main.tools.apply(FacilityTool.Tool.DEMOLISH, FacilityTool.box(farm.origin, farm.origin))  # feature 013
+	hud._process(0.0)
 	assert_eq(main.construction.facilities().size(), 0)
 	assert_eq(main.production.producer_of(farm.id), -1)
 	assert_false(hud.get_node("%InfoPanel").visible)
@@ -212,10 +212,11 @@ func test_a_blueprint_has_no_pause_button_and_keeps_the_build_priority():
 	var farm: Facility = main.construction.place(FARM, spot)
 	_click(spot)
 	assert_false(hud.get_node("%FacilityPause").visible)
-	var picker: OptionButton = hud.get_node("%FacilityPriority")
-	picker.select(picker.get_item_index(4))
-	picker.item_selected.emit(picker.get_item_index(4))
+	main.tools.apply(FacilityTool.Tool.PRIORITY, FacilityTool.box(spot, spot), 4)  # feature 013
+	hud._process(0.0)
 	assert_eq(main.construction.priority_of(farm.id), 4)
+	assert_eq(farm.production_priority, Production.DEFAULT_PRIORITY, "not the production's")
+	assert_eq(hud.get_node("%PriorityLabel").text, "優先度 4")
 
 
 # --- the colonist panel ---

@@ -78,12 +78,7 @@ func _ready() -> void:
 	event_panel.choice_picked.connect(_on_event_choice_picked)
 	hud.trigger_event_requested.connect(_on_trigger_event_requested)
 	build_menu.construction = construction
-	hud.facility_priority_requested.connect(_on_facility_priority_requested)
 	hud.facility_pause_requested.connect(production.set_paused)
-	hud.facility_cancel_requested.connect(_on_facility_cancel_requested)
-	hud.facility_demolish_requested.connect(_on_facility_demolish_requested)
-	hud.facility_repair_requested.connect(_on_facility_repair_requested)
-	hud.facility_repair_cancel_requested.connect(_on_facility_repair_cancel_requested)
 	tool_bar.tool_changed.connect(_on_tool_changed)
 	hud.refresh()
 	station_map.position = ((get_viewport_rect().size - station_map.pixel_size()) / 2.0).round()
@@ -346,44 +341,7 @@ func _on_cancel_task_requested(assignment_id: int) -> void:
 
 
 # --- feature 004: placing blueprints ---
-
-func _on_facility_cancel_requested(facility_id: int) -> void:
-	construction.cancel(facility_id)
-	hud.hide_info()
-
-
-func _on_facility_demolish_requested(facility_id: int) -> void:
-	production.demolish(facility_id)  # also lets go of its producer (feature 005, R6)
-	hud.hide_info()
-
-
-## Feature 011, R1 (009 R8): pays for a repair order; the panel and the
-## resource bar show it at once.
-func _on_facility_repair_requested(facility_id: int) -> void:
-	if production.repair(facility_id):
-		hud.show_facility(facility_id)
-		hud.refresh()
-
-
-## Feature 011, R4: calls the repair off and gives the materials back.
-func _on_facility_repair_cancel_requested(facility_id: int) -> void:
-	if production.cancel_repair(facility_id):
-		hud.show_facility(facility_id)
-		hud.refresh()
-
-
-## A facility under repair has a repair priority (feature 011, R2); otherwise
-## a built facility keeps its production priority, a blueprint its build
-## priority (feature 005, R6).
-func _on_facility_priority_requested(facility_id: int, priority: int) -> void:
-	var facility := construction.find(facility_id)
-	if facility and facility.broken and facility.repair_ordered:
-		production.set_repair_priority(facility_id, priority)
-	elif facility and facility.built:
-		production.set_priority(facility_id, priority)
-	else:
-		construction.set_priority(facility_id, priority)
-
+# Cancelling, demolishing, repairing and priorities are the toolbar's (feature 013).
 
 ## The kind being placed, or -1 when not placing.
 func placing_kind() -> int:

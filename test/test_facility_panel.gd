@@ -46,8 +46,17 @@ func _finish(facility: Facility) -> void:
 		main.grid.set_blocked(cell, true)
 
 
-func _priority_picker() -> OptionButton:
-	return hud.get_node("%FacilityPriority")
+## Feature 013: cancelling, demolishing, repairing and priorities are the
+## toolbar's; these are its tools on one cell.
+func _apply(tool: FacilityTool.Tool, cell: Vector2i, priority := FacilityTool.DEFAULT_PRIORITY) -> void:
+	main.tools.apply(tool, FacilityTool.box(cell, cell), priority)
+	hud.refresh()
+	hud._process(0.0)
+
+
+func _assert_no_tool_buttons() -> void:
+	for gone in ["FacilityCancel", "FacilityDemolish", "FacilityRepair", "FacilityCancelRepair", "FacilityPriority"]:
+		assert_null(hud.get_node_or_null("%" + gone), gone + " is the toolbar's now (013 R5)")
 
 
 # --- the map ---
@@ -61,34 +70,33 @@ func test_the_map_draws_blueprints_and_facilities():
 
 # --- a blueprint in the panel (R4) ---
 
-func test_clicking_a_blueprint_shows_it_with_priority_and_cancel():
+func test_clicking_a_blueprint_shows_it_with_its_priority():
 	var spot := _free_spot()
 	main.construction.place(STALL, spot)
 	_click(spot)
 	assert_true(hud.get_node("%InfoPanel").visible)
 	assert_eq(hud.get_node("%InfoTitle").text, "藍圖")
 	assert_eq(hud.get_node("%InfoName").text, "衛生艙")
-	assert_eq(_priority_picker().get_selected_id(), 3)
-	assert_true(hud.get_node("%FacilityCancel").visible)
-	assert_false(hud.get_node("%FacilityDemolish").visible)
+	assert_true(hud.get_node("%PriorityRow").visible)
+	assert_eq(hud.get_node("%PriorityLabel").text, "優先度 3")
+	_assert_no_tool_buttons()
 	assert_false(hud.get_node("%InfoTasks").visible, "no colonist task list")
 
 
-func test_changing_the_priority_in_the_panel():
+func test_the_priority_text_follows_the_toolbar():
 	var spot := _free_spot()
 	var stall: Facility = main.construction.place(STALL, spot)
 	_click(spot)
-	var picker := _priority_picker()
-	picker.select(picker.get_item_index(5))
-	picker.item_selected.emit(picker.get_item_index(5))
+	_apply(FacilityTool.Tool.PRIORITY, spot, 5)
 	assert_eq(main.construction.priority_of(stall.id), 5)
+	assert_eq(hud.get_node("%PriorityLabel").text, "優先度 5")
 
 
-func test_cancelling_from_the_panel_removes_the_blueprint():
+func test_cancelling_with_the_toolbar_closes_the_panel():
 	var spot := _free_spot()
 	main.construction.place(STALL, spot)
 	_click(spot)
-	hud.get_node("%FacilityCancel").pressed.emit()
+	_apply(FacilityTool.Tool.CANCEL, spot)
 	assert_eq(main.construction.blueprints().size(), 0)
 	assert_false(hud.get_node("%InfoPanel").visible)
 
@@ -122,23 +130,22 @@ func test_the_map_redraws_when_a_blueprint_is_placed():
 
 # --- a facility in the panel (R8) ---
 
-func test_a_finished_facility_offers_demolish_only():
+func test_a_finished_facility_shows_no_buttons_and_no_priority():
 	var spot := _free_spot()
 	var stall: Facility = main.construction.place(STALL, spot)
 	_finish(stall)
 	_click(spot)
 	assert_eq(hud.get_node("%InfoTitle").text, "設施")
-	assert_true(hud.get_node("%FacilityDemolish").visible)
-	assert_false(hud.get_node("%FacilityCancel").visible)
+	_assert_no_tool_buttons()
 	assert_false(hud.get_node("%PriorityRow").visible)
 
 
-func test_demolishing_from_the_panel_frees_the_cell():
+func test_demolishing_with_the_toolbar_frees_the_cell():
 	var spot := _free_spot()
 	var stall: Facility = main.construction.place(STALL, spot)
 	_finish(stall)
 	_click(spot)
-	hud.get_node("%FacilityDemolish").pressed.emit()
+	_apply(FacilityTool.Tool.DEMOLISH, spot)
 	assert_eq(main.construction.facilities().size(), 0)
 	assert_true(main.grid.is_walkable(spot))
 	assert_false(hud.get_node("%InfoPanel").visible)
@@ -151,7 +158,7 @@ func test_the_panel_switches_when_the_blueprint_is_finished():
 	_finish(stall)
 	hud._process(0.0)
 	assert_eq(hud.get_node("%InfoTitle").text, "設施")
-	assert_true(hud.get_node("%FacilityDemolish").visible)
+	assert_false(hud.get_node("%PriorityRow").visible, "a stall has no priority once built")
 
 
 func test_clicking_a_colonist_after_a_facility_shows_the_colonist():
@@ -227,10 +234,6 @@ func _broken_fabricator() -> Facility:
 	return fab
 
 
-func _repair_button() -> Button:
-	return hud.get_node("%FacilityRepair")
-
-
 ## Stands in for a repairer finishing the work (feature 011; tested in test_repair).
 func _fixed(fab: Facility) -> void:
 	fab.broken = false
@@ -260,38 +263,20 @@ func test_breaking_and_repairing_redraw_the_map():
 	assert_gt(draws[0], 0, "repairing redraws")
 
 
-func test_the_panel_shows_a_broken_facility_with_repair_and_demolish_only():
+func test_the_panel_shows_a_broken_facility_without_buttons():
 	var fab := _broken_fabricator()
 	hud.show_facility(fab.id)
 	assert_eq(hud.get_node("%FacilityState").text, "故障")
-	assert_true(_repair_button().visible)
-	assert_eq(_repair_button().text, "修理（材料 10）")
-	assert_false(_repair_button().disabled)
-	assert_true(hud.get_node("%FacilityDemolish").visible)
+	_assert_no_tool_buttons()
 	assert_false(hud.get_node("%FacilityPause").visible, "no pause while broken")
 	assert_false(hud.get_node("%PriorityRow").visible, "no priority while broken")
 
 
-func test_repair_is_grey_without_ten_materials_and_follows_the_stock():
-	var fab := _broken_fabricator()
-	main.stockpile.take(Stockpile.Kind.MATERIALS, main.stockpile.amount(Stockpile.Kind.MATERIALS) - 9)
-	hud.show_facility(fab.id)
-	assert_true(_repair_button().disabled)
-	_repair_button().pressed.emit()
-	assert_true(fab.broken, "a grey button does nothing even if pressed")
-	main.stockpile.add(Stockpile.Kind.MATERIALS, 1)
-	await wait_process_frames(2)
-	assert_false(_repair_button().disabled, "ten is enough")
-	main.stockpile.take(Stockpile.Kind.MATERIALS, 1)
-	await wait_process_frames(2)
-	assert_true(_repair_button().disabled, "and grey again below ten")
-
-
-func test_pressing_repair_orders_it_and_the_resource_bar_shows_the_cost():
+func test_repairing_with_the_toolbar_orders_it_and_the_resource_bar_shows_the_cost():
 	var fab := _broken_fabricator()
 	var materials: int = main.stockpile.amount(Stockpile.Kind.MATERIALS)
 	hud.show_facility(fab.id)
-	_repair_button().pressed.emit()
+	_apply(FacilityTool.Tool.REPAIR, fab.origin)
 	assert_true(fab.broken, "broken until a repairer is done (011 R1)")
 	assert_true(fab.repair_ordered)
 	assert_eq(main.stockpile.amount(Stockpile.Kind.MATERIALS), materials - 10)
@@ -302,8 +287,8 @@ func test_the_panel_lays_out_again_when_a_shown_facility_breaks():
 	var fab := _broken_fabricator()
 	_fixed(fab)
 	hud.show_facility(fab.id)
-	assert_false(_repair_button().visible)
+	assert_true(hud.get_node("%FacilityPause").visible)
 	main.production.break_down(fab.id)
 	await wait_process_frames(2)
 	assert_eq(hud.get_node("%FacilityState").text, "故障")
-	assert_true(_repair_button().visible)
+	assert_false(hud.get_node("%FacilityPause").visible)
