@@ -64,9 +64,8 @@ func _ids(facilities: Array[Facility]) -> Array:
 func test_each_tool_picks_exactly_the_facilities_r3_lists():
 	assert_eq(_ids(tool.targets(Tool.DEMOLISH, ALL)),
 			_ids([stall, pod, working, paused, broken, repairing] as Array[Facility]))
-	assert_eq(_ids(tool.targets(Tool.CANCEL, ALL)), [blueprint.id])
+	assert_eq(_ids(tool.targets(Tool.CANCEL, ALL)), _ids([blueprint, repairing] as Array[Facility]))
 	assert_eq(_ids(tool.targets(Tool.REPAIR, ALL)), [broken.id])
-	assert_eq(_ids(tool.targets(Tool.CANCEL_REPAIR, ALL)), [repairing.id])
 	assert_eq(_ids(tool.targets(Tool.PRIORITY, ALL)),
 			_ids([blueprint, working, paused, repairing] as Array[Facility]))
 
@@ -99,7 +98,7 @@ func test_demolish_removes_every_built_facility_with_nothing_back():
 
 func test_cancel_removes_blueprints_and_refunds_them():
 	var before := stock.amount(MATERIALS)
-	assert_eq(tool.apply(Tool.CANCEL, ALL), 1)
+	assert_eq(tool.apply(Tool.CANCEL, _box_of(blueprint)), 1)
 	assert_eq(construction.blueprints(), [])
 	assert_eq(construction.facilities().size(), 6, "built facilities stay")
 	assert_eq(stock.amount(MATERIALS), before + FacilityCatalog.cost_of(blueprint.kind))
@@ -125,7 +124,7 @@ func test_repairing_several_takes_the_cost_of_each():
 
 func test_cancel_repair_calls_orders_off_and_refunds_them():
 	var before := stock.amount(MATERIALS)
-	assert_eq(tool.apply(Tool.CANCEL_REPAIR, ALL), 1)
+	assert_eq(tool.apply(Tool.CANCEL, _box_of(repairing)), 1)
 	assert_false(repairing.repair_ordered)
 	assert_eq(stock.amount(MATERIALS), before + Production.REPAIR_COST)
 
@@ -166,5 +165,33 @@ func test_a_repair_the_stock_just_covers_goes_ahead():
 
 func test_only_repair_can_be_refused():
 	stock.take(MATERIALS, stock.amount(MATERIALS))
-	for each in [Tool.DEMOLISH, Tool.CANCEL, Tool.CANCEL_REPAIR, Tool.PRIORITY]:
+	for each in [Tool.DEMOLISH, Tool.CANCEL, Tool.PRIORITY]:
 		assert_true(tool.can_apply(each, ALL))
+
+
+# --- Feature 019, A4: one 取消 for blueprints and repairs ---
+
+## The cells `facility` covers, as a box.
+func _box_of(facility: Facility) -> Rect2i:
+	var low := facility.cells()[0]
+	var high := low
+	for cell in facility.cells():
+		low = low.min(cell)
+		high = high.max(cell)
+	return FacilityTool.box(low, high)
+
+
+func test_cancel_takes_back_a_blueprint_and_a_repair_in_one_box_and_nothing_else():
+	var before := stock.amount(MATERIALS)
+	var untouched := [stall, pod, working, paused, broken]
+	assert_eq(tool.apply(Tool.CANCEL, ALL), 2)
+	assert_eq(construction.blueprints(), [], "the blueprint is gone")
+	assert_false(repairing.repair_ordered, "the repair is called off")
+	assert_true(repairing.broken, "still broken")
+	assert_eq(stock.amount(MATERIALS),
+			before + FacilityCatalog.cost_of(blueprint.kind) + Production.REPAIR_COST, "both refunded in full")
+	for facility in untouched:
+		assert_has(construction.facilities(), facility, "%d stays" % facility.id)
+	assert_false(broken.repair_ordered, "a broken facility with no order is left alone")
+	assert_false(paused.broken)
+

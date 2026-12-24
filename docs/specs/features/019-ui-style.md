@@ -27,7 +27,7 @@ vision-refs: ["3.3", "6"]
 | R4 | 所有遊戲文字改用 Noto Sans TC（SIL OFL 1.1）：介面、地圖上的人名與優先度數字。字型檔放 `fonts/`，附 `fonts/OFL.txt`，來源寫在 `fonts/CREDITS.md`。取代 012 R11 的「不加字型檔」 | 組員 A 2026-12-24；Q1；I3、I4 |
 | R5 | 只改樣式：面板位置、大小、排列、字級、所有文字一字不改（R7 的工具名、R9 的事件選項位置除外）；配色檔仍是唯一取色處（012 R1） | 組員 A 2026-12-24；012 R1 |
 | R6 | 新的文字色與圖示色照 012 R10 的門檻：文字 ≥ 4.5:1，圖示 ≥ 3:1，全部加進配色檔的檢查清單；面板與按鈕的邊框色是裝飾，不檢查（同 012） | 012 R10 |
-| R7 | **取代 013 R1、R3 的兩個取消**：工具列變成「建造、拆除、取消、修理、優先度」。「取消」套用到框內的藍圖（全退，004 R7）與已下單的修理（全退，011 R2），其餘不動 | 組員 A 2026-12-24；013 R1、R3 |
+| R7 | **取代 013 R1、R3 的兩個取消**：工具列變成「建造、拆除、取消、修理、優先度」。「取消」套用到框內的藍圖（全退，004 R7）與已下單的修理（全退，011 R2），其餘不動。018 的「取消修理」游標 `cursor_disabled` 不再使用（圖檔保留），「取消」用 `cross_large`，其他游標不變 | 組員 A 2026-12-24；013 R1、R3 |
 | R8 | 配色由 agent 做 2–3 版截圖，組員 A 選定（Q3） | 組員 A 2026-12-24；012 R11 的做法 |
 | R9 | 事件面板的選項放在面板底部：內文在上、撐滿中間的空間，選項（以及選人時的人選、預覽、返回，選完後的「繼續」）貼著面板下緣；選項之間、人選之間的垂直間距 12 px。面板大小與位置不變 | 組員 A 2026-12-24（看 T1 截圖後） |
 
@@ -46,18 +46,17 @@ vision-refs: ["3.3", "6"]
 
 ### 不做什麼
 
-- 改版面：面板位置、大小、排列、字級、文字（R7 的工具名、R9 的事件選項位置除外）
+- 改版面：面板位置、大小、排列、字級、文字（R7 的工具名、R9 的事件選項位置除外）；改遊戲數值；拆除、修理、優先度工具的行為
 - 素材包、圖片做的面板或按鈕（九宮格貼圖）；半透明底板；動畫、發光 shader、掃描線
 - 改地圖、設施圖、殖民者、封面圖（014）的畫法與顏色；游標（018）；背景動態（020）
 - 改 `project.godot`：字型由 `UiTheme` 與地圖腳本設定，不設專案預設字型
-- 改遊戲數值；拆除、修理、優先度工具的行為
 
 ### 開放問題
 
 | # | 問題 | 誰能答 | 狀態 |
 | --- | --- | --- | --- |
 | Q1 | R4 推翻 012 R11「不加字型檔」，012 的 Owner 是組員 B，要組員 B 同意 | 組員 B（組員 A 轉達） | 已答：同意（組員 A 轉達，2026-12-24；寫進 R4） |
-| Q2 | 哪些既有測試會改？AI 讀過後判定只有這些，都因 R7 而改：`test_facility_tool.gd` 的 `test_each_tool_picks_exactly_the_facilities_r3_lists`（取消多選到修理中的那座、刪 `CANCEL_REPAIR` 一行）、`test_cancel_removes_blueprints_and_refunds_them`（框改成只含藍圖）、`test_cancel_repair_calls_orders_off_and_refunds_them`（改用「取消」、框改成只含修理中的那座）、`test_only_repair_can_be_refused`（清單刪 `CANCEL_REPAIR`）；`test_tool_bar.gd` 的 `test_the_toolbar_has_the_five_tools_and_priority_three`（改四個工具）；`test_repair_panel.gd` 的 `test_cancel_repair_gives_ten_back_and_shows_broken_again`（`CANCEL_REPAIR` 改 `CANCEL`）。另因 I1：`test_need_bars.gd` 的 `test_the_overlay_panels_use_the_ui_style` 抓面板的第一個按鈕，現在是重點色的「開始遊戲」「再玩一次」，改成抓第一個一般按鈕，斷言不改（T1 跑測試時發現） | 組員 A | 已答：核准這 7 個（組員 A 2026-12-24；第 7 個同日補核准） |
+| Q2 | 哪些既有測試會改？AI 讀過後判定只有這些，都因 R7 而改：`test_facility_tool.gd` 的 `test_each_tool_picks_exactly_the_facilities_r3_lists`（取消多選到修理中的那座、刪 `CANCEL_REPAIR` 一行）、`test_cancel_removes_blueprints_and_refunds_them`（框改成只含藍圖）、`test_cancel_repair_calls_orders_off_and_refunds_them`（改用「取消」、框改成只含修理中的那座）、`test_only_repair_can_be_refused`（清單刪 `CANCEL_REPAIR`）；`test_tool_bar.gd` 的 `test_the_toolbar_has_the_five_tools_and_priority_three`（改四個工具）；`test_repair_panel.gd` 的 `test_cancel_repair_gives_ten_back_and_shows_broken_again`（`CANCEL_REPAIR` 改 `CANCEL`）；merge 018 後，`test_cursors.gd` 的 `test_arrows_point_with_their_tip`（清單刪 `cursor_disabled`）、`test_each_tool_shows_its_picture_and_leaving_it_the_arrow`（刪 `CANCEL_REPAIR` 一行）。另因 I1：`test_need_bars.gd` 的 `test_the_overlay_panels_use_the_ui_style` 抓面板的第一個按鈕，現在是重點色的「開始遊戲」「再玩一次」，改成抓第一個一般按鈕，斷言不改（T1 跑測試時發現） | 組員 A | 已答：核准這 9 個（組員 A 2026-12-24；第 7 個、`test_cursors.gd` 的 2 個同日補核准） |
 | Q3 | 配色的實際色碼 | 組員 A | 已答：A 版「深海青」（組員 A 2026-12-24 看三版截圖後選定；R8） |
 
 ### AI 提出、待人類決定
@@ -90,14 +89,13 @@ vision-refs: ["3.3", "6"]
 | --- | --- | --- |
 | `fonts/NotoSansTC-wght.ttf`（＋`.import`）、`fonts/OFL.txt`、`fonts/CREDITS.md` | 新增 | R4 |
 | `scenes/palette.gd`、`scenes/ui_theme.gd` | 修改 | R1–R3、R6 |
-| `scenes/need_bars.gd` | 修改 | 需求條底軌改用 `BAR_TRACK`（R6） |
 | `scenes/start_panel.tscn`、`settings_panel.tscn`、`event_panel.tscn`、`summary_panel.tscn` | 修改 | 標題、主要按鈕設 `theme_type_variation`（R2、R3）；事件的內文往下撐滿、選項間距 12 px（R9） |
 | `scenes/station_map.gd`、`scenes/colonist_view.gd` 或 `.tscn` | 修改 | 地圖文字的字型（R4） |
-| `logic/facility_tool.gd`、`scenes/tool_bar.gd` | 修改 | R7 |
-| `scenes/build_menu.gd` | 修改 | 選單打開時「建造」鈕保持按下（R3） |
+| `logic/facility_tool.gd`、`scenes/tool_bar.gd`、`scenes/cursors.gd`、`ui/CREDITS.md` | 修改 | R7 |
+| `scenes/build_menu.gd`、`scenes/need_bars.gd` | 修改 | 選單打開時「建造」鈕保持按下（R3）；需求條底軌改用 `BAR_TRACK`（R6） |
 | `test/test_ui_style.gd` | 新增 | A1、A2、A8 |
 | Q2 列的三個測試檔；`test/test_facility_tool.gd` 加一條 A4 | 修改 | A4 |
-| `docs/specs/features/012-basic-art.md`、`013-toolbar.md` | 修改 | changelog 各一列 |
+| `docs/specs/features/012-basic-art.md`、`013-toolbar.md`、`018-cursor.md` | 修改 | changelog 各一列 |
 
 動到 `project.godot` 共用欄位嗎：否
 
@@ -108,17 +106,16 @@ vision-refs: ["3.3", "6"]
 | `StyleBoxFlat.corner_detail`／`border_width_*`／`set_corner_radius_all` | 已驗證 | `class_styleboxflat.html` |
 | `Theme.default_font`／`set_type_variation`／`set_font`／`set_stylebox`；`Control.theme_type_variation` | 已驗證 | `class_theme.html`、`class_control.html` |
 | `FontVariation.base_font`／`variation_opentype`；`FontFile`（`load()` 讀 `.ttf`） | 已驗證 | `class_fontvariation.html`、`class_fontfile.html` |
-
-本機 4.7.2 以 `ClassDB.class_has_method` 確認存在，並對照文件。
+| （以上全部） | 已驗證 | 本機 4.7.2 以 `ClassDB.class_has_method` 確認存在，並對照文件。 |
 
 ### Tasks
 
-- [ ] **T1** — 字型檔與授權；配色 2–3 版截圖給組員 A 選；`Palette`、`UiTheme`（切角、字型、標題、選中工具）；四個面板的標題；地圖文字字型；事件選項靠下 ／ 驗收：A1、A2、A3、A6、A8
-- [ ] **T2** — 「取消」合併 ／ 驗收：A4、A5
+- [x] **T1** — 字型檔與授權；配色 2–3 版截圖給組員 A 選；`Palette`、`UiTheme`（切角、字型、標題、選中工具）；四個面板的標題；地圖文字字型；事件選項靠下 ／ 驗收：A1、A2、A3、A6、A8
+- [x] **T2** — 「取消」合併 ／ 驗收：A4、A5
 
 ## Gate A — 實作前核准
 
-Owner：組員 A　日期：2026-12-24　結果：核准；加 R9 後同日重簽核准；R9 加間距、R6 改字後再次重簽核准
+Owner：組員 A　日期：2026-12-24　結果：核准；加 R9 後同日重簽核准；R9 加間距、R6 改字、R7 加游標、改回保留圖檔後再次重簽核准
 
 - [x] Owner 讀過 feature 檔全文（不是摘要）
 - [x] 每條需求追得到來源；追不到的已標 `INV` 並決定去留
@@ -148,3 +145,5 @@ PR：#__　Owner 自審日期：____　退回次數：__
 | 2026-12-24 | Q3 已答（A 版）；加 R9（事件選項靠下）、A8，R5 與「不做什麼」加上例外；Q2 加第 7 個測試；需求條底軌另用一色（配色檔 `BAR_TRACK`）；status 回 draft，組員 A 同日重簽 | 組員 A 看 T1 的三版截圖後選 A，並要求事件的選項靠下放；新的面板邊色當底軌時綠、紅條對比不到 3:1；重點色按鈕讓 012 一個測試抓錯按鈕 |
 | 2026-12-24 | R9、A8 加上選項與人選的垂直間距 12 px（原本 4 px）；組員 A 同日重簽 | 組員 A 看 T1 截圖後覺得按鈕太擠，核准 12 px |
 | 2026-12-24 | R6、A3 改為只檢查新的文字色與圖示色，邊框色不檢查；plan 的檔案表補 `need_bars.gd`；組員 A 同日重簽 | T1 審查 agent 指出 `BUTTON_EDGE` 不在檢查清單；邊框是裝飾，012 也沒檢查過 |
+| 2026-12-24 | merge main（含 018）；R7 加上拿掉 018 的「取消修理」游標並刪圖檔；Q2 加 `test_cursors.gd` 的 2 個測試（共 9 個）；檔案表跟著改；組員 A 同日重簽 | 018 已 merge，仍對照 `CANCEL_REPAIR`；組員 A 選刪掉不再使用的圖檔 |
+| 2026-12-24 | R7 改為保留 `cursor_disabled.png`（不刪），`ui/CREDITS.md` 標未使用 | 刪檔會讓 `test_cursors.gd` 第三個測試（8 張 PNG）失敗；組員 A 選用原本的檔案 |

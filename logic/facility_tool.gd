@@ -5,7 +5,8 @@ extends RefCounted
 ## (feature 013, R2-R4). Pure logic (SYSTEM.md S1, 013 R7): it only calls
 ## what Construction and Production already offer.
 
-enum Tool { DEMOLISH, CANCEL, REPAIR, CANCEL_REPAIR, PRIORITY }
+## Feature 019, R7: one CANCEL takes back both blueprints and repair orders.
+enum Tool { DEMOLISH, CANCEL, REPAIR, PRIORITY }
 
 const NONE := -1  # no tool chosen
 ## R1, Q4: what the priority tool starts at.
@@ -80,11 +81,11 @@ func _apply_one(tool: Tool, facility: Facility, priority: int) -> bool:
 		Tool.DEMOLISH:
 			return _production.demolish(facility.id)  # nothing back (005 R8, 011 R4)
 		Tool.CANCEL:
-			return _construction.cancel(facility.id)  # all back (004 R7)
+			if not facility.built:
+				return _construction.cancel(facility.id)  # all back (004 R7)
+			return _production.cancel_repair(facility.id)  # all back (011 R2)
 		Tool.REPAIR:
 			return _production.repair(facility.id)
-		Tool.CANCEL_REPAIR:
-			return _production.cancel_repair(facility.id)
 		Tool.PRIORITY:
 			return set_priority(facility, priority)
 	return false
@@ -94,12 +95,10 @@ func _applies(tool: Tool, facility: Facility) -> bool:
 	match tool:
 		Tool.DEMOLISH:
 			return facility.built  # broken and under repair too (I3)
-		Tool.CANCEL:
-			return not facility.built
+		Tool.CANCEL:  # 019 R7: a blueprint, or a repair already ordered
+			return not facility.built or (facility.broken and facility.repair_ordered)
 		Tool.REPAIR:
 			return facility.built and facility.broken and not facility.repair_ordered
-		Tool.CANCEL_REPAIR:
-			return facility.built and facility.broken and facility.repair_ordered
 		Tool.PRIORITY:
 			return not facility.built or (facility.broken and facility.repair_ordered) \
 					or (not facility.broken and _makes_something(facility))

@@ -197,3 +197,17 @@ func test_the_event_choices_and_targets_are_12_px_apart():
 	var panel: Control = main.get_node("Overlay/EventPanel")
 	for list in ["%Choices", "%Targets"]:
 		assert_eq((panel.get_node(list) as VBoxContainer).get_theme_constant("separation"), 12, list)
+
+
+# --- A4: the toolbar after 取消 is one tool ---
+
+func test_the_toolbar_reads_build_demolish_cancel_repair_priority():
+	main.start_game()
+	var texts := []
+	for child in main.tool_bar.row().get_children():
+		if child == main.build_menu:
+			texts.append(main.build_menu.get_node("%BuildButton").text)
+		elif child is Button and not child is OptionButton:
+			texts.append(child.text)
+	assert_eq(texts, ["建造", "拆除", "取消", "修理", "優先度"])
+	assert_eq(FacilityTool.Tool.size(), 4, "no separate cancel-repair tool")
