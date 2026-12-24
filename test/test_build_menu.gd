@@ -187,13 +187,10 @@ func test_escape_stops_placing():
 	assert_eq(main.construction.blueprints().size(), 0)
 
 
-func test_right_click_stops_placing_without_opening_the_context_menu():
+func test_right_click_stops_placing():
 	_choose("衛生艙")
 	_click(_centre(), MOUSE_BUTTON_RIGHT)
 	assert_eq(main.placing_kind(), -1)
-	assert_false(main.get_node("Hud").get_node("%ContextMenu").visible)
-	_click(_centre(), MOUSE_BUTTON_RIGHT)
-	assert_true(main.get_node("Hud").get_node("%ContextMenu").visible, "back to normal")
 
 
 func test_colonists_take_the_job_while_the_game_runs():
@@ -221,10 +218,8 @@ func test_nothing_is_built_while_paused():
 	assert_gt(main.construction.progress_of(stall.id), 0.0)
 
 
-func test_build_menu_and_right_click_menu_never_show_together():
-	_click(_centre(), MOUSE_BUTTON_RIGHT)
+func test_a_click_on_the_map_folds_the_build_menu():
 	menu.get_node("%BuildButton").pressed.emit()
-	assert_false(main.get_node("Hud").get_node("%ContextMenu").visible, "建造 closes the right-click menu")
 	_click(_centre() + Vector2i(1, 0))
 	assert_false(menu.get_node("%CategoryList").visible, "a click on the map folds the build menu")
 

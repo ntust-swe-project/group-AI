@@ -1,8 +1,6 @@
 [gd_scene format=3]
 
 [ext_resource type="Script" path="res://scenes/hud.gd" id="1_hud"]
-[ext_resource type="PackedScene" path="res://scenes/assign_menu.tscn" id="2_menu"]
-[ext_resource type="PackedScene" path="res://scenes/context_menu.tscn" id="3_context"]
 [ext_resource type="PackedScene" path="res://scenes/build_menu.tscn" id="4_build"]
 [ext_resource type="Script" path="res://scenes/resource_icon.gd" id="5_icon"]
 [ext_resource type="Script" path="res://scenes/need_bars.gd" id="6_bars"]
@@ -302,10 +300,4 @@ text = "觸發事件"
 unique_name_in_owner = true
 
 [node name="ToolBar" parent="." instance=ExtResource("7_tools")]
-unique_name_in_owner = true
-
-[node name="AssignMenu" parent="." instance=ExtResource("2_menu")]
-unique_name_in_owner = true
-
-[node name="ContextMenu" parent="." instance=ExtResource("3_context")]
 unique_name_in_owner = true

@@ -179,14 +179,21 @@ func test_the_info_panel_closes_when_the_shown_colonist_dies():
 	await get_tree().process_frame  # let queue_free finish before GUT counts orphans
 
 
-func test_open_menus_close_when_a_colonist_dies():
-	main.context_menu.open(Vector2i(28, 15), Vector2(100, 100))
-	var ann := _first_colonist()
-	ann.physiology.hunger = 0.0
-	ann.physiology.thirst = 0.0
-	gut.simulate(main, 1, 0.1)
-	assert_false(main.context_menu.visible)
-	await get_tree().process_frame
+func test_there_is_no_right_click_or_assignment_menu():
+	# Feature 013, R6 (A5): both menus are gone, and right click opens nothing.
+	var hud: CanvasLayer = main.get_node("Hud")
+	assert_null(hud.get_node_or_null("%ContextMenu"))
+	assert_null(hud.get_node_or_null("%AssignMenu"))
+	var count := hud.get_child_count()
+	var event := InputEventMouseButton.new()
+	event.button_index = MOUSE_BUTTON_RIGHT
+	event.pressed = true
+	event.position = main.station_map.to_global(main.station_map.cell_to_pixel(Vector2(28, 15)))
+	main._unhandled_input(event)
+	assert_eq(hud.get_child_count(), count, "nothing was opened")
+	for child in hud.get_children():
+		if child is PopupMenu:
+			assert_false(child.visible)
 
 
 func test_no_blueprint_can_go_on_a_supply_point_in_the_game():

@@ -41,8 +41,6 @@ var _event: Event  # the event on screen until a choice is made (feature 008)
 
 @onready var station_map: Node2D = $StationMap
 @onready var hud: CanvasLayer = $Hud
-@onready var assign_menu: Control = $Hud/%AssignMenu
-@onready var context_menu: Control = $Hud/%ContextMenu
 @onready var build_menu: Control = $Hud/%BuildMenu
 @onready var tool_bar: Control = $Hud/%ToolBar
 @onready var start_panel: Control = $Overlay/StartPanel
@@ -56,13 +54,8 @@ func _ready() -> void:
 	construction.reserve_cells(points.cells())  # nothing may be built on them (003 R12)
 	hud.clock = clock
 	hud.add_colonist_requested.connect(_on_add_colonist_requested)
-	context_menu.assign_chosen.connect(_on_assign_chosen)
-	assign_menu.assign_requested.connect(_on_assign_requested)
 	hud.cancel_task_requested.connect(_on_cancel_task_requested)
 	build_menu.kind_chosen.connect(_start_placing)
-	build_menu.opened.connect(func():
-		context_menu.close()
-		assign_menu.close())
 	station_map.construction = construction
 	hud.construction = construction
 	hud.stockpile = stockpile
@@ -200,7 +193,6 @@ func _on_next_day_requested() -> void:
 
 
 func _on_add_colonist_requested() -> void:
-	_close_menus()  # the assignment menu's colonist list would be out of date
 	_show_colonist(colony.add_colonist())
 
 
@@ -215,10 +207,7 @@ func _unhandled_input(event: InputEvent) -> void:
 	if click == null or not click.pressed:
 		return
 	var map_point := station_map.to_local(click.position)
-	if click.button_index == MOUSE_BUTTON_RIGHT:
-		_open_context_menu(_cell_at(map_point), click.position)
-		get_viewport().set_input_as_handled()
-		return
+	# Feature 013, R6: right click opens nothing; it only leaves placing or a tool.
 	if click.button_index != MOUSE_BUTTON_LEFT:
 		return
 	_close_menus()
@@ -273,12 +262,10 @@ func _select(id: int) -> void:
 		_views[view_id].selected = view_id == id
 
 
-## A colonist died (feature 003, R9): take their dot off the map, close the
-## menus (their colonist list would be out of date) and the info panel if it
-## was showing them. The colony and the board already let go.
+## A colonist died (feature 003, R9): take their dot off the map and close
+## the info panel if it was showing them. The colony and the board already let go.
 func _forget_colonist(id: int) -> void:
 	_fallen.append(FailureCondition.snapshot_of(_views[id].colonist, true))  # feature 007, SC5
-	_close_menus()
 	wanderers.erase(id)
 	var view: Node = _views[id]
 	_views.erase(id)
@@ -303,37 +290,11 @@ func _free_floor_cell() -> Vector2i:
 
 
 # --- feature 002: assignments ---
-
-## Right-click: the context menu opens where at least one of its actions
-## applies. Its only action, 指派工作, needs floor someone can reach (R6).
-func _open_context_menu(cell: Vector2i, screen_position: Vector2) -> void:
-	_close_menus()
-	if board.can_assign_at(cell):
-		context_menu.open(cell, screen_position)
-
+# The right-click menu and the assignment menu are gone (feature 013, R6); the
+# board still carries build, production, repair and supply work.
 
 func _close_menus() -> void:
-	context_menu.close()
-	assign_menu.close()
 	build_menu.close()
-
-
-func _on_assign_chosen() -> void:
-	_open_assign_menu(context_menu.cell, context_menu.opened_at)
-
-
-func _open_assign_menu(cell: Vector2i, screen_position: Vector2) -> void:
-	if not board.can_assign_at(cell):
-		assign_menu.close()
-		return
-	var reachable := board.who_can_reach(cell)
-	var people: Array[Colonist] = colony.colonists.filter(func(c): return reachable.has(c.id))
-	assign_menu.open(cell, screen_position, people)
-
-
-func _on_assign_requested(colonist_id: int, priority: int) -> void:
-	board.create(colonist_id, assign_menu.cell, priority)
-	assign_menu.close()
 
 
 func _on_cancel_task_requested(assignment_id: int) -> void:

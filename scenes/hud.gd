@@ -24,7 +24,7 @@ const SUPPLY_NAMES := {&"hunger": "食物補給站", &"thirst": "水補給站"}
 ## What a production facility makes, by Stockpile.Kind (feature 005, R6).
 const PRODUCT_NAMES := {Stockpile.Kind.FOOD: "食物", Stockpile.Kind.WATER: "水", Stockpile.Kind.MATERIALS: "材料"}
 ## The top controls that share the UI style (feature 012, R9), by unique name.
-const STYLED := [&"TimeBarPanel", &"InfoPanel", &"DebugBarPanel", &"BuildMenu", &"AssignMenu", &"ContextMenu", &"ToolBar"]
+const STYLED := [&"TimeBarPanel", &"InfoPanel", &"DebugBarPanel", &"BuildMenu", &"ToolBar"]
 
 var clock: DayClock
 var construction: Construction  # for the facility section and build job names (feature 004)
